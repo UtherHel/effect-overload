@@ -89,3 +89,7 @@ local.properties
 !/gradlew.bat
 !/AGENTS.md
 # END MC private-repository preparation
+
+# dev/modtest: run work dirs and Python caches
+/dev/.work/
+__pycache__/

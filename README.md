@@ -1,0 +1,78 @@
+# Dosage
+
+Minecraft 1.20.1, Fabric (with Fabric API) and Forge. Formerly **Effects Overhaul**.
+
+Every source of a mob effect is its own **dose**. Two spiders poison you twice, two allies' Strength adds up, and each
+dose wears off on its own. Whatever re-applies its own effect (a beacon, a potion you drink, a wither rose, the same
+spider biting again) refreshes its dose the way vanilla does, so nothing piles up.
+
+## Doses
+
+- A dose belongs to the effect and to whoever applied it (`addEffect(instance, source)`). Effects without a source
+  (potions, beacons, blocks, the console) share one **ambient** dose, exactly like vanilla.
+- Doses of the same effect stack: each carries its own attribute modifiers (Speed from two sources is x1.2 x1.2), its own
+  Absorption hearts, its own ticks. Extra doses of a damaging effect (Poison, Wither) hurt despite the 10-tick hurt
+  cooldown that would otherwise swallow them (`doses_bypass_hurt_cooldown`).
+- An entity carries at most `max_doses` doses of one effect (default 8). A new one beyond that refreshes the dose that
+  ends first.
+- Effects in the tag `#dosage:single_dose` never take more than one dose: Night Vision, Invisibility, Water Breathing,
+  Fire Resistance, Glowing, Slow Falling, Conduit Power, Dolphin's Grace, Bad Omen, Hero of the Village, Darkness,
+  Levitation, Saturation. Data packs can add more.
+- The HUD and the inventory show one icon per effect and level with a count: `Poison x3` next to `Poison II`.
+- `/effect give <targets> <effect> <seconds|infinite> <amplifier> <hideParticles> <doses>` gives several separate doses
+  at once (1-256). Without `<doses>` the command behaves as in vanilla.
+- Vanilla calls keep working for other mods: `getActiveEffects()` lists every dose, `getEffect` / `hasEffect` /
+  `getActiveEffectsMap()` see the strongest dose of each effect, `removeEffect` and milk remove every dose. On Forge the
+  `MobEffectEvent`s (`Added`, `Remove`, `Expired`, `Applicable`) fire per dose and effects that draw their own icons
+  (`IClientMobEffectExtensions`) are drawn their way. `dev.utherhel.dosage.DosageApi` lists doses and adds a dose under
+  an explicit key.
+- Saves: the doses go into `dosage:doses`, and the strongest dose of each effect is also written as vanilla
+  `ActiveEffects`, so a world opened without the mod keeps its effects. Worlds from before the mod (vanilla) and from
+  Effects Overhaul are imported.
+
+## Avoidance and duration
+
+Attributes on every living entity:
+
+| Attribute | Default | Meaning |
+|---|---|---|
+| `dosage:effect_avoidance` | 0 | chance (0-1) to shrug off a new dose of any effect |
+| `dosage:harmful_effect_avoidance`, `beneficial_...`, `neutral_...` | 0 | the same for one category; both chances roll independently |
+| `dosage:effect_duration` | 1 | multiplier on the duration of every new or refreshed dose (0-64; 0 drops it) |
+| `dosage:harmful_effect_duration`, `beneficial_...`, `neutral_...` | 1 | the same for one category; multiplied with the general one |
+
+Refreshing a dose you already have is never avoided (a beacon's effect does not flicker).
+
+Effects (attribute changes per level):
+
+| Effect | Type | Per level |
+|---|---|---|
+| Warding | beneficial | +25% to avoid harmful effects (IV: immune) |
+| Immunity | beneficial | +25% to avoid any effect |
+| Vulnerability | harmful | harmful effects last x1.5 |
+| Potency | beneficial | beneficial effects last x1.5 |
+| Dissipation | harmful | beneficial effects last x0.5 |
+
+Duration effects multiply once per level: Dissipation II is x0.25, Potency II x2.25.
+
+**Cleansing** (armour enchantment, I-IV): harmful effects last 3.125% shorter per level per piece; a full set of IV
+halves them.
+
+## Config
+
+`config/dosage.json` (server side; written with the defaults on first start):
+
+```json
+{
+  "max_doses": 8,
+  "doses_bypass_hurt_cooldown": true
+}
+```
+
+`max_doses: 1` gives vanilla stacking with the rest of the mod (attributes, effects, enchantment) still in place.
+
+## Building and testing
+
+`gradlew build` (JDK 21 for Gradle, the mod targets Java 17). `python dev/mt.py all --build` runs the self-test in a real
+dedicated server and a headless client on Fabric and Forge, see `dev/README.md`; the scenes are in
+`common/src/main/java/dev/utherhel/dosage/selftest/`.

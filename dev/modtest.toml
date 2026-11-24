@@ -1,0 +1,33 @@
+# dev/mt.py settings of Dosage (see dev/README.md). An Architectury project, not Stonecutter: the targets, their jars
+# and build tasks are listed here; ${...} properties come from gradle.properties.
+
+mod_id = "dosage"
+gradle_jdk = 21
+
+# known-harmless log lines (regexes)
+log_noise = []
+
+# loader versions the harness installs (the same as the build uses)
+[props]
+"deps.fabric_loader" = "0.19.2"
+"deps.forge_loader" = "1.20.1-47.4.10"
+
+[[targets]]
+mc = "1.20.1"
+loader = "fabric"
+
+[[targets]]
+mc = "1.20.1"
+loader = "forge"
+
+[jar]
+"1.20.1-fabric" = "fabric/build/libs/dosage-fabric-${mod_version}.jar"
+"1.20.1-forge" = "forge/build/libs/dosage-forge-${mod_version}.jar"
+
+[build_task]
+"1.20.1-fabric" = ":fabric:build"
+"1.20.1-forge" = ":forge:build"
+
+# runtime mods besides the mod jar: Fabric API on Fabric (resource loading for the lang files, icons and tags)
+[runtime]
+fabric = ["maven:net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"]
