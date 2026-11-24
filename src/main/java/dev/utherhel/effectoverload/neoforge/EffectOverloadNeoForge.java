@@ -12,7 +12,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
-import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
@@ -20,10 +19,11 @@ import org.jetbrains.annotations.Nullable;
 
 @Mod(EffectOverload.MOD_ID)
 public final class EffectOverloadNeoForge {
-    public EffectOverloadNeoForge(IEventBus modBus) {
+    // NeoForge hands the mod bus and the side to the constructor
+    public EffectOverloadNeoForge(IEventBus modBus, Dist dist) {
         EffectOverload.init(new NeoForgePlatform());
         NeoForgeNetwork.register(modBus);
-        if (FMLEnvironment.dist == Dist.CLIENT) NeoForgeEffectRendering.install();
+        if (dist == Dist.CLIENT) NeoForgeEffectRendering.install();
     }
 
     // Fires the MobEffectEvents that NeoForge fires from the LivingEntity methods Effect Overload takes over.
@@ -40,12 +40,29 @@ public final class EffectOverloadNeoForge {
 
         @Override
         public boolean mayRemove(LivingEntity entity, MobEffect effect) {
-            return !NeoForge.EVENT_BUS.post(new MobEffectEvent.Remove(entity, Compat.ref(effect), null)).isCanceled();
+            return !NeoForge.EVENT_BUS.post(removeEvent(entity, effect)).isCanceled();
         }
 
         @Override
         public boolean mayRemove(LivingEntity entity, MobEffectInstance instance) {
-            return !NeoForge.EVENT_BUS.post(new MobEffectEvent.Remove(entity, instance, null)).isCanceled();
+            return !NeoForge.EVENT_BUS.post(removeEvent(entity, instance)).isCanceled();
+        }
+
+        // NeoForge 21.2 dropped the effect cures (vanilla's consume effects took over) and the cure argument
+        private static MobEffectEvent.Remove removeEvent(LivingEntity entity, MobEffect effect) {
+            //? if >=1.21.2 {
+            /^return new MobEffectEvent.Remove(entity, Compat.ref(effect));
+            ^///?} else {
+            return new MobEffectEvent.Remove(entity, Compat.ref(effect), null);
+            //?}
+        }
+
+        private static MobEffectEvent.Remove removeEvent(LivingEntity entity, MobEffectInstance instance) {
+            //? if >=1.21.2 {
+            /^return new MobEffectEvent.Remove(entity, instance);
+            ^///?} else {
+            return new MobEffectEvent.Remove(entity, instance, null);
+            //?}
         }
 
         @Override

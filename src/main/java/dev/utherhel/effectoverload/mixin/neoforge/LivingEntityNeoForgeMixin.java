@@ -1,6 +1,6 @@
 package dev.utherhel.effectoverload.mixin.neoforge;
 
-//? if neoforge {
+//? if neoforge && <1.21.2 {
 /*import dev.utherhel.effectoverload.dose.DoseHolder;
 import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.neoforge.common.EffectCure;
@@ -11,14 +11,14 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-// Milk, honey and totems on NeoForge: removeEffectsCuredBy reads vanilla's effect map directly, which only mirrors the
+// Milk, honey and totems on NeoForge up to 1.21.1 (later vanilla's consume effects call removeEffect/removeAllEffects): removeEffectsCuredBy reads vanilla's effect map directly, which only mirrors the
 // strongest dose of each effect; cure every dose whose cures match, each with its own Remove event.
 @Mixin(LivingEntity.class)
 public abstract class LivingEntityNeoForgeMixin {
     @Inject(method = "removeEffectsCuredBy", at = @At("HEAD"), cancellable = true, remap = false)
     private void effectoverload$cure(EffectCure cure, CallbackInfoReturnable<Boolean> cir) {
         LivingEntity self = (LivingEntity) (Object) this;
-        if (self.level().isClientSide()) {
+        if (dev.utherhel.effectoverload.Compat.clientSide(self)) {
             cir.setReturnValue(false);
             return;
         }

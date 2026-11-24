@@ -63,7 +63,9 @@ public final class EffectOverloadAttributes {
     }
 
     public static void addTo(AttributeSupplier.Builder builder) {
-        register();
+        // the first call comes from vanilla's bootstrap (default attributes): register everything there, like vanilla
+        // content (up to 1.19.2 the registries are not frozen afterwards, but Forge locks them once mods load)
+        EffectOverload.registerContent();
         builder.add(Compat.ref(effectAvoidance)).add(Compat.ref(effectDuration));
         for (MobEffectCategory c : MobEffectCategory.values()) builder.add(Compat.ref(AVOIDANCE.get(c))).add(Compat.ref(DURATION.get(c)));
     }
