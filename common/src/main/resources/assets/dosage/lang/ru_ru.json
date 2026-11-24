@@ -1,0 +1,23 @@
+{
+  "attribute.name.dosage.effect_avoidance": "Уклонение от эффектов",
+  "attribute.name.dosage.harmful_effect_avoidance": "Уклонение от вредных эффектов",
+  "attribute.name.dosage.beneficial_effect_avoidance": "Уклонение от полезных эффектов",
+  "attribute.name.dosage.neutral_effect_avoidance": "Уклонение от нейтральных эффектов",
+  "attribute.name.dosage.effect_duration": "Длительность эффектов",
+  "attribute.name.dosage.harmful_effect_duration": "Длительность вредных эффектов",
+  "attribute.name.dosage.beneficial_effect_duration": "Длительность полезных эффектов",
+  "attribute.name.dosage.neutral_effect_duration": "Длительность нейтральных эффектов",
+
+  "effect.dosage.warding": "Оберег",
+  "effect.dosage.immunity": "Невосприимчивость",
+  "effect.dosage.vulnerability": "Уязвимость",
+  "effect.dosage.potency": "Насыщенность",
+  "effect.dosage.dissipation": "Рассеивание",
+
+  "enchantment.dosage.cleansing": "Очищение",
+  "enchantment.dosage.cleansing.desc": "Вредные эффекты проходят быстрее.",
+
+  "dosage.doses": "x%s",
+  "commands.dosage.effect.give.single": "%s доз эффекта «%s» наложено на %s на %s с",
+  "commands.dosage.effect.give.multiple": "%s доз эффекта «%s» наложено на %s целей на %s с"
+}

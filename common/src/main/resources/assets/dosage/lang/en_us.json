@@ -1,0 +1,23 @@
+{
+  "attribute.name.dosage.effect_avoidance": "Effect Avoidance",
+  "attribute.name.dosage.harmful_effect_avoidance": "Harmful Effect Avoidance",
+  "attribute.name.dosage.beneficial_effect_avoidance": "Beneficial Effect Avoidance",
+  "attribute.name.dosage.neutral_effect_avoidance": "Neutral Effect Avoidance",
+  "attribute.name.dosage.effect_duration": "Effect Duration",
+  "attribute.name.dosage.harmful_effect_duration": "Harmful Effect Duration",
+  "attribute.name.dosage.beneficial_effect_duration": "Beneficial Effect Duration",
+  "attribute.name.dosage.neutral_effect_duration": "Neutral Effect Duration",
+
+  "effect.dosage.warding": "Warding",
+  "effect.dosage.immunity": "Immunity",
+  "effect.dosage.vulnerability": "Vulnerability",
+  "effect.dosage.potency": "Potency",
+  "effect.dosage.dissipation": "Dissipation",
+
+  "enchantment.dosage.cleansing": "Cleansing",
+  "enchantment.dosage.cleansing.desc": "Harmful effects wear off sooner.",
+
+  "dosage.doses": "x%s",
+  "commands.dosage.effect.give.single": "Applied %s doses of %s to %s for %s seconds",
+  "commands.dosage.effect.give.multiple": "Applied %s doses of %s to %s targets for %s seconds"
+}

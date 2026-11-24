@@ -3,24 +3,25 @@ loaderVersion = "[47,)"
 license = "All Rights Reserved"
 
 [[mods]]
-modId = "effects_overhaul"
+modId = "dosage"
 version = "${version}"
-displayName = "Effects Overhaul"
+displayName = "Dosage"
 authors = "utherhel"
+logoFile = "assets/dosage/icon.png"
 description = '''
-Replaces vanilla mob effect handling with a parallel system: multiple instances of the same effect can coexist independently.
+Every source of a mob effect is its own dose: two spiders poison you twice, and each dose wears off on its own. Plus effect avoidance and duration attributes, five effects that move them and the Cleansing enchantment.
 '''
 
-[[dependencies.effects_overhaul]]
+[[dependencies.dosage]]
 modId = "forge"
 mandatory = true
 versionRange = "[47,)"
 ordering = "NONE"
 side = "BOTH"
 
-[[dependencies.effects_overhaul]]
+[[dependencies.dosage]]
 modId = "minecraft"
 mandatory = true
-versionRange = "[1.20.1,)"
+versionRange = "[1.20.1,1.21)"
 ordering = "NONE"
 side = "BOTH"

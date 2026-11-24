@@ -7,7 +7,7 @@ pluginManagement {
     }
 }
 
-rootProject.name = 'effects_overhaul'
+rootProject.name = 'dosage'
 
 include 'common'
 include 'fabric'
