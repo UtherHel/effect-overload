@@ -36,8 +36,8 @@ public final class EffectOverloadApi {
      */
     public static boolean addDose(LivingEntity entity, MobEffectInstance instance, @Nullable UUID key,
                                   @Nullable Entity sourceEntity) {
-        if (entity.level().isClientSide || !entity.canBeAffected(instance)) return false;
-        UUID k = key == null || DoseRules.singleDose(instance.getEffect()) ? null : key;
+        if (Compat.clientSide(entity) || !entity.canBeAffected(instance)) return false;
+        UUID k = key == null || DoseRules.singleDose(Compat.effect(instance)) ? null : key;
         return DoseHolder.of(entity).effectoverload$apply(instance, k, sourceEntity, false);
     }
 }

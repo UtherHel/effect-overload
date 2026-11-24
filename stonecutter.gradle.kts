@@ -31,8 +31,25 @@ stonecutter parameters {
             replace("ResourceLocation", "Identifier")
         }
 
+        // renames in Minecraft that need no code of their own
+        string(current.parsed >= "1.20.5") {
+            replace("Operation.ADDITION", "Operation.ADD_VALUE")
+            replace("Operation.MULTIPLY_BASE", "Operation.ADD_MULTIPLIED_BASE")
+            replace("Operation.MULTIPLY_TOTAL", "Operation.ADD_MULTIPLIED_TOTAL")
+        }
+
+        string(current.parsed >= "1.21.5") {
+            replace("MobEffects.MOVEMENT_SPEED", "MobEffects.SPEED")
+            replace("MobEffects.DAMAGE_BOOST", "MobEffects.STRENGTH")
+        }
+
         string(current.parsed >= "26.1") {
             replace("classTweaker v2 named", "classTweaker v2 official")
+            replace("GuiGraphics", "GuiGraphicsExtractor")
+        }
+
+        string(current.parsed >= "26.3") {
+            replace("isInstantenous", "isInstantaneous")
         }
     }
 }

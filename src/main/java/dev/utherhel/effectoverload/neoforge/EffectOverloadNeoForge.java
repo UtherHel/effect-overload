@@ -1,7 +1,8 @@
 package dev.utherhel.effectoverload.neoforge;
 
 //? if neoforge {
-/*import dev.utherhel.effectoverload.EffectOverload;
+/*import dev.utherhel.effectoverload.Compat;
+import dev.utherhel.effectoverload.EffectOverload;
 import dev.utherhel.effectoverload.platform.EffectOverloadPlatform;
 import java.nio.file.Path;
 import net.minecraft.world.effect.MobEffect;
@@ -39,7 +40,7 @@ public final class EffectOverloadNeoForge {
 
         @Override
         public boolean mayRemove(LivingEntity entity, MobEffect effect) {
-            return !NeoForge.EVENT_BUS.post(new MobEffectEvent.Remove(entity, effect, null)).isCanceled();
+            return !NeoForge.EVENT_BUS.post(new MobEffectEvent.Remove(entity, Compat.ref(effect), null)).isCanceled();
         }
 
         @Override

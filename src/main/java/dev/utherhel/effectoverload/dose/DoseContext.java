@@ -57,6 +57,21 @@ public final class DoseContext {
         ResourceLocation id = modifierId(m.id());
         return id.equals(m.id()) ? m : new AttributeModifier(id, m.amount(), m.operation());
     }
+    *///?} else if >=1.20.5 {
+    /*public static UUID modifierId(UUID vanilla) {
+        Frame f = CURRENT.get();
+        if (f == null || f.derived.contains(vanilla)) return vanilla;
+        UUID d = f.dose.id();
+        UUID id = new UUID(vanilla.getMostSignificantBits() ^ d.getMostSignificantBits(),
+            vanilla.getLeastSignificantBits() ^ d.getLeastSignificantBits());
+        f.derived.add(id);
+        return id;
+    }
+
+    public static AttributeModifier remap(AttributeModifier m) {
+        UUID id = modifierId(m.id());
+        return id.equals(m.id()) ? m : new AttributeModifier(id, "effect_overload dose", m.amount(), m.operation());
+    }
     *///?} else {
     public static UUID modifierId(UUID vanilla) {
         Frame f = CURRENT.get();

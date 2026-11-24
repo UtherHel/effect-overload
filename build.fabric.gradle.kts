@@ -158,3 +158,8 @@ publishMods {
         parent(rootProject.tasks.named("publishGithub"))
     }
 }
+
+// Every error of a version in one compile (javac otherwise stops at 100, or before attribution after a missing import)
+tasks.withType<JavaCompile>().configureEach {
+    options.compilerArgs.addAll(listOf("-Xmaxerrs", "10000", "-XDshould-stop.ifError=FLOW"))
+}

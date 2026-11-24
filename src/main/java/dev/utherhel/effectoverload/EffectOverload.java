@@ -24,7 +24,7 @@ public final class EffectOverload {
     }
 
     public static ResourceLocation id(String path) {
-        return new ResourceLocation(MOD_ID, path);
+        return Compat.id(MOD_ID, path);
     }
 
     public static void init(EffectOverloadPlatform loader) {

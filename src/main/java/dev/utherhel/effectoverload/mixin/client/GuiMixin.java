@@ -1,24 +1,43 @@
 package dev.utherhel.effectoverload.mixin.client;
 
+import dev.kikugie.fletching_table.mixin.MixinEnvironment;
 import dev.utherhel.effectoverload.client.DoseHud;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiGraphics;
-import dev.kikugie.fletching_table.mixin.MixinEnvironment;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** The HUD effect icons, one per dose group with a count. */
+/** The HUD effect icons: vanilla draws one per dose group, then the counts go on top. */
 @MixinEnvironment(type = MixinEnvironment.Env.CLIENT)
 @Mixin(Gui.class)
 public abstract class GuiMixin {
-    @Shadow protected int screenWidth;
+    //? if >=26.1 {
+    /*private static final String EFFECTS = "extractEffects";
+    *///?} else {
+    private static final String EFFECTS = "renderEffects";
+    //?}
 
-    @Inject(method = "renderEffects", at = @At("HEAD"), cancellable = true)
-    private void effectoverload$renderEffects(GuiGraphics graphics, CallbackInfo ci) {
-        DoseHud.renderHud((Gui) (Object) this, graphics, screenWidth);
-        ci.cancel();
+    @Inject(method = EFFECTS, at = @At("HEAD"))
+    private void effectoverload$groupDoses(CallbackInfo ci) {
+        DoseHud.begin();
     }
+
+    //? if >=1.21 {
+    /*@Inject(method = EFFECTS, at = @At("RETURN"))
+    private void effectoverload$doseCounts(GuiGraphics g, net.minecraft.client.DeltaTracker delta, CallbackInfo ci) {
+        DoseHud.endHud(g);
+    }
+    *///?} else if >=1.20.5 {
+    /*@Inject(method = EFFECTS, at = @At("RETURN"))
+    private void effectoverload$doseCounts(GuiGraphics g, float partialTick, CallbackInfo ci) {
+        DoseHud.endHud(g);
+    }
+    *///?} else {
+    @Inject(method = EFFECTS, at = @At("RETURN"))
+    private void effectoverload$doseCounts(GuiGraphics g, CallbackInfo ci) {
+        DoseHud.endHud(g);
+    }
+    //?}
 }

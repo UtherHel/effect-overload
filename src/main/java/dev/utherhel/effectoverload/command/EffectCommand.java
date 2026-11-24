@@ -8,6 +8,7 @@ import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
+import dev.utherhel.effectoverload.Compat;
 import dev.utherhel.effectoverload.EffectOverloadApi;
 import java.util.Collection;
 import java.util.UUID;
@@ -40,7 +41,12 @@ public final class EffectCommand {
     }
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext context) {
-        dispatcher.register(Commands.literal("effect").requires(s -> s.hasPermission(2))
+        dispatcher.register(Commands.literal("effect")
+            //? if >=1.21.11 {
+            /*.requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+            *///?} else {
+            .requires(s -> s.hasPermission(2))
+            //?}
             .then(Commands.literal("clear")
                 .executes(c -> clear(c.getSource(), ImmutableList.of(c.getSource().getEntityOrException()), null))
                 .then(Commands.argument("targets", EntityArgument.entities())
@@ -92,7 +98,7 @@ public final class EffectCommand {
             LivingEntity living = (LivingEntity) target;
             boolean any = false;
             for (int i = 0; i < doses; i++) {
-                MobEffectInstance instance = new MobEffectInstance(effect, duration, amplifier, false, visible);
+                MobEffectInstance instance = new MobEffectInstance(Compat.ref(effect), duration, amplifier, false, visible);
                 any |= doses == 1 ? living.addEffect(instance, source.getEntity())
                     : EffectOverloadApi.addDose(living, instance, UUID.randomUUID(), source.getEntity());
             }
@@ -122,7 +128,7 @@ public final class EffectCommand {
         for (Entity e : targets) {
             if (!(e instanceof LivingEntity)) continue;
             LivingEntity l = (LivingEntity) e;
-            if (effect == null ? l.removeAllEffects() : l.removeEffect(effect)) cleared++;
+            if (effect == null ? l.removeAllEffects() : l.removeEffect(Compat.ref(effect))) cleared++;
         }
         if (cleared == 0) throw (effect == null ? CLEAR_EVERYTHING_FAILED : CLEAR_SPECIFIC_FAILED).create();
         if (targets.size() == 1) {
