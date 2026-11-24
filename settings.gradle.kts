@@ -53,6 +53,9 @@ stonecutter {
         match("1.19.2", "fabric", "forge")
         match("1.18.2", "fabric", "forge")
         match("1.17.1", "fabric", "forge")
+        match("1.16.5", "fabric")
+        match("1.15.2", "fabric")
+        match("1.14.4", "fabric")
     }
 }
 

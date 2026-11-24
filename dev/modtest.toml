@@ -5,7 +5,12 @@
 default_targets = ["1.20.1-fabric", "1.20.1-forge"]
 
 # known-harmless log lines (regexes)
-log_noise = []
+log_noise = [
+  # NeoForge 1.21.11+ on Windows: netty's native transports log their failed init into the debug appender
+  'AppenderLoggingException: java\.lang\.NoClassDefFoundError: Could not initialize class io\.netty\.channel\.(kqueue|epoll)\.Native',
+  'NoClassDefFoundError: Could not initialize class io\.netty\.channel\.(kqueue|epoll)\.Native',
+  'IllegalStateException: Only supported on (OSX/BSD|Linux)',
+]
 
 # runtime mods besides the mod jar: Fabric API on Fabric (resource loading for the lang files, icons and tags)
 [runtime]
