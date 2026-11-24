@@ -1,33 +1,63 @@
 # Effect Overload: Minecraft versions
 
-One source tree (`src/main`), one jar per variant `<mc>-<loader>`, built by Stonecutter (`settings.gradle.kts`).
-Version-specific code sits in `//? if` blocks; `docs/VERSIONS.md` is the map of what exists and why.
+One source tree (`src/main`), one jar per variant `<mc>-<loader>`, built by Stonecutter (`settings.gradle.kts`). The
+variant list and the dependency versions come from the Stonecutter template matrix
+(`C:\MCProjects\template.zip`, regenerated with `.mc-audit/eo_matrix.py`). Version-specific code sits in `//? if`
+blocks; most of it is gathered in `Compat` (common) and `selftest/TestCompat` / `selftest/ClientCompat` (self-test), so
+the rest of the mod works with plain `MobEffect` / `Attribute` values in every version.
 
 ## What can be built at all
 
 | Range | Fabric | Forge | NeoForge | Why |
 |---|---|---|---|---|
-| 1.13.x | no | no | no | No Fabric for 1.13; Forge 1.13.2 has no Mixin, which the whole mod is built on; no Mojang mappings |
-| 1.14.4 - 1.16.5 | possible | no | no | Mojang mappings start at 1.14.4; Forge before 1.17 needs ForgeGradle + MixinBootstrap, outside this toolchain |
-| 1.17.1 - 1.20.1 | possible | possible (ModDevGradle `legacyforge`) | no | |
-| 1.20.2 - 26.x | possible | no (ModDevGradle has no modern Forge) | possible | NeoForge took over from 1.20.2 |
+| 1.13.x - 1.14.3 | no | no | no | No Fabric API and no Mojang mappings before 1.14.4; Forge 1.13.2 has no Mixin, which the mod is built on |
+| 1.14.4 - 1.16.5 | yes | no | no | Forge before 1.17 needs ForgeGradle + MixinBootstrap, outside this toolchain |
+| 1.17.1 - 1.20.1 | yes | yes (ModDevGradle `legacyforge`) | no | |
+| 1.20.2 - 26.x | yes | no (ModDevGradle has no modern Forge) | yes | NeoForge took over from 1.20.2 |
 
-## Variants
+Every variant compiles with JDK 17+ (`--release` 8 / 16 / 17 / 21 / 25 by Minecraft version), so no JDK 8 or 16 has
+to be installed.
 
-Status: **done** = builds and passes `python dev/mt.py all` (server scenes, headless client, mp); **planned** = not
-added yet.
+## Tested variants
 
-| Variant | Covers | Fabric | Forge | NeoForge |
-|---|---|---|---|---|
-| 1.20.1 | 1.20.1 | done | done | - |
-| 1.20.4 | 1.20.4 | in progress | - | in progress |
+`python dev/mt.py <stage> <targets>`: `test` = dedicated server with every server scene, `client` = headless client
+to the title screen (mixin audit), `mp` = server + client over the network with the client scenes.
+
+See the table at the end of this file for the latest run.
+
+## Behaviour that differs by version
+
+- **Up to 1.16** vanilla passes no source to `addEffect`: every effect vanilla applies is the ambient dose there.
+  `EffectOverloadApi.addDose` and `/effect give ... <doses>` still give separate doses.
+- **Up to 1.18.1** the game has no effect tags: the single-dose list is read from the mod's own tag file.
+- **Up to 1.20.6** Cleansing is a code enchantment that keeps one modifier per armour slot; **from 1.21** it is data
+  (`data/effect_overload/enchantment/cleansing.json`, an attribute effect vanilla applies).
+- **Up to 1.17** the inventory list is always wide and has no name hook: the dose count is drawn on the icon. From
+  1.18 the count is part of the effect's name (and on compact icons). From 1.21.11 the inventory list has a new layout;
+  the count is in the name only.
+- The HUD and the inventory are drawn by vanilla (and Forge / NeoForge's patches of it) in every version: while one
+  of these lists is drawn, `getActiveEffects()` returns one instance per dose group (`DoseView`).
 
 ## API changes the code follows
 
 | Since | What | Where |
 |---|---|---|
-| 1.20.2 | custom payloads are `CustomPacketPayload`s handed over by the loader's networking API | `network/DosePackets`, `fabric/*Client`, `neoforge/NeoForgeNetwork` |
-| 1.20.2 | effect attribute modifiers come from templates; `addAttributeModifiers(AttributeMap, int)` | `effect/ModifierEffect` (adds its own), per-dose ids on the `AttributeInstance` side (`DoseContext`) |
-| 1.20.2 | `AttributeModifier` lost its name getter, `removeModifier(AttributeModifier)` | `DoseContext`, `AttributeInstanceMixin` |
-| 1.20.3 | `MobEffectUtil.formatDuration` takes the tick rate | `client/DoseHud` |
-| 1.20.4 (NeoForge) | `EffectCure` instead of curative items; `MobEffectEvent.Remove` takes the cure | `neoforge/*`, `mixin/neoforge/*` |
+| 1.15 | `MobEffectInstance.tick` takes the update callback | `Compat.tick` |
+| 1.16 | attribute registry, `createLivingAttributes`, `AttributeMap`, permanent/transient modifiers, `PoseStack` GUI | `EffectOverloadAttributes`, `ModifierEffect`, `AttributeInstanceMixin`, `LivingEntityContentMixin`, `DoseHud` |
+| 1.17 | `addEffect` / `forceAddEffect` / `onEffectAdded/Updated` take the source; marker entities | `LivingEntityMixin`, `Compat.addEffect`, `TestCompat` |
+| 1.18 | inventory list on the right with compact icons, `getEffectName`; slf4j logger; world bottom at -64 | `DoseHud`, `EffectRenderingInventoryScreenMixin`, `EffectOverload` |
+| 1.18.2 | `TagKey` effect tags | `DoseRules` |
+| 1.19 | `Component.translatable/literal`; Forge `MobEffectEvent` (was `PotionEvent`), `IClientMobEffectExtensions` | `Compat.text`, `forge/*` |
+| 1.19.3 | `BuiltInRegistries` (frozen after bootstrap), `ResourceArgument`, command build context | `Compat.EFFECTS`..., `BuiltInRegistriesMixin`, `EffectCommand` |
+| 1.19.4 | infinite effects | `Compat.infinite`, `EffectCommand` |
+| 1.20 | `Entity.level()`, `GuiGraphics`, `sendSuccess(Supplier)` | `Compat.level`, `DoseHud`, `EffectCommand` |
+| 1.20.2 | custom payloads through the loader's networking API; snake_case NBT; `onEffectStarted` | `network/DosePackets`, `fabric/*Client`, `neoforge/NeoForgeNetwork` |
+| 1.20.5 | `Holder<MobEffect>` / `Holder<Attribute>`, effect NBT by codec, renamed modifier operations, enchantment definitions | `Compat.ref/effect/save/load`, Stonecutter replacements, `Cleansing` |
+| 1.21 | `AttributeModifier` ids are resource locations; data-driven enchantments | `DoseContext`, `ModifierEffect`, `Cleansing`, `cleansing.json` |
+| 1.21.2 | `onEffectsRemoved`, `EffectsInInventory`, `EntitySpawnReason`; NeoForge dropped effect cures | `LivingEntityMixin`, `EffectsInInventoryMixin`, `neoforge/*` |
+| 1.21.5 | `tickServer` / `tickClient`, `Optional` NBT getters, `MobEffects.SPEED` / `STRENGTH` | `Compat.tick`, `Compat.string/list`, Stonecutter replacements |
+| 1.21.6 | `ValueOutput` / `ValueInput` saving, deferred GUI (no z) | `LivingEntityMixin`, `DoseHud` |
+| 1.21.9 | `sendToTrackingPlayersAndSelf` | `Compat.broadcast` |
+| 1.21.11 | `Identifier`, permission checks, new inventory layout | Stonecutter replacement, `EffectCommand`, `EffectsInInventoryMixin` |
+| 26.1 | `GuiGraphicsExtractor` / `extract*`, Fabric's `clientboundPlay()` | Stonecutter replacement, `GuiMixin`, `EffectOverloadFabric` |
+| 26.3 | `isInstantaneous`, the hurt cooldown is `damageCooldownTime` | Stonecutter replacement, `Compat.invulnerableTime` |
