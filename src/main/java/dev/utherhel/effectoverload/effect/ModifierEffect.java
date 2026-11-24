@@ -5,7 +5,11 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+//? if >=1.16 {
 import net.minecraft.world.entity.ai.attributes.AttributeMap;
+//?} else {
+/*import net.minecraft.world.entity.ai.attributes.BaseAttributeMap;
+*///?}
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 //? if >=1.21 {
 /*import dev.utherhel.effectoverload.EffectOverload;
@@ -53,14 +57,15 @@ public class ModifierEffect extends MobEffect {
         return amount * (amplifier + 1);
     }
 
+    //? if >=1.16 {
     private void add(AttributeMap attributes, int amplifier) {
         AttributeInstance instance = attributes.getInstance(Compat.ref(attribute));
         if (instance == null) return;
         instance.removeModifier(id);
         //? if >=1.21 {
-        /*instance.addPermanentModifier(new AttributeModifier(id, value(amplifier), operation));
+        /*Compat.addModifier(instance, new AttributeModifier(id, value(amplifier), operation));
         *///?} else {
-        instance.addPermanentModifier(new AttributeModifier(id, getDescriptionId() + " " + amplifier, value(amplifier), operation));
+        Compat.addModifier(instance, new AttributeModifier(id, getDescriptionId() + " " + amplifier, value(amplifier), operation));
         //?}
     }
 
@@ -68,8 +73,27 @@ public class ModifierEffect extends MobEffect {
         AttributeInstance instance = attributes.getInstance(Compat.ref(attribute));
         if (instance != null) instance.removeModifier(id);
     }
+    //?}
 
-    //? if <1.20.2 {
+    //? if <1.16 {
+    /*private void add(BaseAttributeMap attributes, int amplifier) {
+        AttributeInstance instance = attributes.getInstance(attribute);
+        if (instance == null) return;
+        instance.removeModifier(id);
+        instance.addModifier(new AttributeModifier(id, getDescriptionId() + " " + amplifier, value(amplifier), operation));
+    }
+
+    @Override
+    public void addAttributeModifiers(LivingEntity entity, BaseAttributeMap attributes, int amplifier) {
+        add(attributes, amplifier);
+    }
+
+    @Override
+    public void removeAttributeModifiers(LivingEntity entity, BaseAttributeMap attributes, int amplifier) {
+        AttributeInstance instance = attributes.getInstance(attribute);
+        if (instance != null) instance.removeModifier(id);
+    }
+    *///?} else if <1.20.2 {
     @Override
     public void addAttributeModifiers(LivingEntity entity, AttributeMap attributes, int amplifier) {
         add(attributes, amplifier);

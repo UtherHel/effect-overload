@@ -4,15 +4,20 @@ import dev.utherhel.effectoverload.Compat;
 import dev.utherhel.effectoverload.EffectOverload;
 import java.util.EnumMap;
 import java.util.Map;
+//? if >=1.16 {
 import net.minecraft.core.Registry;
-import net.minecraft.core.registries.BuiltInRegistries;
+//?}
 import net.minecraft.util.Mth;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+//? if >=1.16 {
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+//?} else {
+/*import net.minecraft.world.entity.ai.attributes.BaseAttributeMap;
+*///?}
 import net.minecraft.world.entity.ai.attributes.RangedAttribute;
 
 /**
@@ -51,9 +56,10 @@ public final class EffectOverloadAttributes {
         }
     }
 
+    //? if >=1.16 {
     private static Attribute register(String path, double base, double min, double max) {
         Attribute a = new RangedAttribute("attribute.name." + EffectOverload.MOD_ID + "." + path, base, min, max).setSyncable(true);
-        return Registry.register(BuiltInRegistries.ATTRIBUTE, EffectOverload.id(path), a);
+        return Registry.register(Compat.ATTRIBUTES, EffectOverload.id(path), a);
     }
 
     public static void addTo(AttributeSupplier.Builder builder) {
@@ -61,6 +67,22 @@ public final class EffectOverloadAttributes {
         builder.add(Compat.ref(effectAvoidance)).add(Compat.ref(effectDuration));
         for (MobEffectCategory c : MobEffectCategory.values()) builder.add(Compat.ref(AVOIDANCE.get(c))).add(Compat.ref(DURATION.get(c)));
     }
+    //?} else {
+    /*// up to 1.15 attributes have no registry: they are known by name and each entity registers its own
+    private static Attribute register(String path, double base, double min, double max) {
+        return new RangedAttribute(null, EffectOverload.MOD_ID + "." + path, base, min, max).setSyncable(true);
+    }
+
+    public static void addTo(BaseAttributeMap attributes) {
+        register();
+        attributes.registerAttribute(effectAvoidance);
+        attributes.registerAttribute(effectDuration);
+        for (MobEffectCategory c : MobEffectCategory.values()) {
+            attributes.registerAttribute(AVOIDANCE.get(c));
+            attributes.registerAttribute(DURATION.get(c));
+        }
+    }
+    *///?}
 
     public static Attribute avoidance(MobEffectCategory category) {
         return AVOIDANCE.get(category);
@@ -76,9 +98,9 @@ public final class EffectOverloadAttributes {
         return 1.0D - (1.0D - general) * (1.0D - category);
     }
 
-    public static boolean rollAvoid(LivingEntity entity, MobEffect effect, RandomSource random) {
+    public static boolean rollAvoid(LivingEntity entity, MobEffect effect) {
         double chance = avoidChance(entity, effect);
-        return chance > 0.0D && (chance >= 1.0D || random.nextDouble() < chance);
+        return chance > 0.0D && (chance >= 1.0D || entity.getRandom().nextDouble() < chance);
     }
 
     public static double durationMultiplier(LivingEntity entity, MobEffect effect) {
@@ -87,6 +109,7 @@ public final class EffectOverloadAttributes {
 
     /** The attribute value, or {@code fallback} for an entity built without it (a mod's own attribute supplier). */
     private static double value(LivingEntity entity, Attribute attribute, double fallback) {
-        return entity.getAttributes().hasAttribute(Compat.ref(attribute)) ? entity.getAttributeValue(Compat.ref(attribute)) : fallback;
+        AttributeInstance instance = entity.getAttribute(Compat.ref(attribute));
+        return instance == null ? fallback : instance.getValue();
     }
 }

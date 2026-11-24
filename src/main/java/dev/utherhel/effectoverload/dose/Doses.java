@@ -119,7 +119,7 @@ public final class Doses {
     }
 
     private static boolean endsBefore(MobEffectInstance a, MobEffectInstance b) {
-        if (a.isInfiniteDuration() != b.isInfiniteDuration()) return !a.isInfiniteDuration();
+        if (Compat.infinite(a) != Compat.infinite(b)) return !Compat.infinite(a);
         return a.getDuration() < b.getDuration();
     }
 

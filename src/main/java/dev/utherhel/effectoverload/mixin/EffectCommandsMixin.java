@@ -2,7 +2,6 @@ package dev.utherhel.effectoverload.mixin;
 
 import com.mojang.brigadier.CommandDispatcher;
 import dev.utherhel.effectoverload.command.EffectCommand;
-import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.server.commands.EffectCommands;
 import org.spongepowered.asm.mixin.Mixin;
@@ -14,8 +13,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(EffectCommands.class)
 public abstract class EffectCommandsMixin {
     @Inject(method = "register", at = @At("HEAD"), cancellable = true)
-    private static void effectoverload$register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext context, CallbackInfo ci) {
+    //? if >=1.19.3 {
+    private static void effectoverload$register(CommandDispatcher<CommandSourceStack> dispatcher,
+                                                net.minecraft.commands.CommandBuildContext context, CallbackInfo ci) {
         EffectCommand.register(dispatcher, context);
         ci.cancel();
     }
+    //?} else {
+    /*private static void effectoverload$register(CommandDispatcher<CommandSourceStack> dispatcher, CallbackInfo ci) {
+        EffectCommand.register(dispatcher, null);
+        ci.cancel();
+    }
+    *///?}
 }

@@ -1,10 +1,13 @@
 package dev.utherhel.effectoverload.selftest;
 
 import dev.utherhel.effectoverload.Compat;
+import dev.utherhel.effectoverload.EffectOverloadApi;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.ai.attributes.Attribute;
 import java.util.List;
 import java.util.Set;
 import net.minecraft.SharedConstants;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.effect.MobEffect;
@@ -38,7 +41,51 @@ import net.minecraft.world.level.storage.TagValueOutput;
  * own helpers here).
  */
 final class TestCompat {
+    /** Source stand-ins: marker entities from 1.17, invisible armour stands before. */
+    //? if >=1.17 {
+    static final String MARKER = "minecraft:marker";
+    static final String MARKER_NBT = "";
+    //?} else {
+    /*static final String MARKER = "minecraft:armor_stand";
+    static final String MARKER_NBT = ",Marker:1b,Invisible:1b,NoGravity:1b";
+    *///?}
+    /** The top of the superflat test world's ground (it moved down with the world's bottom in 1.18). */
+    //? if >=1.18 {
+    static final int GROUND = -60;
+    //?} else {
+    /*static final int GROUND = 4;
+    *///?}
+
     private TestCompat() {
+    }
+
+    static ServerLevel overworld(MinecraftServer server) {
+        //? if >=1.16 {
+        return server.overworld();
+        //?} else {
+        /*return server.getLevel(net.minecraft.world.level.dimension.DimensionType.OVERWORLD);
+        *///?}
+    }
+
+    /** A dose from {@code source}: vanilla's addEffect from 1.17; before, vanilla knows no source and the API adds it. */
+    static boolean addEffect(LivingEntity e, MobEffectInstance instance, Entity source) {
+        //? if >=1.17 {
+        return e.addEffect(instance, source);
+        //?} else {
+        /*return EffectOverloadApi.addDose(e, instance, source.getUUID(), source);
+        *///?}
+    }
+
+    static AttributeInstance speed(LivingEntity e) {
+        //? if >=1.16 {
+        return e.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+        //?} else {
+        /*return e.getAttribute(net.minecraft.world.entity.monster.SharedMonsterAttributes.MOVEMENT_SPEED);
+        *///?}
+    }
+
+    static double value(LivingEntity e, Attribute attribute) {
+        return e.getAttribute(Compat.ref(attribute)).getValue();
     }
 
     static String versionName() {
@@ -51,7 +98,11 @@ final class TestCompat {
 
     /** Runs a console command as the server (permission level 4, output suppressed). */
     static void command(MinecraftServer server, String command) {
+        //? if >=1.19 {
         server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), command);
+        //?} else {
+        /*server.getCommands().performCommand(server.createCommandSourceStack().withSuppressedOutput(), command);
+        *///?}
     }
 
     /** Scoreboard tags of an entity. */
@@ -84,11 +135,15 @@ final class TestCompat {
     }
 
     static boolean hasEffect(String id) {
-        return BuiltInRegistries.MOB_EFFECT.containsKey(Compat.id("effect_overload", id));
+        return Compat.EFFECTS.containsKey(Compat.id("effect_overload", id));
     }
 
     static boolean hasAttribute(String id) {
-        return BuiltInRegistries.ATTRIBUTE.containsKey(Compat.id("effect_overload", id));
+        //? if >=1.16 {
+        return Compat.ATTRIBUTES.containsKey(Compat.id("effect_overload", id));
+        //?} else {
+        /*return dev.utherhel.effectoverload.attribute.EffectOverloadAttributes.effectAvoidance != null; // no attribute registry
+        *///?}
     }
 
     //? if >=1.21 {
@@ -106,7 +161,7 @@ final class TestCompat {
     }
     *///?} else {
     static boolean hasCleansing(MinecraftServer server) {
-        return BuiltInRegistries.ENCHANTMENT.containsKey(Compat.id("effect_overload", "cleansing"));
+        return Compat.ENCHANTMENTS.containsKey(Compat.id("effect_overload", "cleansing"));
     }
 
     static Enchantment cleansing(MinecraftServer server) {
@@ -125,7 +180,7 @@ final class TestCompat {
         *///?} else if >=1.21.2 {
         /*return EntityType.PIG.create(server.overworld(), net.minecraft.world.entity.EntitySpawnReason.LOAD);
         *///?} else {
-        return EntityType.PIG.create(server.overworld());
+        return EntityType.PIG.create(overworld(server));
         //?}
     }
 
@@ -160,8 +215,10 @@ final class TestCompat {
     static String dimension(Level level) {
         //? if >=1.21.11 {
         /*return String.valueOf(level.dimension().identifier());
-        *///?} else {
+        *///?} else if >=1.16 {
         return String.valueOf(level.dimension().location());
-        //?}
+        //?} else {
+        /*return String.valueOf(net.minecraft.world.level.dimension.DimensionType.getName(level.getDimension().getType()));
+        *///?}
     }
 }

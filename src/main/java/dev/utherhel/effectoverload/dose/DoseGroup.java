@@ -65,7 +65,7 @@ public final class DoseGroup {
 
     private static boolean standsFor(MobEffectInstance a, MobEffectInstance b) {
         if (a.isAmbient() != b.isAmbient()) return !a.isAmbient();
-        if (a.isInfiniteDuration() != b.isInfiniteDuration()) return a.isInfiniteDuration();
+        if (Compat.infinite(a) != Compat.infinite(b)) return Compat.infinite(a);
         return a.getDuration() > b.getDuration();
     }
 

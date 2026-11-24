@@ -34,6 +34,19 @@ final class ClientCompat {
 //?}
     }
 
+    /** Sends {@code command} (no leading slash) to the server as the player. */
+    static void command(Minecraft mc, String command) {
+        //? if >=1.19.3 {
+        mc.player.connection.sendCommand(command);
+        //?} else if >=1.19.1 {
+        /*mc.player.commandUnsigned(command);
+        *///?} else if >=1.19 {
+        /*mc.player.command(command);
+        *///?} else {
+        /*mc.player.chat("/" + command);
+        *///?}
+    }
+
     static boolean onTitleScreen(Minecraft mc) {
         return screen(mc) instanceof TitleScreen && overlay(mc) == null;
     }
@@ -52,13 +65,17 @@ final class ClientCompat {
 /*        Screenshot.takeScreenshot(mc.gameRenderer.mainRenderTarget(), img -> write(img, out));
 *///?} else if >=1.21.5 {
 /*        Screenshot.takeScreenshot(mc.getMainRenderTarget(), img -> write(img, out));
-*///?} else {
+*///?} else if >=1.17 {
         write(Screenshot.takeScreenshot(mc.getMainRenderTarget()), out);
-//?}
+//?} else if >=1.15 {
+/*        write(Screenshot.takeScreenshot(mc.getWindow().getWidth(), mc.getWindow().getHeight(), mc.getMainRenderTarget()), out);
+*///?} else {
+/*        write(Screenshot.takeScreenshot(mc.window.getWidth(), mc.window.getHeight(), mc.getMainRenderTarget()), out);
+*///?}
     }
 
     private static void write(NativeImage img, Path out) {
-        try (img) {
+        try (NativeImage image = img) {
             img.writeToFile(out);
         } catch (Exception e) {
             System.out.println("[ModTest] screenshot write failed: " + e);

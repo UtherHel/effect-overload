@@ -1,9 +1,9 @@
 package dev.utherhel.effectoverload.effect;
 
+import dev.utherhel.effectoverload.Compat;
 import dev.utherhel.effectoverload.EffectOverload;
 import dev.utherhel.effectoverload.attribute.EffectOverloadAttributes;
 import net.minecraft.core.Registry;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.entity.ai.attributes.Attribute;
@@ -43,6 +43,6 @@ public final class EffectOverloadEffects {
     private static MobEffect register(String path, MobEffectCategory category, int color, Attribute attribute,
                                       String uuid, double amount, Operation op) {
         MobEffect effect = new ModifierEffect(category, color, attribute, path, uuid, amount, op);
-        return Registry.register(BuiltInRegistries.MOB_EFFECT, EffectOverload.id(path), effect);
+        return Registry.register(Compat.EFFECTS, EffectOverload.id(path), effect);
     }
 }

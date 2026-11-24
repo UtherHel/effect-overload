@@ -63,7 +63,8 @@ java {
 
     toolchain {
         vendor = JvmVendorSpec.ADOPTIUM
-        languageVersion = JavaLanguageVersion.of(requiredJava.majorVersion)
+        // JDK 17+ compiles every version (--release below), so no JDK 8 / 16 has to be installed
+        languageVersion = JavaLanguageVersion.of(maxOf(requiredJava.majorVersion.toInt(), 17))
     }
 }
 
@@ -151,4 +152,5 @@ publishMods {
 // Every error of a version in one compile (javac otherwise stops at 100, or before attribution after a missing import)
 tasks.withType<JavaCompile>().configureEach {
     options.compilerArgs.addAll(listOf("-Xmaxerrs", "10000", "-XDshould-stop.ifError=FLOW"))
+    options.release = requiredJava.majorVersion.toInt()
 }
