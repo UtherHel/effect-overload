@@ -11,7 +11,7 @@
     "minecraft:dolphins_grace",
     "minecraft:bad_omen",
     "minecraft:hero_of_the_village",
-    "minecraft:darkness",
+    {"id": "minecraft:darkness", "required": false},
     "minecraft:levitation",
     "minecraft:saturation"
   ]

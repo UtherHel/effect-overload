@@ -150,7 +150,8 @@ public abstract class LivingEntityMixin implements DoseHolder {
         if (canBeAffected(instance)) effectoverload$apply(instance, DoseRules.key(Compat.effect(instance), source), source, true);
     }
     //?} else if >=1.16 {
-    /*@Inject(method = "forceAddEffect", at = @At("HEAD"), cancellable = true)
+    /*// client-only in 1.16 (the effect packets): absent from the dedicated server
+    @Inject(method = "forceAddEffect", at = @At("HEAD"), cancellable = true, require = 0)
     private void effectoverload$forceAddEffect(MobEffectInstance instance, CallbackInfo ci) {
         ci.cancel();
         if (canBeAffected(instance)) effectoverload$apply(instance, null, null, true);

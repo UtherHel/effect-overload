@@ -5,8 +5,10 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.Entity;
 import org.jetbrains.annotations.Nullable;
 //? if >=1.18.2 {
-import dev.utherhel.effectoverload.EffectOverload;
 import net.minecraft.tags.TagKey;
+//?}
+//? if >=1.19.3 {
+import dev.utherhel.effectoverload.EffectOverload;
 //?} else {
 /*import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -37,7 +39,8 @@ public final class DoseRules {
     public static final TagKey<MobEffect> SINGLE_DOSE = TagKey.create(Registries.MOB_EFFECT, EffectOverload.id("single_dose"));
     //?} else if >=1.18.2 {
     /*public static final TagKey<MobEffect> SINGLE_DOSE = TagKey.create(Registry.MOB_EFFECT_REGISTRY, EffectOverload.id("single_dose"));
-    *///?} else {
+    *///?}
+    //? if <1.19.3 {
     /*private static Set<String> singleDose;
     *///?}
 
@@ -55,21 +58,25 @@ public final class DoseRules {
         //? if >=1.19.3 {
         return BuiltInRegistries.MOB_EFFECT.wrapAsHolder(effect).is(SINGLE_DOSE);
         //?} else if >=1.18.2 {
-        /*return Registry.MOB_EFFECT.getResourceKey(effect).map(k -> Registry.MOB_EFFECT.getHolderOrThrow(k).is(SINGLE_DOSE))
-            .orElse(false);
+        /*// Forge 1.18.2 does not load effect tags from data packs: the mod's own list counts too
+        return singleDoseList().contains(String.valueOf(Compat.key(effect)))
+            || Registry.MOB_EFFECT.getResourceKey(effect).map(k -> Registry.MOB_EFFECT.getHolderOrThrow(k).is(SINGLE_DOSE)).orElse(false);
         *///?} else {
         /*return singleDoseList().contains(String.valueOf(Compat.key(effect)));
         *///?}
     }
 
-    //? if <1.18.2 {
+    //? if <1.19.3 {
     /*private static synchronized Set<String> singleDoseList() {
         if (singleDose != null) return singleDose;
         Set<String> ids = new HashSet<>();
         try (InputStream in = DoseRules.class.getResourceAsStream("/data/effect_overload/tags/mob_effect/single_dose.json")) {
             if (in != null) {
                 JsonObject o = new JsonParser().parse(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
-                for (JsonElement e : o.getAsJsonArray("values")) ids.add(e.getAsString());
+                for (JsonElement e : o.getAsJsonArray("values")) {
+                    // "minecraft:x" or {"id": "minecraft:x", "required": false} (Darkness came with 1.19)
+                    ids.add(e.isJsonObject() ? e.getAsJsonObject().get("id").getAsString() : e.getAsString());
+                }
             }
         } catch (Exception e) {
             EffectOverload.LOGGER.warn("Could not read the single dose list: {}", e.toString());

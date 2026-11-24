@@ -27,6 +27,7 @@
   "depends": {
     "fabricloader": ">=0.12.0",
     "minecraft": "${minecraft}",
-    "fabric-api": "*"
+    "fabric-api-base": "*",
+    "fabric-resource-loader-v0": "*"
   }
 }

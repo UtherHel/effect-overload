@@ -68,7 +68,7 @@ public final class Cleansing extends Enchantment {
 
     public static synchronized void register() {
         if (instance != null) return;
-        instance = Registry.register(Compat.ENCHANTMENTS, EffectOverload.id("cleansing"), new Cleansing());
+        instance = Compat.register(Compat.ENCHANTMENTS, EffectOverload.id("cleansing"), new Cleansing());
     }
 
     //? if <1.20.5 {

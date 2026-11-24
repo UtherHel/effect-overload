@@ -43,6 +43,6 @@ public final class EffectOverloadEffects {
     private static MobEffect register(String path, MobEffectCategory category, int color, Attribute attribute,
                                       String uuid, double amount, Operation op) {
         MobEffect effect = new ModifierEffect(category, color, attribute, path, uuid, amount, op);
-        return Registry.register(Compat.EFFECTS, EffectOverload.id(path), effect);
+        return Compat.register(Compat.EFFECTS, EffectOverload.id(path), effect);
     }
 }

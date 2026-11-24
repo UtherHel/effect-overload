@@ -135,12 +135,12 @@ final class TestCompat {
     }
 
     static boolean hasEffect(String id) {
-        return Compat.EFFECTS.containsKey(Compat.id("effect_overload", id));
+        return Compat.effect(Compat.id("effect_overload", id)) != null; // containsKey is client-only up to 1.15
     }
 
     static boolean hasAttribute(String id) {
         //? if >=1.16 {
-        return Compat.ATTRIBUTES.containsKey(Compat.id("effect_overload", id));
+        return Compat.ATTRIBUTES.get(Compat.id("effect_overload", id)) != null;
         //?} else {
         /*return dev.utherhel.effectoverload.attribute.EffectOverloadAttributes.effectAvoidance != null; // no attribute registry
         *///?}
@@ -161,7 +161,7 @@ final class TestCompat {
     }
     *///?} else {
     static boolean hasCleansing(MinecraftServer server) {
-        return Compat.ENCHANTMENTS.containsKey(Compat.id("effect_overload", "cleansing"));
+        return Cleansing.instance != null;
     }
 
     static Enchantment cleansing(MinecraftServer server) {
