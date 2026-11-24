@@ -1,5 +1,5 @@
 modLoader = "javafml"
-loaderVersion = "[47,)"
+loaderVersion = "[1,)"
 license = "All Rights Reserved"
 
 [[mods]]
@@ -11,13 +11,6 @@ authors = "UtherHel"
 description = '''
 Every source of a mob effect is its own dose: two spiders poison you twice, and each dose wears off on its own. Plus effect avoidance and duration attributes, five effects that move them and the Cleansing enchantment.
 '''
-
-[[dependencies.${id}]]
-modId = "forge"
-mandatory = true
-versionRange = "${loader}"
-ordering = "NONE"
-side = "BOTH"
 
 [[dependencies.${id}]]
 modId = "minecraft"

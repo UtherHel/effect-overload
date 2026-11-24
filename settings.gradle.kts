@@ -28,7 +28,7 @@ dependencyResolutionManagement {
     }
 
     versionCatalogs {
-        create("ft") { from("dev.kikugie.fletching-table:fletching-table.catalog:0.2.0-alpha.14") }
+        create("ft") { from("dev.kikugie.fletching-table:fletching-table.catalog:0.2.0-beta.2") }
     }
 }
 
@@ -39,9 +39,16 @@ stonecutter {
         }
 
         // See https://stonecutter.kikugie.dev/wiki/v2/guides/tools/minecraft-changes
-        match("1.20.6", "fabric", "neoforge")
-        match("1.20.4", "fabric", "neoforge")
-        match("1.20.1", "fabric", "forge")
+        match("26.3", "fabric")
+        match("26.1", "fabric")
+        match("1.21.11", "fabric")
+        match("1.21.8", "fabric")
+        match("1.21.5", "fabric")
+        match("1.21.4", "fabric")
+        match("1.21.1", "fabric")
+        match("1.20.6", "fabric")
+        match("1.20.4", "fabric")
+        match("1.20.1", "fabric")
     }
 }
 

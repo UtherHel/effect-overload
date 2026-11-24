@@ -25,9 +25,8 @@
     "effect_overload.mixins.json"
   ],
   "depends": {
-    "fabricloader": "${loader}",
+    "fabricloader": ">=0.12.0",
     "minecraft": "${minecraft}",
-    "java": ">=${java}",
     "fabric-api": "*"
   }
 }

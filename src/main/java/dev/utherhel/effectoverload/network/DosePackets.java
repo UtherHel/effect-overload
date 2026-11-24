@@ -76,7 +76,31 @@ public final class DosePackets {
     }
 
     /** A decoded message, read on the network thread and applied on the client thread. */
-    public record Message(byte type, int entityId, List<CompoundTag> doses, UUID removed) {
+    public static final class Message {
+        private final byte type;
+        private final int entityId;
+        private final List<CompoundTag> doses;
+        private final UUID removed;
+
+        Message(byte type, int entityId, List<CompoundTag> doses, UUID removed) {
+            this.type = type;
+            this.entityId = entityId;
+            this.doses = doses;
+            this.removed = removed;
+        }
+
+        public int entityId() {
+            return entityId;
+        }
+
+        public List<CompoundTag> doses() {
+            return doses;
+        }
+
+        public UUID removed() {
+            return removed;
+        }
+
         public boolean all() {
             return type == ALL;
         }

@@ -88,7 +88,6 @@ tasks {
             register("name", "mod.name")
             register("version", "mod.version")
             register("minecraft", "mod.mc_compat")
-            register("loader", "mod.loader_compat")
         }
 
         filesMatching("META-INF/mods.toml") { expand(props) }

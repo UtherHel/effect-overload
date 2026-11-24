@@ -16,7 +16,7 @@ public interface EffectOverloadPlatform {
     };
 
     default Path configDir() {
-        return Path.of("config");
+        return java.nio.file.Paths.get("config");
     }
 
     /** A dose is about to be added or to refresh {@code old} (Forge: {@code MobEffectEvent.Added}). */
