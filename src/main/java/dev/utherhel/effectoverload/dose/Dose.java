@@ -79,7 +79,7 @@ public final class Dose {
             MobEffect effect = name == null ? null : BuiltInRegistries.MOB_EFFECT.get(name);
             if (effect == null) return null; // the mod that added it is gone
             tag = tag.copy();
-            tag.putInt("Id", MobEffect.getId(effect));
+            tag.putInt("Id", BuiltInRegistries.MOB_EFFECT.getId(effect));
         }
         MobEffectInstance instance = MobEffectInstance.load(tag);
         if (instance == null) return null;

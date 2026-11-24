@@ -118,6 +118,7 @@ public abstract class LivingEntityMixin implements DoseHolder {
             MobEffectInstance i = instance;
             DoseContext.run(added, () -> onEffectAdded(i, source));
             effectoverload$send(added);
+            if (!force) effectoverload$started(i);
             return true;
         }
         Dose d = dose;
@@ -129,10 +130,20 @@ public abstract class LivingEntityMixin implements DoseHolder {
             doses.changed();
             DoseContext.run(d, () -> onEffectUpdated(d.instance(), true, source));
         } else {
+            effectoverload$started(instance);
             return false;
         }
         effectoverload$send(d);
+        if (!force) effectoverload$started(instance);
         return true;
+    }
+
+    /** From 1.20.2 vanilla's addEffect ends with the incoming instance's onEffectStarted (Absorption fills up there). */
+    @Unique
+    private void effectoverload$started(MobEffectInstance instance) {
+        //? if >=1.20.2 {
+        /*if (effectoverload$server()) instance.onEffectStarted(effectoverload$self());
+        *///?}
     }
 
     /** The duration attributes; null when they drop the dose. */
@@ -145,7 +156,11 @@ public abstract class LivingEntityMixin implements DoseHolder {
         if (Math.abs(m - 1.0D) < 1.0E-6D) return instance;
         // through NBT, so everything the instance carries (hidden effect, factor data, Forge's curative items) stays
         CompoundTag tag = instance.save(new CompoundTag());
+        //? if >=1.20.2 {
+        /*tag.putInt("duration", (int) Math.max(1L, Math.round(instance.getDuration() * m)));
+        *///?} else {
         tag.putInt("Duration", (int) Math.max(1L, Math.round(instance.getDuration() * m)));
+        //?}
         MobEffectInstance scaled = MobEffectInstance.load(tag);
         return scaled == null ? instance : scaled;
     }
@@ -187,8 +202,12 @@ public abstract class LivingEntityMixin implements DoseHolder {
     @Override
     public boolean effectoverload$removeIf(Predicate<MobEffectInstance> filter) {
         LivingEntity self = effectoverload$self();
-        List<Dose> removed = effectoverload$doses().removeIf(d -> filter.test(d.instance())
-            && EffectOverload.platform().mayRemove(self, d.instance()));
+        return effectoverload$removeMatching(i -> filter.test(i) && EffectOverload.platform().mayRemove(self, i));
+    }
+
+    @Override
+    public boolean effectoverload$removeMatching(Predicate<MobEffectInstance> filter) {
+        List<Dose> removed = effectoverload$doses().removeIf(d -> filter.test(d.instance()));
         for (Dose d : removed) {
             DoseContext.run(d, () -> onEffectRemoved(d.instance()));
             effectoverload$sendRemoved(d);
@@ -269,22 +288,7 @@ public abstract class LivingEntityMixin implements DoseHolder {
 
     @Inject(method = "readAdditionalSaveData", at = @At("TAIL"))
     private void effectoverload$load(CompoundTag tag, CallbackInfo ci) {
-        List<Dose> legacy = effectoverload$doses().load(tag);
-        if (!legacy.isEmpty() && effectoverload$server()) {
-            // Effects Overhaul keyed each instance's modifiers by the instance UUID; swap them for Effect Overload's
-            LivingEntity self = effectoverload$self();
-            for (Dose d : legacy) {
-                for (Map.Entry<net.minecraft.world.entity.ai.attributes.Attribute, AttributeModifier> e
-                        : d.effect().getAttributeModifiers().entrySet()) {
-                    AttributeInstance a = self.getAttributes().getInstance(e.getKey());
-                    if (a != null) {
-                        a.removeModifier(d.id());
-                        a.removeModifier(DoseContext.modifierId(d, e.getValue().getId()));
-                    }
-                }
-                DoseContext.run(d, () -> d.effect().addAttributeModifiers(self, self.getAttributes(), d.instance().getAmplifier()));
-            }
-        }
+        effectoverload$doses().load(tag);
         effectsDirty = true;
     }
 

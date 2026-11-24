@@ -16,6 +16,9 @@
   "entrypoints": {
     "main": [
       "dev.utherhel.effectoverload.fabric.EffectOverloadFabric"
+    ],
+    "client": [
+      "dev.utherhel.effectoverload.fabric.EffectOverloadFabricClient"
     ]
   },
   "mixins": [

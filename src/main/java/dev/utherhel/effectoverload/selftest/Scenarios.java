@@ -173,7 +173,15 @@ final class Scenarios {
                     p.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 600, 0), src(srv, "src1"));
                     p.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 600, 0), src(srv, "src2"));
                 })
+                //? if >=1.20.2 {
+                /*// from 1.20.2 Absorption raises the cap (max_absorption: one modifier per dose) and tops the hearts up
+                .check("absorption_cap", srv -> Probe.near("max absorption",
+                    pig(srv, "pig").getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MAX_ABSORPTION), 8.0, 1.0E-4))
+                .check("absorption_hearts", srv -> pig(srv, "pig").getAbsorptionAmount() >= 4.0F ? null
+                    : "absorption = " + pig(srv, "pig").getAbsorptionAmount())
+                *///?} else {
                 .check("absorption_hearts", srv -> Probe.near("absorption", pig(srv, "pig").getAbsorptionAmount(), 8.0, 1.0E-4))
+                //?}
                 .run(srv -> pig(srv, "pig").removeEffect(MobEffects.ABSORPTION))
                 .check("absorption_removed", srv -> Probe.near("absorption", pig(srv, "pig").getAbsorptionAmount(), 0.0, 1.0E-4));
         }
@@ -223,7 +231,11 @@ final class Scenarios {
                     saved = p.saveWithoutId(new CompoundTag());
                 })
                 .check("vanilla_format_too", srv -> {
+                    //? if >=1.20.2 {
+                    /*ListTag vanilla = saved.getList("active_effects", 10);
+                    *///?} else {
                     ListTag vanilla = saved.getList("ActiveEffects", 10);
+                    //?}
                     return vanilla.size() == 2 ? null : "ActiveEffects has " + vanilla.size() + " entries, expected the "
                         + "strongest Speed and Regeneration";
                 })

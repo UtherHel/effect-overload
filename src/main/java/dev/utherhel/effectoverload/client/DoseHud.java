@@ -124,7 +124,7 @@ public final class DoseHud {
             for (DoseGroup group : groups) {
                 if (!rendering.renderInventoryText(group.shown(), screen, g, x, y)) {
                     g.drawString(font, name(group), x + 28, y + 6, 0xFFFFFF);
-                    g.drawString(font, MobEffectUtil.formatDuration(group.shown(), 1.0F), x + 28, y + 16, 0x7F7F7F);
+                    g.drawString(font, duration(group.shown()), x + 28, y + 16, 0x7F7F7F);
                 }
                 y += step;
             }
@@ -136,7 +136,7 @@ public final class DoseHud {
                 y += step;
             }
             if (hovered != null) {
-                g.renderTooltip(font, List.of(name(hovered), MobEffectUtil.formatDuration(hovered.shown(), 1.0F)),
+                g.renderTooltip(font, List.of(name(hovered), duration(hovered.shown())),
                     Optional.empty(), mouseX, mouseY);
             }
         }
@@ -150,6 +150,15 @@ public final class DoseHud {
         }
         if (group.count() > 1) name.append(CommonComponents.SPACE).append(Component.translatable("effect_overload.doses", group.count()));
         return name;
+    }
+
+    private static Component duration(MobEffectInstance instance) {
+        //? if >=1.20.3 {
+        /*Minecraft mc = Minecraft.getInstance();
+        return MobEffectUtil.formatDuration(instance, 1.0F, mc.level == null ? 20.0F : mc.level.tickRateManager().tickrate());
+        *///?} else {
+        return MobEffectUtil.formatDuration(instance, 1.0F);
+        //?}
     }
 
     /** "x3" in the bottom right corner ending at (right, bottom). */

@@ -10,60 +10,140 @@ import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientboundCustomPayloadPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
+//? if <1.20.2 {
+import net.minecraft.network.protocol.game.ClientboundCustomPayloadPacket;
+//?} else {
+/*import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+*///?}
+//? if >=1.20.5 {
+/*import net.minecraft.network.codec.StreamCodec;
+*///?}
 
 /**
  * Server to client: every living entity's doses (the client needs all of them, not just the strongest per effect, for
- * the HUD and for mods that read {@code getActiveEffects()}). A dose travels as its NBT, so hidden effects, factor
- * data and Forge's curative items arrive as well. Vanilla's own effect packets are dropped on both sides.
+ * the HUD and for mods that read {@code getActiveEffects()}). One channel, {@code effect_overload:doses}; a message is a
+ * type byte, the entity id and the dose NBT (so hidden effects, factor data and Forge's curative items arrive too).
+ *
+ * <p>Up to 1.20.1 it is a plain vanilla custom payload the client mixin reads. From 1.20.2 it is a
+ * {@code Payload} that the loader's networking API registers and hands to {@link ClientDoses}.
  */
 public final class DosePackets {
-    public static final ResourceLocation DOSE = EffectOverload.id("dose");
-    public static final ResourceLocation REMOVED = EffectOverload.id("dose_removed");
-    public static final ResourceLocation ALL = EffectOverload.id("doses");
+    public static final ResourceLocation CHANNEL = EffectOverload.id("doses");
+    static final byte DOSE = 0;
+    static final byte REMOVED = 1;
+    static final byte ALL = 2;
 
     private DosePackets() {
     }
 
     public static Packet<?> dose(LivingEntity entity, Dose dose) {
-        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
-        buf.writeVarInt(entity.getId());
+        FriendlyByteBuf buf = start(DOSE, entity);
         buf.writeNbt(dose.save());
-        return new ClientboundCustomPayloadPacket(DOSE, buf);
+        return packet(buf);
     }
 
     public static Packet<?> removed(LivingEntity entity, UUID doseId) {
-        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
-        buf.writeVarInt(entity.getId());
+        FriendlyByteBuf buf = start(REMOVED, entity);
         buf.writeUUID(doseId);
-        return new ClientboundCustomPayloadPacket(REMOVED, buf);
+        return packet(buf);
     }
 
     public static Packet<?> all(LivingEntity entity, Collection<Dose> doses) {
-        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
-        buf.writeVarInt(entity.getId());
+        FriendlyByteBuf buf = start(ALL, entity);
         buf.writeVarInt(doses.size());
         for (Dose d : doses) buf.writeNbt(d.save());
-        return new ClientboundCustomPayloadPacket(ALL, buf);
+        return packet(buf);
     }
 
-    /** A decoded packet, read on the network thread and applied on the client thread. */
-    public record Message(ResourceLocation type, int entityId, List<CompoundTag> doses, UUID removed) {
-        public static Message read(ResourceLocation type, FriendlyByteBuf buf) {
+    private static FriendlyByteBuf start(byte type, LivingEntity entity) {
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+        buf.writeByte(type);
+        buf.writeVarInt(entity.getId());
+        return buf;
+    }
+
+    private static Packet<?> packet(FriendlyByteBuf buf) {
+        //? if <1.20.2 {
+        return new ClientboundCustomPayloadPacket(CHANNEL, buf);
+        //?} else {
+        /*byte[] bytes = new byte[buf.readableBytes()];
+        buf.readBytes(bytes);
+        return new ClientboundCustomPayloadPacket(new Payload(bytes));
+        *///?}
+    }
+
+    /** A decoded message, read on the network thread and applied on the client thread. */
+    public record Message(byte type, int entityId, List<CompoundTag> doses, UUID removed) {
+        public boolean all() {
+            return type == ALL;
+        }
+
+        public static Message read(FriendlyByteBuf buf) {
+            byte type = buf.readByte();
             int entity = buf.readVarInt();
             List<CompoundTag> doses = new ArrayList<>();
             UUID removed = null;
-            if (type.equals(REMOVED)) {
+            if (type == REMOVED) {
                 removed = buf.readUUID();
-            } else if (type.equals(DOSE)) {
-                doses.add(buf.readNbt());
+            } else if (type == DOSE) {
+                doses.add(readNbt(buf));
             } else {
                 int n = buf.readVarInt();
-                for (int i = 0; i < n; i++) doses.add(buf.readNbt());
+                for (int i = 0; i < n; i++) doses.add(readNbt(buf));
             }
             return new Message(type, entity, doses, removed);
         }
+
+        public static Message read(byte[] bytes) {
+            return read(new FriendlyByteBuf(Unpooled.wrappedBuffer(bytes)));
+        }
+
+        private static CompoundTag readNbt(FriendlyByteBuf buf) {
+            return buf.readNbt();
+        }
     }
+
+    //? if >=1.20.5 {
+    /*public record Payload(byte[] bytes) implements CustomPacketPayload {
+        public static final CustomPacketPayload.Type<Payload> TYPE = new CustomPacketPayload.Type<>(CHANNEL);
+        public static final StreamCodec<FriendlyByteBuf, Payload> CODEC = StreamCodec.of(
+            (buf, p) -> buf.writeBytes(p.bytes), buf -> {
+                byte[] b = new byte[buf.readableBytes()];
+                buf.readBytes(b);
+                return new Payload(b);
+            });
+
+        @Override
+        public CustomPacketPayload.Type<Payload> type() {
+            return TYPE;
+        }
+    }
+    *///?}
+
+    //? if >=1.20.2 <1.20.5 {
+    /*public record Payload(byte[] bytes) implements CustomPacketPayload {
+        public Payload(FriendlyByteBuf buf) {
+            this(readAll(buf));
+        }
+
+        private static byte[] readAll(FriendlyByteBuf buf) {
+            byte[] b = new byte[buf.readableBytes()];
+            buf.readBytes(b);
+            return b;
+        }
+
+        @Override
+        public void write(FriendlyByteBuf buf) {
+            buf.writeBytes(bytes);
+        }
+
+        @Override
+        public ResourceLocation id() {
+            return CHANNEL;
+        }
+    }
+    *///?}
 }

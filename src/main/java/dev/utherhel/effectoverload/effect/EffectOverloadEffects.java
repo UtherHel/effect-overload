@@ -42,7 +42,7 @@ public final class EffectOverloadEffects {
 
     private static MobEffect register(String path, MobEffectCategory category, int color, Attribute attribute,
                                       String uuid, double amount, Operation op) {
-        MobEffect effect = new ModifierEffect(category, color).addAttributeModifier(attribute, uuid, amount, op);
+        MobEffect effect = new ModifierEffect(category, color, attribute, uuid, amount, op);
         return Registry.register(BuiltInRegistries.MOB_EFFECT, EffectOverload.id(path), effect);
     }
 }
