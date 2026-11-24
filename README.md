@@ -1,4 +1,4 @@
-# Dosage
+# Effect Overload
 
 Minecraft 1.20.1, Fabric (with Fabric API) and Forge. Formerly **Effects Overhaul**.
 
@@ -15,7 +15,7 @@ spider biting again) refreshes its dose the way vanilla does, so nothing piles u
   cooldown that would otherwise swallow them (`doses_bypass_hurt_cooldown`).
 - An entity carries at most `max_doses` doses of one effect (default 8). A new one beyond that refreshes the dose that
   ends first.
-- Effects in the tag `#dosage:single_dose` never take more than one dose: Night Vision, Invisibility, Water Breathing,
+- Effects in the tag `#effect_overload:single_dose` never take more than one dose: Night Vision, Invisibility, Water Breathing,
   Fire Resistance, Glowing, Slow Falling, Conduit Power, Dolphin's Grace, Bad Omen, Hero of the Village, Darkness,
   Levitation, Saturation. Data packs can add more.
 - The HUD and the inventory show one icon per effect and level with a count: `Poison x3` next to `Poison II`.
@@ -24,9 +24,9 @@ spider biting again) refreshes its dose the way vanilla does, so nothing piles u
 - Vanilla calls keep working for other mods: `getActiveEffects()` lists every dose, `getEffect` / `hasEffect` /
   `getActiveEffectsMap()` see the strongest dose of each effect, `removeEffect` and milk remove every dose. On Forge the
   `MobEffectEvent`s (`Added`, `Remove`, `Expired`, `Applicable`) fire per dose and effects that draw their own icons
-  (`IClientMobEffectExtensions`) are drawn their way. `dev.utherhel.dosage.DosageApi` lists doses and adds a dose under
+  (`IClientMobEffectExtensions`) are drawn their way. `dev.utherhel.effectoverload.EffectOverloadApi` lists doses and adds a dose under
   an explicit key.
-- Saves: the doses go into `dosage:doses`, and the strongest dose of each effect is also written as vanilla
+- Saves: the doses go into `effect_overload:doses`, and the strongest dose of each effect is also written as vanilla
   `ActiveEffects`, so a world opened without the mod keeps its effects. Worlds from before the mod (vanilla) and from
   Effects Overhaul are imported.
 
@@ -36,10 +36,10 @@ Attributes on every living entity:
 
 | Attribute | Default | Meaning |
 |---|---|---|
-| `dosage:effect_avoidance` | 0 | chance (0-1) to shrug off a new dose of any effect |
-| `dosage:harmful_effect_avoidance`, `beneficial_...`, `neutral_...` | 0 | the same for one category; both chances roll independently |
-| `dosage:effect_duration` | 1 | multiplier on the duration of every new or refreshed dose (0-64; 0 drops it) |
-| `dosage:harmful_effect_duration`, `beneficial_...`, `neutral_...` | 1 | the same for one category; multiplied with the general one |
+| `effect_overload:effect_avoidance` | 0 | chance (0-1) to shrug off a new dose of any effect |
+| `effect_overload:harmful_effect_avoidance`, `beneficial_...`, `neutral_...` | 0 | the same for one category; both chances roll independently |
+| `effect_overload:effect_duration` | 1 | multiplier on the duration of every new or refreshed dose (0-64; 0 drops it) |
+| `effect_overload:harmful_effect_duration`, `beneficial_...`, `neutral_...` | 1 | the same for one category; multiplied with the general one |
 
 Refreshing a dose you already have is never avoided (a beacon's effect does not flicker).
 
@@ -60,7 +60,7 @@ halves them.
 
 ## Config
 
-`config/dosage.json` (server side; written with the defaults on first start):
+`config/effect_overload.json` (server side; written with the defaults on first start):
 
 ```json
 {
@@ -75,4 +75,4 @@ halves them.
 
 `gradlew build` (JDK 21 for Gradle, the mod targets Java 17). `python dev/mt.py all --build` runs the self-test in a real
 dedicated server and a headless client on Fabric and Forge, see `dev/README.md`; the scenes are in
-`common/src/main/java/dev/utherhel/dosage/selftest/`.
+`common/src/main/java/dev/utherhel/effectoverload/selftest/`.

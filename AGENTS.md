@@ -1,12 +1,12 @@
 <!-- MC-WORKSPACE-POLICY:BEGIN -->
-# Рабочие правила — dosage-1.20.1 (Dosage, бывший Effects Overhaul)
+# Рабочие правила — effect-overload-1.20.1 (Effect Overload, бывшие Effects Overhaul и Dosage)
 
-- Рабочая папка: `C:\MCProjects\dosage-1.20.1` (до 24.11.2026 — `effects-overhaul-1.20.1`).
+- Рабочая папка: `C:\MCProjects\effect-overload-1.20.1` (до 24.11.2026 — `effects-overhaul-1.20.1`).
 - Minecraft: **1.20.1**; целевой Java bytecode: **17**.
 - Активные модули по settings.gradle: `common`, `fabric`, `forge`.
 - Gradle Wrapper: **8.14**. Для запуска Gradle выбирать установленный JDK 21, не полагаться на Java 25 из PATH.
-- Mod ID / namespace / артефакт: `dosage`, пакет `dev.utherhel.dosage`, версия `1.0.0`. Переименован из
-  `effects_overhaul` по просьбе пользователя (24.11.2026); старые сохранения импортируются (`ParallelEffects`).
+- Mod ID / namespace / артефакт: `effect_overload`, пакет `dev.utherhel.effectoverload`, версия `1.0.0`. Переименован из
+  `effects_overhaul` (затем рабочее имя Dosage, не выпускалось) по просьбе пользователя (24.11.2026); старые сохранения импортируются (`ParallelEffects`).
 - Проверка в игре: `python dev/mt.py all --build` (харнесс `dev/`, сцены в `common/.../selftest/`), см. README.md.
 
 Сохранять текущие API, зависимости и границы модулей; источником фактов служат файлы этого проекта.

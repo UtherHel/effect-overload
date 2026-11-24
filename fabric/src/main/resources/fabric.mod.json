@@ -1,22 +1,22 @@
 {
   "schemaVersion": 1,
-  "id": "dosage",
+  "id": "effect_overload",
   "version": "${version}",
-  "name": "Dosage",
+  "name": "Effect Overload",
   "description": "Every source of a mob effect is its own dose: two spiders poison you twice, and each dose wears off on its own. Plus effect avoidance and duration attributes, five effects that move them and the Cleansing enchantment.",
   "authors": [
     "utherhel"
   ],
   "license": "All Rights Reserved",
-  "icon": "assets/dosage/icon.png",
+  "icon": "assets/effect_overload/icon.png",
   "environment": "*",
   "entrypoints": {
     "main": [
-      "dev.utherhel.dosage.fabric.DosageFabric"
+      "dev.utherhel.effectoverload.fabric.EffectOverloadFabric"
     ]
   },
   "mixins": [
-    "dosage.mixins.json"
+    "effect_overload.mixins.json"
   ],
   "depends": {
     "fabricloader": ">=0.14.21",

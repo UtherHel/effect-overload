@@ -4,8 +4,8 @@ plugins {
 
 loom {
     forge {
-        mixinConfig "dosage.mixins.json"
-        mixinConfig "dosage-forge.mixins.json"
+        mixinConfig "effect_overload.mixins.json"
+        mixinConfig "effect_overload-forge.mixins.json"
     }
 }
 
