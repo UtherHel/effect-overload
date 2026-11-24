@@ -1,12 +1,18 @@
 package dev.utherhel.effectoverload.effect;
 
-import java.util.UUID;
+import dev.utherhel.effectoverload.Compat;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeMap;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+//? if >=1.21 {
+/*import dev.utherhel.effectoverload.EffectOverload;
+import net.minecraft.resources.ResourceLocation;
+*///?} else {
+import java.util.UUID;
+//?}
 //? if <1.20.2 {
 import net.minecraft.world.entity.LivingEntity;
 //?}
@@ -20,15 +26,24 @@ import net.minecraft.world.entity.LivingEntity;
  */
 public class ModifierEffect extends MobEffect {
     private final Attribute attribute;
+    //? if >=1.21 {
+    /*private final ResourceLocation id;
+    *///?} else {
     private final UUID id;
+    //?}
     private final double amount;
     private final AttributeModifier.Operation operation;
 
-    public ModifierEffect(MobEffectCategory category, int color, Attribute attribute, String id, double amount,
+    /** {@code name} gives the modifier id from 1.21 ({@code effect_overload:effect.<name>}), {@code uuid} before. */
+    public ModifierEffect(MobEffectCategory category, int color, Attribute attribute, String name, String uuid, double amount,
                           AttributeModifier.Operation operation) {
         super(category, color);
         this.attribute = attribute;
-        this.id = UUID.fromString(id);
+        //? if >=1.21 {
+        /*this.id = EffectOverload.id("effect." + name);
+        *///?} else {
+        this.id = UUID.fromString(uuid);
+        //?}
         this.amount = amount;
         this.operation = operation;
     }
@@ -39,14 +54,18 @@ public class ModifierEffect extends MobEffect {
     }
 
     private void add(AttributeMap attributes, int amplifier) {
-        AttributeInstance instance = attributes.getInstance(attribute);
+        AttributeInstance instance = attributes.getInstance(Compat.ref(attribute));
         if (instance == null) return;
         instance.removeModifier(id);
+        //? if >=1.21 {
+        /*instance.addPermanentModifier(new AttributeModifier(id, value(amplifier), operation));
+        *///?} else {
         instance.addPermanentModifier(new AttributeModifier(id, getDescriptionId() + " " + amplifier, value(amplifier), operation));
+        //?}
     }
 
     private void remove(AttributeMap attributes) {
-        AttributeInstance instance = attributes.getInstance(attribute);
+        AttributeInstance instance = attributes.getInstance(Compat.ref(attribute));
         if (instance != null) instance.removeModifier(id);
     }
 

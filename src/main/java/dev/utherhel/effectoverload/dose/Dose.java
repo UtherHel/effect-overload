@@ -1,9 +1,8 @@
 package dev.utherhel.effectoverload.dose;
 
+import dev.utherhel.effectoverload.Compat;
 import java.util.UUID;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import org.jetbrains.annotations.Nullable;
@@ -36,7 +35,7 @@ public final class Dose {
         return source;
     }
 
-    /** The ambient dose keeps vanilla's attribute modifier UUIDs, so a single dose is exactly vanilla. */
+    /** The ambient dose keeps vanilla's attribute modifier ids, so a single dose is exactly vanilla. */
     public boolean ambient() {
         return source == null;
     }
@@ -50,7 +49,7 @@ public final class Dose {
     }
 
     public MobEffect effect() {
-        return instance.getEffect();
+        return Compat.effect(instance);
     }
 
     /** Higher amplifier first, then the longer (infinite longest) duration. */
@@ -63,28 +62,19 @@ public final class Dose {
         return Integer.compare(a.getDuration(), b.getDuration());
     }
 
-    /** {@link MobEffectInstance#save} plus the dose ids; the effect is also kept by name, numeric ids shift. */
+    /** The instance's own NBT plus the dose ids. */
     public CompoundTag save() {
-        CompoundTag tag = instance.save(new CompoundTag());
-        tag.putString("effect_overload:effect", String.valueOf(BuiltInRegistries.MOB_EFFECT.getKey(instance.getEffect())));
-        tag.putUUID("effect_overload:id", id);
-        if (source != null) tag.putUUID("effect_overload:source", source);
+        CompoundTag tag = Compat.save(instance);
+        Compat.putUuid(tag, "effect_overload:id", id);
+        if (source != null) Compat.putUuid(tag, "effect_overload:source", source);
         return tag;
     }
 
     @Nullable
     public static Dose load(CompoundTag tag) {
-        if (tag.contains("effect_overload:effect", 8)) {
-            ResourceLocation name = ResourceLocation.tryParse(tag.getString("effect_overload:effect"));
-            MobEffect effect = name == null ? null : BuiltInRegistries.MOB_EFFECT.get(name);
-            if (effect == null) return null; // the mod that added it is gone
-            tag = tag.copy();
-            tag.putInt("Id", BuiltInRegistries.MOB_EFFECT.getId(effect));
-        }
-        MobEffectInstance instance = MobEffectInstance.load(tag);
-        if (instance == null) return null;
-        UUID id = tag.hasUUID("effect_overload:id") ? tag.getUUID("effect_overload:id") : UUID.randomUUID();
-        UUID source = tag.hasUUID("effect_overload:source") ? tag.getUUID("effect_overload:source") : null;
-        return new Dose(id, source, instance);
+        MobEffectInstance instance = Compat.load(tag);
+        if (instance == null) return null; // the mod that added the effect is gone
+        UUID id = Compat.uuid(tag, "effect_overload:id");
+        return new Dose(id == null ? UUID.randomUUID() : id, Compat.uuid(tag, "effect_overload:source"), instance);
     }
 }

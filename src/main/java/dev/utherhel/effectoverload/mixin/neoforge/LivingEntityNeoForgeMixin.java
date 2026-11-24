@@ -18,7 +18,7 @@ public abstract class LivingEntityNeoForgeMixin {
     @Inject(method = "removeEffectsCuredBy", at = @At("HEAD"), cancellable = true, remap = false)
     private void effectoverload$cure(EffectCure cure, CallbackInfoReturnable<Boolean> cir) {
         LivingEntity self = (LivingEntity) (Object) this;
-        if (self.level().isClientSide) {
+        if (self.level().isClientSide()) {
             cir.setReturnValue(false);
             return;
         }

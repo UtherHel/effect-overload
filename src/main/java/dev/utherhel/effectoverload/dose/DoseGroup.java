@@ -1,5 +1,6 @@
-package dev.utherhel.effectoverload.client;
+package dev.utherhel.effectoverload.dose;
 
+import dev.utherhel.effectoverload.Compat;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -10,9 +11,10 @@ import net.minecraft.world.effect.MobEffectInstance;
 
 /**
  * The doses of one effect at one level, drawn as one icon with a count: "Poison x3" next to a separate "Poison II".
- * The longest-lasting dose stands for the group (its duration, blinking and tooltip).
+ * The longest-lasting dose stands for the group (its duration, blinking and tooltip), a non-ambient one if there is
+ * one, so the HUD frame matches what the group is.
  */
-final class DoseGroup {
+public final class DoseGroup {
     private final MobEffectInstance shown;
     private final int count;
     private final boolean ambient;
@@ -25,26 +27,26 @@ final class DoseGroup {
         this.showIcon = showIcon;
     }
 
-    MobEffectInstance shown() {
+    public MobEffectInstance shown() {
         return shown;
     }
 
-    int count() {
+    public int count() {
         return count;
     }
 
-    boolean ambient() {
+    public boolean ambient() {
         return ambient;
     }
 
-    boolean showIcon() {
+    public boolean showIcon() {
         return showIcon;
     }
 
-    static List<DoseGroup> of(Collection<MobEffectInstance> instances) {
+    public static List<DoseGroup> of(Collection<MobEffectInstance> instances) {
         Map<Key, List<MobEffectInstance>> byKey = new LinkedHashMap<>();
         for (MobEffectInstance i : instances) {
-            byKey.computeIfAbsent(new Key(i.getEffect(), i.getAmplifier()), k -> new ArrayList<>()).add(i);
+            byKey.computeIfAbsent(new Key(Compat.effect(i), i.getAmplifier()), k -> new ArrayList<>()).add(i);
         }
         List<DoseGroup> out = new ArrayList<>(byKey.size());
         for (List<MobEffectInstance> members : byKey.values()) {
@@ -52,7 +54,7 @@ final class DoseGroup {
             boolean ambient = true;
             boolean icon = false;
             for (MobEffectInstance m : members) {
-                if (lastsLonger(m, shown)) shown = m;
+                if (standsFor(m, shown)) shown = m;
                 ambient &= m.isAmbient();
                 icon |= m.showIcon();
             }
@@ -61,7 +63,8 @@ final class DoseGroup {
         return out;
     }
 
-    private static boolean lastsLonger(MobEffectInstance a, MobEffectInstance b) {
+    private static boolean standsFor(MobEffectInstance a, MobEffectInstance b) {
+        if (a.isAmbient() != b.isAmbient()) return !a.isAmbient();
         if (a.isInfiniteDuration() != b.isInfiniteDuration()) return a.isInfiniteDuration();
         return a.getDuration() > b.getDuration();
     }

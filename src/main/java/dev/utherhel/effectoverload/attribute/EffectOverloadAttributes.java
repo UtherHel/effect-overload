@@ -1,5 +1,6 @@
 package dev.utherhel.effectoverload.attribute;
 
+import dev.utherhel.effectoverload.Compat;
 import dev.utherhel.effectoverload.EffectOverload;
 import java.util.EnumMap;
 import java.util.Map;
@@ -57,8 +58,8 @@ public final class EffectOverloadAttributes {
 
     public static void addTo(AttributeSupplier.Builder builder) {
         register();
-        builder.add(effectAvoidance).add(effectDuration);
-        for (MobEffectCategory c : MobEffectCategory.values()) builder.add(AVOIDANCE.get(c)).add(DURATION.get(c));
+        builder.add(Compat.ref(effectAvoidance)).add(Compat.ref(effectDuration));
+        for (MobEffectCategory c : MobEffectCategory.values()) builder.add(Compat.ref(AVOIDANCE.get(c))).add(Compat.ref(DURATION.get(c)));
     }
 
     public static Attribute avoidance(MobEffectCategory category) {
@@ -86,6 +87,6 @@ public final class EffectOverloadAttributes {
 
     /** The attribute value, or {@code fallback} for an entity built without it (a mod's own attribute supplier). */
     private static double value(LivingEntity entity, Attribute attribute, double fallback) {
-        return entity.getAttributes().hasAttribute(attribute) ? entity.getAttributeValue(attribute) : fallback;
+        return entity.getAttributes().hasAttribute(Compat.ref(attribute)) ? entity.getAttributeValue(Compat.ref(attribute)) : fallback;
     }
 }

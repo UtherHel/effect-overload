@@ -17,7 +17,10 @@ public final class EffectOverloadFabric implements ModInitializer {
             }
         });
         EffectOverload.registerContent();
-        //? if >=1.20.5 {
+        //? if >=26.1 {
+        /*net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.clientboundPlay().register(
+            dev.utherhel.effectoverload.network.DosePackets.Payload.TYPE, dev.utherhel.effectoverload.network.DosePackets.Payload.CODEC);
+        *///?} else if >=1.20.5 {
         /*net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playS2C().register(
             dev.utherhel.effectoverload.network.DosePackets.Payload.TYPE, dev.utherhel.effectoverload.network.DosePackets.Payload.CODEC);
         *///?}

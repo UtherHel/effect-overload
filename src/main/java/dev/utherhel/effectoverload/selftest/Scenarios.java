@@ -1,16 +1,13 @@
 package dev.utherhel.effectoverload.selftest;
 
+import dev.utherhel.effectoverload.Compat;
 import dev.utherhel.effectoverload.EffectOverloadApi;
 import dev.utherhel.effectoverload.attribute.EffectOverloadAttributes;
 import dev.utherhel.effectoverload.config.EffectOverloadConfig;
 import dev.utherhel.effectoverload.dose.Dose;
 import dev.utherhel.effectoverload.effect.EffectOverloadEffects;
-import dev.utherhel.effectoverload.enchantment.Cleansing;
 import java.util.UUID;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffect;
@@ -18,7 +15,6 @@ import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -33,8 +29,6 @@ import net.minecraft.world.item.Items;
  * instances, level II of a duration effect, the vanilla save format, milk on Forge).
  */
 final class Scenarios {
-    /** Vanilla's Speed modifier UUID: the ambient dose keeps it. */
-    private static final UUID SPEED_ID = UUID.fromString("91AEAA56-376B-4498-935B-2F7F68070635");
     private static CompoundTag saved;
     private static float hurtOne, hurtThree;
 
@@ -57,9 +51,11 @@ final class Scenarios {
         return Probe.tagged(srv, "mt_" + tag).get(0);
     }
 
-    private static String count(LivingEntity e, MobEffect effect, int expected) {
-        int n = EffectOverloadApi.count(e, effect);
-        return n == expected ? null : effect.getDescriptionId() + ": " + n + " doses, expected " + expected;
+    /** {@code effect}: a {@code MobEffects} constant or one of the mod's effects. */
+    private static String count(LivingEntity e, Object effect, int expected) {
+        MobEffect m = TestCompat.effect(effect);
+        int n = EffectOverloadApi.count(e, m);
+        return n == expected ? null : m.getDescriptionId() + ": " + n + " doses, expected " + expected;
     }
 
     private static MobEffectInstance speed(int ticks) {
@@ -72,19 +68,19 @@ final class Scenarios {
                 .waitTicks(2)
                 .check("registered", srv -> {
                     for (String id : new String[]{"warding", "immunity", "vulnerability", "potency", "dissipation"}) {
-                        if (BuiltInRegistries.MOB_EFFECT.get(new ResourceLocation("effect_overload", id)) == null) return "no effect effect_overload:" + id;
+                        if (!TestCompat.hasEffect(id)) return "no effect effect_overload:" + id;
                     }
-                    if (BuiltInRegistries.ENCHANTMENT.get(new ResourceLocation("effect_overload", "cleansing")) == null) return "no enchantment";
-                    return BuiltInRegistries.ATTRIBUTE.get(new ResourceLocation("effect_overload", "harmful_effect_avoidance")) == null
+                    if (!TestCompat.hasCleansing(srv)) return "no enchantment";
+                    return !TestCompat.hasAttribute("harmful_effect_avoidance")
                         ? "no attribute effect_overload:harmful_effect_avoidance" : null;
                 })
                 .check("living_has_attributes", srv -> {
                     LivingEntity p = pig(srv, "pig");
-                    return p.getAttribute(EffectOverloadAttributes.effectAvoidance) != null
-                        && p.getAttribute(EffectOverloadAttributes.duration(MobEffectCategory.HARMFUL)) != null ? null
+                    return p.getAttribute(Compat.ref(EffectOverloadAttributes.effectAvoidance)) != null
+                        && p.getAttribute(Compat.ref(EffectOverloadAttributes.duration(MobEffectCategory.HARMFUL))) != null ? null
                         : "a pig has no Effect Overload attributes";
                 })
-                .check("single_dose_tag", srv -> dev.utherhel.effectoverload.dose.DoseRules.singleDose(MobEffects.NIGHT_VISION) ? null
+                .check("single_dose_tag", srv -> dev.utherhel.effectoverload.dose.DoseRules.singleDose(TestCompat.effect(MobEffects.NIGHT_VISION)) ? null
                     : "night vision is not in #effect_overload:single_dose (data pack tags not loaded?)");
         }
 
@@ -125,8 +121,8 @@ final class Scenarios {
                     p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 300, 0, true, true));
                 })
                 .check("ambient_is_one_dose", srv -> count(pig(srv, "pig"), MobEffects.MOVEMENT_SPEED, 3))
-                .check("ambient_keeps_vanilla_modifier", srv -> pig(srv, "pig").getAttribute(Attributes.MOVEMENT_SPEED)
-                    .getModifier(SPEED_ID) != null ? null : "the ambient Speed dose does not use vanilla's modifier UUID")
+                .check("ambient_keeps_vanilla_modifier", srv -> TestCompat.speedModifier(pig(srv, "pig").getAttribute(Attributes.MOVEMENT_SPEED))
+                    != null ? null : "the ambient Speed dose does not use vanilla's modifier UUID")
                 .run(srv -> pig(srv, "pig").removeEffect(MobEffects.MOVEMENT_SPEED))
                 .check("remove_clears_every_dose", srv -> {
                     LivingEntity p = pig(srv, "pig");
@@ -228,20 +224,16 @@ final class Scenarios {
                     p.addEffect(speed(600), src(srv, "src1"));
                     p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 600, 1), src(srv, "src2"));
                     p.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 600, 0));
-                    saved = p.saveWithoutId(new CompoundTag());
+                    saved = TestCompat.save(p);
                 })
                 .check("vanilla_format_too", srv -> {
-                    //? if >=1.20.2 {
-                    /*ListTag vanilla = saved.getList("active_effects", 10);
-                    *///?} else {
-                    ListTag vanilla = saved.getList("ActiveEffects", 10);
-                    //?}
-                    return vanilla.size() == 2 ? null : "ActiveEffects has " + vanilla.size() + " entries, expected the "
+                    int vanilla = TestCompat.vanillaEffects(saved);
+                    return vanilla == 2 ? null : "ActiveEffects has " + vanilla + " entries, expected the "
                         + "strongest Speed and Regeneration";
                 })
                 .check("doses_survive", srv -> {
-                    LivingEntity copy = EntityType.PIG.create(srv.overworld());
-                    copy.load(saved);
+                    LivingEntity copy = TestCompat.pig(srv);
+                    TestCompat.load(copy, saved);
                     String c = count(copy, MobEffects.MOVEMENT_SPEED, 2);
                     if (c != null) return c;
                     MobEffectInstance strongest = copy.getEffect(MobEffects.MOVEMENT_SPEED);
@@ -250,8 +242,8 @@ final class Scenarios {
                 .check("vanilla_save_imports", srv -> {
                     CompoundTag plain = saved.copy();
                     plain.remove("effect_overload:doses");
-                    LivingEntity copy = EntityType.PIG.create(srv.overworld());
-                    copy.load(plain);
+                    LivingEntity copy = TestCompat.pig(srv);
+                    TestCompat.load(copy, plain);
                     return count(copy, MobEffects.MOVEMENT_SPEED, 1) == null && copy.hasEffect(MobEffects.REGENERATION) ? null
                         : "a save without Effect Overload's tag: " + copy.getActiveEffects();
                 });
@@ -260,7 +252,7 @@ final class Scenarios {
         if (s.scene("avoidance")) {
             s.run(srv -> reset(srv, "pig", "src1"))
                 .waitTicks(2)
-                .run(srv -> pig(srv, "pig").getAttribute(EffectOverloadAttributes.avoidance(MobEffectCategory.HARMFUL)).setBaseValue(1.0))
+                .run(srv -> pig(srv, "pig").getAttribute(Compat.ref(EffectOverloadAttributes.avoidance(MobEffectCategory.HARMFUL))).setBaseValue(1.0))
                 .check("harmful_avoided", srv -> !pig(srv, "pig").addEffect(new MobEffectInstance(MobEffects.POISON, 200), src(srv, "src1"))
                     && count(pig(srv, "pig"), MobEffects.POISON, 0) == null ? null : "poison went through 100% avoidance")
                 .check("beneficial_not_avoided", srv -> pig(srv, "pig").addEffect(speed(200), src(srv, "src1")) ? null
@@ -272,10 +264,10 @@ final class Scenarios {
                 .waitTicks(2)
                 .run(srv -> {
                     LivingEntity p = pig(srv, "pig");
-                    p.getAttribute(EffectOverloadAttributes.duration(MobEffectCategory.HARMFUL)).setBaseValue(0.5);
+                    p.getAttribute(Compat.ref(EffectOverloadAttributes.duration(MobEffectCategory.HARMFUL))).setBaseValue(0.5);
                     p.addEffect(new MobEffectInstance(MobEffects.POISON, 200), src(srv, "src1"));
                     LivingEntity q = pig(srv, "pig2");
-                    q.addEffect(new MobEffectInstance(EffectOverloadEffects.dissipation, 1000, 1)); // level II: x0.25
+                    q.addEffect(new MobEffectInstance(Compat.ref(EffectOverloadEffects.dissipation), 1000, 1)); // level II: x0.25
                     q.addEffect(speed(400), src(srv, "src1"));
                 })
                 .check("harmful_halved", srv -> {
@@ -294,16 +286,16 @@ final class Scenarios {
                 .waitTicks(2)
                 .run(srv -> {
                     ItemStack helmet = new ItemStack(Items.DIAMOND_HELMET);
-                    helmet.enchant(Cleansing.instance, 4);
+                    helmet.enchant(TestCompat.cleansing(srv), 4);
                     pig(srv, "pig").setItemSlot(EquipmentSlot.HEAD, helmet);
                 })
                 .waitTicks(3)
                 .check("helmet_iv", srv -> Probe.near("harmful duration",
-                    pig(srv, "pig").getAttributeValue(EffectOverloadAttributes.duration(MobEffectCategory.HARMFUL)), 0.875, 1.0E-6))
+                    pig(srv, "pig").getAttributeValue(Compat.ref(EffectOverloadAttributes.duration(MobEffectCategory.HARMFUL))), 0.875, 1.0E-6))
                 .run(srv -> pig(srv, "pig").setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY))
                 .waitTicks(3)
                 .check("helmet_off", srv -> Probe.near("harmful duration",
-                    pig(srv, "pig").getAttributeValue(EffectOverloadAttributes.duration(MobEffectCategory.HARMFUL)), 1.0, 1.0E-6));
+                    pig(srv, "pig").getAttributeValue(Compat.ref(EffectOverloadAttributes.duration(MobEffectCategory.HARMFUL))), 1.0, 1.0E-6));
         }
 
         if (s.scene("command")) {
@@ -337,7 +329,7 @@ final class Scenarios {
         if (s.scene("player_doses")) {
             s.run(srv -> {
                 ServerPlayer p = SelfTest.player(srv);
-                String name = p.getGameProfile().getName();
+                String name = p.getScoreboardName();
                 Probe.cmd(srv, "gamemode creative " + name, "effect clear " + name, "kill @e[type=minecraft:marker]");
                 reset(srv, "src1", "src2");
             })
@@ -349,9 +341,9 @@ final class Scenarios {
                 })
                 .check("server_two_doses", srv -> count(SelfTest.player(srv), MobEffects.MOVEMENT_SPEED, 2))
                 .waitTicks(100)
-                .run(srv -> Probe.cmd(srv, "execute in minecraft:the_nether run tp " + SelfTest.player(srv).getGameProfile().getName() + " 0 128 0"))
+                .run(srv -> Probe.cmd(srv, "execute in minecraft:the_nether run tp " + SelfTest.player(srv).getScoreboardName() + " 0 128 0"))
                 .waitTicks(100)
-                .run(srv -> Probe.cmd(srv, "execute in minecraft:overworld run tp " + SelfTest.player(srv).getGameProfile().getName() + " 0 -59 0"))
+                .run(srv -> Probe.cmd(srv, "execute in minecraft:overworld run tp " + SelfTest.player(srv).getScoreboardName() + " 0 -59 0"))
                 .waitTicks(100)
                 .run(srv -> SelfTest.player(srv).removeEffect(MobEffects.MOVEMENT_SPEED))
                 .check("server_cleared", srv -> count(SelfTest.player(srv), MobEffects.MOVEMENT_SPEED, 0))

@@ -10,9 +10,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Predicate;
+import dev.utherhel.effectoverload.Compat;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import org.jetbrains.annotations.Nullable;
@@ -24,19 +23,21 @@ import org.jetbrains.annotations.Nullable;
  * writes the strongest doses as plain {@code ActiveEffects} (a world stays readable without the mod).
  */
 public final class Doses {
-    static final String TAG = "effect_overload:doses";
+    public static final String TAG = "effect_overload:doses";
 
     private final List<Dose> doses = new ArrayList<>();
-    private final Map<MobEffect, MobEffectInstance> mirror;
+    /** Keyed by whatever {@code MobEffectInstance.getEffect()} returns in this version (the effect, or its holder). */
+    @SuppressWarnings("rawtypes")
+    private final Map mirror;
     /**
      * What {@code getActiveEffects()} returns: a live view of every dose's instance. Like vanilla's
      * {@code activeEffects.values()} it supports removal through its iterator (without callbacks, as in vanilla).
      */
-    private final Collection<MobEffectInstance> instances = new AbstractCollection<>() {
+    private final Collection<MobEffectInstance> instances = new AbstractCollection<MobEffectInstance>() {
         @Override
         public Iterator<MobEffectInstance> iterator() {
             Iterator<Dose> it = doses.iterator();
-            return new Iterator<>() {
+            return new Iterator<MobEffectInstance>() {
                 @Override
                 public boolean hasNext() {
                     return it.hasNext();
@@ -61,7 +62,7 @@ public final class Doses {
         }
     };
 
-    public Doses(Map<MobEffect, MobEffectInstance> mirror) {
+    public Doses(Map<?, MobEffectInstance> mirror) {
         this.mirror = mirror;
     }
 
@@ -79,7 +80,7 @@ public final class Doses {
     }
 
     public boolean has(MobEffect effect) {
-        return mirror.containsKey(effect);
+        return mirror.containsKey(Compat.ref(effect));
     }
 
     public int count(MobEffect effect) {
@@ -155,32 +156,34 @@ public final class Doses {
     }
 
     /** Rebuilds the mirror; call after a dose changed in place (amplifier, duration). */
+    @SuppressWarnings("unchecked")
     public void changed() {
         mirror.clear();
         for (Dose d : doses) {
             MobEffectInstance i = d.instance();
-            MobEffectInstance current = mirror.get(i.getEffect());
+            MobEffectInstance current = (MobEffectInstance) mirror.get(i.getEffect());
             if (current == null || Dose.compareStrength(i, current) > 0) mirror.put(i.getEffect(), i);
         }
     }
 
-    public void save(CompoundTag tag) {
-        if (doses.isEmpty()) return;
-        ListTag list = new ListTag();
-        for (Dose d : doses) list.add(d.save());
-        tag.put(TAG, list);
+    /** Every dose as NBT, for {@link #TAG} (vanilla saves the mirror as its own effect list). */
+    public List<CompoundTag> save() {
+        List<CompoundTag> out = new ArrayList<>(doses.size());
+        for (Dose d : doses) out.add(d.save());
+        return out;
     }
 
     /**
-     * Reads the doses after vanilla filled the mirror from {@code ActiveEffects}. A world saved without Effect Overload
-     * keeps its effects: each becomes an ambient dose.
+     * Reads the doses after vanilla filled the mirror from its own effect list. A world saved without Effect Overload
+     * ({@code saved} null) keeps its effects: each becomes an ambient dose.
      */
-    public void load(CompoundTag tag) {
-        List<MobEffectInstance> vanilla = new ArrayList<>(mirror.values());
+    @SuppressWarnings("unchecked")
+    public void load(@Nullable List<CompoundTag> saved) {
+        List<MobEffectInstance> vanilla = new ArrayList<>((Collection<MobEffectInstance>) mirror.values());
         doses.clear();
-        if (tag.contains(TAG, Tag.TAG_LIST)) {
-            for (Tag t : tag.getList(TAG, Tag.TAG_COMPOUND)) {
-                Dose d = Dose.load((CompoundTag) t);
+        if (saved != null) {
+            for (CompoundTag t : saved) {
+                Dose d = Dose.load(t);
                 if (d != null) doses.add(d);
             }
         } else {

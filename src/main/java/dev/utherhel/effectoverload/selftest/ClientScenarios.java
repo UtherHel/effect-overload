@@ -19,7 +19,7 @@ final class ClientScenarios {
     }
 
     private static int speedDoses(Minecraft mc) {
-        return mc.player == null ? -1 : EffectOverloadApi.count(mc.player, MobEffects.MOVEMENT_SPEED);
+        return mc.player == null ? -1 : EffectOverloadApi.count(mc.player, TestCompat.effect(MobEffects.MOVEMENT_SPEED));
     }
 
     static void client(Script<Minecraft> s) {
@@ -40,10 +40,10 @@ final class ClientScenarios {
                 .check("vanilla_view", mc -> mc.player.hasEffect(MobEffects.MOVEMENT_SPEED)
                     && mc.player.getActiveEffects().size() == 2 ? null : "hasEffect / getActiveEffects disagree: " + mc.player.getActiveEffects())
                 .eventually("in_the_nether", 20 * 20, mc -> mc.level != null && mc.level.dimension() == Level.NETHER
-                    && speedDoses(mc) == 2 ? null : "dimension " + (mc.level == null ? null : mc.level.dimension().location())
+                    && speedDoses(mc) == 2 ? null : "dimension " + (mc.level == null ? null : TestCompat.dimension(mc.level))
                     + ", speed doses " + speedDoses(mc))
                 .eventually("back_in_the_overworld", 20 * 20, mc -> mc.level != null && mc.level.dimension() == Level.OVERWORLD
-                    && speedDoses(mc) == 2 ? null : "dimension " + (mc.level == null ? null : mc.level.dimension().location())
+                    && speedDoses(mc) == 2 ? null : "dimension " + (mc.level == null ? null : TestCompat.dimension(mc.level))
                     + ", speed doses " + speedDoses(mc))
                 .eventually("cleared", 20 * 20, mc -> speedDoses(mc) == 0 ? null : "speed doses left: " + speedDoses(mc));
         }
