@@ -2,7 +2,11 @@ package dev.utherhel.effectoverload.mixin.client;
 
 import dev.kikugie.fletching_table.mixin.MixinEnvironment;
 import dev.utherhel.effectoverload.client.DoseHud;
+//? if >=26.2 {
+/*import net.minecraft.client.gui.Hud;
+*///?} else {
 import net.minecraft.client.gui.Gui;
+//?}
 //? if >=1.20 {
 import net.minecraft.client.gui.GuiGraphics;
 //?}
@@ -11,9 +15,13 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** The HUD effect icons: vanilla draws one per dose group, then the counts go on top. */
+/** The HUD effect icons (Gui, from 26.2 Hud): vanilla draws one per dose group, then the counts go on top. */
 @MixinEnvironment(type = MixinEnvironment.Env.CLIENT)
+//? if >=26.2 {
+/*@Mixin(Hud.class)
+*///?} else {
 @Mixin(Gui.class)
+//?}
 public abstract class GuiMixin {
     //? if >=26.1 {
     /*private static final String EFFECTS = "extractEffects";

@@ -10,6 +10,9 @@ log_noise = [
   'AppenderLoggingException: java\.lang\.NoClassDefFoundError: Could not initialize class io\.netty\.channel\.(kqueue|epoll)\.Native',
   'NoClassDefFoundError: Could not initialize class io\.netty\.channel\.(kqueue|epoll)\.Native',
   'IllegalStateException: Only supported on (OSX/BSD|Linux)',
+  # headless clients up to 1.19 (old LWJGL / STB): textures cannot be decoded, nothing is drawn anyway
+  'Using missing texture, unable to load .*Could not read info from the PNG file',
+  '(32|64)-bit version failed to load',
 ]
 
 # runtime mods besides the mod jar: Fabric API on Fabric (resource loading for the lang files, icons and tags)
