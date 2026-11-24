@@ -59,7 +59,7 @@ public final class EffectOverloadAttributes {
     //? if >=1.16 {
     private static Attribute register(String path, double base, double min, double max) {
         Attribute a = new RangedAttribute("attribute.name." + EffectOverload.MOD_ID + "." + path, base, min, max).setSyncable(true);
-        return Registry.register(Compat.ATTRIBUTES, EffectOverload.id(path), a);
+        return Compat.register(Compat.ATTRIBUTES, EffectOverload.id(path), a);
     }
 
     public static void addTo(AttributeSupplier.Builder builder) {
@@ -96,7 +96,7 @@ public final class EffectOverloadAttributes {
 
     public static double avoidChance(LivingEntity entity, MobEffect effect) {
         double general = Mth.clamp(value(entity, effectAvoidance, 0.0D), 0.0D, 1.0D);
-        double category = Mth.clamp(value(entity, avoidance(effect.getCategory()), 0.0D), 0.0D, 1.0D);
+        double category = Mth.clamp(value(entity, avoidance(Compat.category(effect)), 0.0D), 0.0D, 1.0D);
         return 1.0D - (1.0D - general) * (1.0D - category);
     }
 
@@ -106,7 +106,7 @@ public final class EffectOverloadAttributes {
     }
 
     public static double durationMultiplier(LivingEntity entity, MobEffect effect) {
-        return Math.max(0.0D, value(entity, effectDuration, 1.0D) * value(entity, duration(effect.getCategory()), 1.0D));
+        return Math.max(0.0D, value(entity, effectDuration, 1.0D) * value(entity, duration(Compat.category(effect)), 1.0D));
     }
 
     /** The attribute value, or {@code fallback} for an entity built without it (a mod's own attribute supplier). */

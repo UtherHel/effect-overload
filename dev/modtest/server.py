@@ -23,6 +23,13 @@ PROPS = {
 }
 
 
+def _ver(mc: str) -> tuple:
+    try:
+        return tuple(int(x) for x in mc.split("."))
+    except ValueError:
+        return (99,)
+
+
 class Server:
     def __init__(self, t: Target, work: Path, port: int, mods: list[Path], jvm: list[str] | None = None,
                  props: dict | None = None, ops: list[tuple[str, str]] = (), files: dict[str, str] | None = None,
@@ -33,6 +40,8 @@ class Server:
         (work / "tmp").mkdir()
         (work / "eula.txt").write_text("eula=true\n")
         p = dict(PROPS, **{"server-port": str(port)}, **(props or {}))
+        if _ver(t.mc) < (1, 19):  # world presets got namespaced ids in 1.19; before, the type is plain "flat"
+            p["level-type"] = "flat"
         (work / "server.properties").write_text("".join(f"{k}={v}\n" for k, v in p.items()))
         if ops:
             (work / "ops.json").write_text(json.dumps([{"uuid": u, "name": n, "level": 4, "bypassesPlayerLimit": False}

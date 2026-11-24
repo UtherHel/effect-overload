@@ -94,6 +94,15 @@ public final class Compat {
     }
     //?}
 
+    /** Up to 1.16 {@code getCategory} is client-only; the field is read through an accessor there. */
+    public static net.minecraft.world.effect.MobEffectCategory category(MobEffect effect) {
+        //? if >=1.17 {
+        return effect.getCategory();
+        //?} else {
+        /*return ((dev.utherhel.effectoverload.mixin.MobEffectAccessor) effect).effectoverload$category();
+        *///?}
+    }
+
     @Nullable
     public static ResourceLocation key(MobEffect effect) {
         return EFFECTS.getKey(effect);
@@ -233,6 +242,23 @@ public final class Compat {
         /*level.getChunkSource().sendToTrackingPlayersAndSelf(entity, (Packet<? super ClientGamePacketListener>) packet);
         *///?} else {
         level.getChunkSource().broadcastAndSend(entity, packet);
+        //?}
+    }
+
+    /* ---------------------------------------------------------------- registration */
+
+    /**
+     * What Forge before 1.19.3 still has to register in its registry events ({@code [registry, id, value]}): it locks the
+     * vanilla registries, while the content is created during vanilla's bootstrap (the default attributes need it).
+     */
+    public static final List<Object[]> PENDING = new ArrayList<>();
+
+    public static <T, V extends T> V register(Registry<T> registry, ResourceLocation id, V value) {
+        //? if forge && <1.19.3 {
+        /*PENDING.add(new Object[]{registry, id, value});
+        return value;
+        *///?} else {
+        return Registry.register(registry, id, value);
         //?}
     }
 

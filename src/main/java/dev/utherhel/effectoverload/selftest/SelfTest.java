@@ -66,7 +66,7 @@ public final class SelfTest {
                     if (!MODE.equals("boot")) TestCompat.command(server, "forceload add -16 -16 15 15");
                     if (MODE.equals("full")) {
                         script = new Script<>(report);
-                        script.waitTicks(20); // the force-loaded chunks load meanwhile
+                        script.waitTicks(60); // the force-loaded chunks and their entities load meanwhile (1.17: entities load later)
                         Scenarios.server(script);
                         state = State.RUN;
                     } else if (MODE.equals("mp")) {

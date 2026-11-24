@@ -24,6 +24,9 @@ import net.minecraftforge.event.entity.living.MobEffectEvent;
 public final class EffectOverloadForge {
     public EffectOverloadForge() {
         EffectOverload.init(new ForgePlatform());
+        //? if <1.19.3 {
+        /^ForgeRegistration.register(net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.get().getModEventBus());
+        ^///?}
         DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> ForgeEffectRendering::install);
     }
 

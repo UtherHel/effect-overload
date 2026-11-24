@@ -14,4 +14,4 @@ log_noise = [
 
 # runtime mods besides the mod jar: Fabric API on Fabric (resource loading for the lang files, icons and tags)
 [runtime]
-fabric = ["maven:net.fabricmc.fabric-api:fabric-api:${deps.fabric_api}"]
+fabric = ["modrinth:fabric-api:*"]  # Modrinth: the full jar for every version (the old maven jars hold no modules)

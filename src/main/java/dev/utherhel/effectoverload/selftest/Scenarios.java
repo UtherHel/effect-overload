@@ -288,11 +288,11 @@ final class Scenarios {
                     helmet.enchant(TestCompat.cleansing(srv), 4);
                     pig(srv, "pig").setItemSlot(EquipmentSlot.HEAD, helmet);
                 })
-                .waitTicks(3)
+                .waitTicks(12) // up to 1.15 the armour is checked every 10 ticks
                 .check("helmet_iv", srv -> Probe.near("harmful duration",
                     TestCompat.value(pig(srv, "pig"), EffectOverloadAttributes.duration(MobEffectCategory.HARMFUL)), 0.875, 1.0E-6))
                 .run(srv -> pig(srv, "pig").setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY))
-                .waitTicks(3)
+                .waitTicks(12) // up to 1.15 the armour is checked every 10 ticks
                 .check("helmet_off", srv -> Probe.near("harmful duration",
                     TestCompat.value(pig(srv, "pig"), EffectOverloadAttributes.duration(MobEffectCategory.HARMFUL)), 1.0, 1.0E-6));
         }
