@@ -18,7 +18,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(PlayerList.class)
 public abstract class PlayerListMixin {
     @Inject(method = "placeNewPlayer", at = @At("RETURN"))
+    //? if >=1.20.2 {
+    /*private void effectoverload$joined(Connection connection, ServerPlayer player,
+                                       net.minecraft.server.network.CommonListenerCookie cookie, CallbackInfo ci) {
+    *///?} else {
     private void effectoverload$joined(Connection connection, ServerPlayer player, CallbackInfo ci) {
+    //?}
         effectoverload$sync(player);
     }
 

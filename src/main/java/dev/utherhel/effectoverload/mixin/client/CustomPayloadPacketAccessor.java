@@ -1,5 +1,6 @@
 package dev.utherhel.effectoverload.mixin.client;
 
+//? if <1.20.2 {
 import dev.kikugie.fletching_table.mixin.MixinEnvironment;
 import net.minecraft.network.protocol.game.ClientboundCustomPayloadPacket;
 import net.minecraft.resources.ResourceLocation;
@@ -16,3 +17,4 @@ public interface CustomPayloadPacketAccessor {
     @Accessor("identifier")
     ResourceLocation effectoverload$channel();
 }
+//?}

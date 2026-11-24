@@ -20,6 +20,9 @@ public interface DoseHolder {
     /** Removes the doses matching {@code filter} with the remove callbacks (Forge: each may be vetoed by an event). */
     boolean effectoverload$removeIf(Predicate<MobEffectInstance> filter);
 
+    /** Like {@link #effectoverload$removeIf} but without asking the loader; the filter does that itself (cures). */
+    boolean effectoverload$removeMatching(Predicate<MobEffectInstance> filter);
+
     /** Client: a dose arrived from the server (new or updated). */
     void effectoverload$receive(Dose dose);
 

@@ -25,7 +25,6 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class Doses {
     static final String TAG = "effect_overload:doses";
-    private static final String LEGACY_TAG = "ParallelEffects"; // Effects Overhaul, the mod's former name
 
     private final List<Dose> doses = new ArrayList<>();
     private final Map<MobEffect, MobEffectInstance> mirror;
@@ -173,36 +172,20 @@ public final class Doses {
     }
 
     /**
-     * Reads the doses after vanilla filled the mirror from {@code ActiveEffects}. A world saved without EffectOverload (or by
-     * Effects Overhaul) gets its effects imported: vanilla ones as ambient doses, Effects Overhaul's parallel instances
-     * as separate doses.
-     *
-     * @return the doses imported from Effects Overhaul: their attribute modifiers were keyed by the old instance UUID
-     *     and have to be swapped for Effect Overload's (the caller does that, it needs the entity)
+     * Reads the doses after vanilla filled the mirror from {@code ActiveEffects}. A world saved without Effect Overload
+     * keeps its effects: each becomes an ambient dose.
      */
-    public List<Dose> load(CompoundTag tag) {
+    public void load(CompoundTag tag) {
         List<MobEffectInstance> vanilla = new ArrayList<>(mirror.values());
-        List<Dose> legacy = new ArrayList<>();
         doses.clear();
         if (tag.contains(TAG, Tag.TAG_LIST)) {
             for (Tag t : tag.getList(TAG, Tag.TAG_COMPOUND)) {
                 Dose d = Dose.load((CompoundTag) t);
                 if (d != null) doses.add(d);
             }
-        } else if (tag.contains(LEGACY_TAG, Tag.TAG_LIST)) {
-            for (Tag t : tag.getList(LEGACY_TAG, Tag.TAG_COMPOUND)) {
-                CompoundTag c = (CompoundTag) t;
-                MobEffectInstance i = MobEffectInstance.load(c);
-                if (i == null) continue;
-                UUID id = c.hasUUID("InstanceId") ? c.getUUID("InstanceId") : UUID.randomUUID();
-                Dose d = new Dose(id, find(i.getEffect(), null) == null ? null : id, i);
-                doses.add(d);
-                legacy.add(d);
-            }
         } else {
             for (MobEffectInstance i : vanilla) doses.add(new Dose(UUID.randomUUID(), null, i));
         }
         changed();
-        return legacy;
     }
 }

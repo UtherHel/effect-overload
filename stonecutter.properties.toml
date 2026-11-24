@@ -16,7 +16,38 @@ deps.fabric_loader = "0.19.2"
 loomx.loom_version = "1.20.0-alpha.31"
 deps.mixin = "0.8.5"
 
+# FML (javafml) range in neoforge.mods.toml; NeoForge 20.2 / 20.4 / 20.6 ship FML 1 / 2 / 3
+mod.fml_compat = "[4,)"
+
 # mod.mc_compat and mod.loader_compat go into fabric.mod.json / mods.toml / neoforge.mods.toml
+
+["1.20.6"]
+mod.mc_releases = ["1.20.5", "1.20.6"]
+
+[fabric."1.20.6"]
+mod.mc_compat = ">=1.20.5 <=1.20.6"
+mod.loader_compat = ">=0.15"
+deps.fabric_api = "0.100.8+1.20.6"
+
+[neoforge."1.20.6"]
+mod.mc_compat = "[1.20.5,1.20.6]"
+mod.loader_compat = "[20.5,)"
+mod.fml_compat = "[3,)"
+deps.neo_loader = "20.6.144"
+
+["1.20.4"]
+mod.mc_releases = ["1.20.4"]
+
+[fabric."1.20.4"]
+mod.mc_compat = "1.20.4"
+mod.loader_compat = ">=0.15"
+deps.fabric_api = "0.97.3+1.20.4"
+
+[neoforge."1.20.4"]
+mod.mc_compat = "[1.20.4]"
+mod.loader_compat = "[20.4,)"
+mod.fml_compat = "[2,)"
+deps.neo_loader = "20.4.253"
 
 ["1.20.1"]
 mod.mc_releases = ["1.20.1"]
