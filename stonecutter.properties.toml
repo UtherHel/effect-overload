@@ -24,12 +24,20 @@ mod.mc_releases = ["26.3"]
 mod.mc_compat = "26.3"
 deps.fabric_api = "0.167.0+26.3"
 
+[neoforge."26.3"]
+mod.mc_compat = "[26.3]"
+deps.neo_loader = "26.3.0.117"
+
 ["26.1"]
 mod.mc_releases = ["26.1", "26.1.1", "26.1.2"]
 
 [fabric."26.1"]
 mod.mc_compat = ">=26.1 <=26.1.2"
 deps.fabric_api = "0.155.3+26.1.2"
+
+[neoforge."26.1"]
+mod.mc_compat = "[26.1]"
+deps.neo_loader = "26.1.0.19-beta"
 
 ["1.21.11"]
 mod.mc_releases = ["1.21.11"]
@@ -38,12 +46,20 @@ mod.mc_releases = ["1.21.11"]
 mod.mc_compat = "1.21.11"
 deps.fabric_api = "0.141.6+1.21.11"
 
+[neoforge."1.21.11"]
+mod.mc_compat = "[1.21.11]"
+deps.neo_loader = "21.11.48"
+
 ["1.21.8"]
 mod.mc_releases = ["1.21.8"]
 
 [fabric."1.21.8"]
 mod.mc_compat = "1.21.8"
 deps.fabric_api = "0.136.1+1.21.8"
+
+[neoforge."1.21.8"]
+mod.mc_compat = "[1.21.8]"
+deps.neo_loader = "21.8.57"
 
 ["1.21.5"]
 mod.mc_releases = ["1.21.5"]
@@ -52,12 +68,20 @@ mod.mc_releases = ["1.21.5"]
 mod.mc_compat = "1.21.5"
 deps.fabric_api = "0.128.2+1.21.5"
 
+[neoforge."1.21.5"]
+mod.mc_compat = "[1.21.5]"
+deps.neo_loader = "21.5.101"
+
 ["1.21.4"]
 mod.mc_releases = ["1.21.4"]
 
 [fabric."1.21.4"]
 mod.mc_compat = "1.21.4"
 deps.fabric_api = "0.119.4+1.21.4"
+
+[neoforge."1.21.4"]
+mod.mc_compat = "[1.21.4]"
+deps.neo_loader = "21.4.161"
 
 ["1.21.1"]
 mod.mc_releases = ["1.21.1"]
@@ -66,12 +90,20 @@ mod.mc_releases = ["1.21.1"]
 mod.mc_compat = "1.21.1"
 deps.fabric_api = "0.116.18+1.21.1"
 
+[neoforge."1.21.1"]
+mod.mc_compat = "[1.21.1]"
+deps.neo_loader = "21.1.267"
+
 ["1.20.6"]
 mod.mc_releases = ["1.20.6"]
 
 [fabric."1.20.6"]
 mod.mc_compat = "1.20.6"
 deps.fabric_api = "0.100.8+1.20.6"
+
+[neoforge."1.20.6"]
+mod.mc_compat = "[1.20.6]"
+deps.neo_loader = "20.6.144"
 
 ["1.20.4"]
 mod.mc_releases = ["1.20.4"]
@@ -80,12 +112,20 @@ mod.mc_releases = ["1.20.4"]
 mod.mc_compat = "1.20.4"
 deps.fabric_api = "0.97.3+1.20.4"
 
+[neoforge."1.20.4"]
+mod.mc_compat = "[1.20.4]"
+deps.neo_loader = "20.4.253"
+
 ["1.20.1"]
 mod.mc_releases = ["1.20.1"]
 
 [fabric."1.20.1"]
 mod.mc_compat = "1.20.1"
 deps.fabric_api = "0.92.12+1.20.1"
+
+[forge."1.20.1"]
+mod.mc_compat = "[1.20.1]"
+deps.forge_loader = "1.20.1-47.4.29"
 
 ["1.19.4"]
 mod.mc_releases = ["1.19.4"]
@@ -94,12 +134,20 @@ mod.mc_releases = ["1.19.4"]
 mod.mc_compat = "1.19.4"
 deps.fabric_api = "0.87.2+1.19.4"
 
+[forge."1.19.4"]
+mod.mc_compat = "[1.19.4]"
+deps.forge_loader = "1.19.4-45.4.5"
+
 ["1.19.2"]
 mod.mc_releases = ["1.19.2"]
 
 [fabric."1.19.2"]
 mod.mc_compat = "1.19.2"
 deps.fabric_api = "0.77.0+1.19.2"
+
+[forge."1.19.2"]
+mod.mc_compat = "[1.19.2]"
+deps.forge_loader = "1.19.2-43.5.2"
 
 ["1.18.2"]
 mod.mc_releases = ["1.18.2"]
@@ -108,6 +156,10 @@ mod.mc_releases = ["1.18.2"]
 mod.mc_compat = "1.18.2"
 deps.fabric_api = "0.77.0+1.18.2"
 
+[forge."1.18.2"]
+mod.mc_compat = "[1.18.2]"
+deps.forge_loader = "1.18.2-40.3.12"
+
 ["1.17.1"]
 mod.mc_releases = ["1.17.1"]
 
@@ -115,23 +167,6 @@ mod.mc_releases = ["1.17.1"]
 mod.mc_compat = "1.17.1"
 deps.fabric_api = "0.46.1+1.17"
 
-["1.16.5"]
-mod.mc_releases = ["1.16.5"]
-
-[fabric."1.16.5"]
-mod.mc_compat = "1.16.5"
-deps.fabric_api = "0.42.0+1.16"
-
-["1.15.2"]
-mod.mc_releases = ["1.15.2"]
-
-[fabric."1.15.2"]
-mod.mc_compat = "1.15.2"
-deps.fabric_api = "0.28.5+1.15"
-
-["1.14.4"]
-mod.mc_releases = ["1.14.4"]
-
-[fabric."1.14.4"]
-mod.mc_compat = "1.14.4"
-deps.fabric_api = "0.28.5+1.14"
+[forge."1.17.1"]
+mod.mc_compat = "[1.17.1]"
+deps.forge_loader = "1.17.1-37.1.1"

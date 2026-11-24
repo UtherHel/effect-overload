@@ -39,23 +39,20 @@ stonecutter {
         }
 
         // See https://stonecutter.kikugie.dev/wiki/v2/guides/tools/minecraft-changes
-        match("26.3", "fabric")
-        match("26.1", "fabric")
-        match("1.21.11", "fabric")
-        match("1.21.8", "fabric")
-        match("1.21.5", "fabric")
-        match("1.21.4", "fabric")
-        match("1.21.1", "fabric")
-        match("1.20.6", "fabric")
-        match("1.20.4", "fabric")
-        match("1.20.1", "fabric")
-        match("1.19.4", "fabric")
-        match("1.19.2", "fabric")
-        match("1.18.2", "fabric")
-        match("1.17.1", "fabric")
-        match("1.16.5", "fabric")
-        match("1.15.2", "fabric")
-        match("1.14.4", "fabric")
+        match("26.3", "fabric", "neoforge")
+        match("26.1", "fabric", "neoforge")
+        match("1.21.11", "fabric", "neoforge")
+        match("1.21.8", "fabric", "neoforge")
+        match("1.21.5", "fabric", "neoforge")
+        match("1.21.4", "fabric", "neoforge")
+        match("1.21.1", "fabric", "neoforge")
+        match("1.20.6", "fabric", "neoforge")
+        match("1.20.4", "fabric", "neoforge")
+        match("1.20.1", "fabric", "forge")
+        match("1.19.4", "fabric", "forge")
+        match("1.19.2", "fabric", "forge")
+        match("1.18.2", "fabric", "forge")
+        match("1.17.1", "fabric", "forge")
     }
 }
 

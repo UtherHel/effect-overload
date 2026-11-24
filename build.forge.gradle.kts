@@ -22,6 +22,8 @@ val compatibleVersions: List<String> = sc.properties.rawOrNull("mod", "mc_releas
 
 dependencies {
     annotationProcessor("org.spongepowered:mixin:${sc.properties["deps.mixin"]}:processor")
+    // @Nullable: Forge 1.17.1 does not bring the JetBrains annotations
+    compileOnly("org.jetbrains:annotations:24.1.0")
 
 }
 
