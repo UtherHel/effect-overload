@@ -1,6 +1,8 @@
 # Effect Overload
 
-Minecraft 1.20.1, Fabric (with Fabric API) and Forge. Formerly **Effects Overhaul**.
+Minecraft 1.14.4 - 26.3: Fabric (with Fabric API) 1.14.4 - 26.3, Forge 1.17.1 - 1.20.1, NeoForge 1.20.2 - 26.3.
+Formerly **Effects Overhaul**. What differs between versions (sources before 1.17, the Cleansing enchantment as data
+from 1.21, ...) is listed in [docs/VERSIONS.md](docs/VERSIONS.md).
 
 Every source of a mob effect is its own **dose**. Two spiders poison you twice, two allies' Strength adds up, and each
 dose wears off on its own. Whatever re-applies its own effect (a beacon, a potion you drink, a wither rose, the same
@@ -73,6 +75,9 @@ halves them.
 
 ## Building and testing
 
-`gradlew build` (JDK 21 for Gradle, the mod targets Java 17). `python dev/mt.py all --build` runs the self-test in a real
-dedicated server and a headless client on Fabric and Forge, see `dev/README.md`; the scenes are in
-`common/src/main/java/dev/utherhel/effectoverload/selftest/`.
+One source tree for every version and loader (Stonecutter, `settings.gradle.kts`; the variants come from the template
+matrix). Gradle runs on JDK 25; every variant compiles with JDK 17+ and `--release` for its Java version. Build one
+loader per Gradle call (`gradlew :1.20.1-fabric:build :1.21.1-fabric:build ...`): mixing loaders in one call trips a
+Fletching Table class loader clash. `python dev/mt.py test|client|mp <targets>` runs the self-test on a real dedicated
+server and a headless client, see `dev/README.md`; the scenes are in
+`src/main/java/dev/utherhel/effectoverload/selftest/`.
