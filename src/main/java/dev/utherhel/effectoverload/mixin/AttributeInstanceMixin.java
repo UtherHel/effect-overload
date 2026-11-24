@@ -1,7 +1,6 @@
 package dev.utherhel.effectoverload.mixin;
 
 import dev.utherhel.effectoverload.dose.DoseContext;
-import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -11,11 +10,24 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 *///?} else {
 import java.util.UUID;
 //?}
+//? if >=1.16 {
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+//?} else {
+/*import net.minecraft.world.entity.ai.attributes.ModifiableAttributeInstance;
+*///?}
 
 /** Per-dose attribute modifier ids, see {@link DoseContext}; outside a dose's callbacks it changes nothing. */
+//? if >=1.16 {
 @Mixin(AttributeInstance.class)
+//?} else {
+/*@Mixin(ModifiableAttributeInstance.class)
+*///?}
 public abstract class AttributeInstanceMixin {
+    //? if >=1.16 {
     @ModifyVariable(method = {"addPermanentModifier", "addTransientModifier"}, at = @At("HEAD"), argsOnly = true)
+    //?} else {
+    /*@ModifyVariable(method = "addModifier", at = @At("HEAD"), argsOnly = true)
+    *///?}
     private AttributeModifier effectoverload$doseModifier(AttributeModifier modifier) {
         return DoseContext.remap(modifier);
     }

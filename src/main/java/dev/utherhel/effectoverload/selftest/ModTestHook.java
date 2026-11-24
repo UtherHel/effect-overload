@@ -53,14 +53,14 @@ public final class ModTestHook {
             if (loader().equals("fabric") || loader().equals("quilt")) {
                 Object fl = Class.forName("net.fabricmc.loader.api.FabricLoader").getMethod("getInstance").invoke(null);
                 Optional<?> c = (Optional<?>) fl.getClass().getMethod("getModContainer", String.class).invoke(fl, id);
-                if (c.isEmpty()) return "";
+                if (!c.isPresent()) return "";
                 Object meta = call(c.get(), "getMetadata");
                 return String.valueOf(call(call(meta, "getVersion"), "getFriendlyString"));
             }
             Object list = modList();
             if (list == null) return "";
             Optional<?> c = (Optional<?>) list.getClass().getMethod("getModContainerById", String.class).invoke(list, id);
-            return c.isEmpty() ? "" : String.valueOf(call(call(c.get(), "getModInfo"), "getVersion"));
+            return !c.isPresent() ? "" : String.valueOf(call(call(c.get(), "getModInfo"), "getVersion"));
         } catch (ReflectiveOperationException | LinkageError e) {
             return "";
         }

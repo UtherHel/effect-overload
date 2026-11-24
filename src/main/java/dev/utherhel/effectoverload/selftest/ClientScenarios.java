@@ -3,7 +3,6 @@ package dev.utherhel.effectoverload.selftest;
 import dev.utherhel.effectoverload.EffectOverloadApi;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.level.Level;
 
 /**
  * Client scenes of EffectOverload (client-only class). In the world of a dedicated server the server gives the player two
@@ -26,10 +25,10 @@ final class ClientScenarios {
         if (!ClientSelfTest.serverMod()) {
             // a server without Effect Overload: vanilla's effect packets must still reach the player
             if (s.scene("vanilla_server")) {
-                s.run(mc -> mc.player.connection.sendCommand("effect give @s minecraft:speed 60 1"))
+                s.run(mc -> ClientCompat.command(mc, "effect give @s minecraft:speed 60 1"))
                     .eventually("vanilla_effect_shown", 20 * 15, mc -> mc.player.hasEffect(MobEffects.MOVEMENT_SPEED)
                         && speedDoses(mc) == 1 ? null : "speed on the client: " + mc.player.getActiveEffects())
-                    .run(mc -> mc.player.connection.sendCommand("effect clear @s"))
+                    .run(mc -> ClientCompat.command(mc, "effect clear @s"))
                     .eventually("vanilla_effect_removed", 20 * 15, mc -> !mc.player.hasEffect(MobEffects.MOVEMENT_SPEED)
                         && speedDoses(mc) == 0 ? null : "speed still on the client: " + mc.player.getActiveEffects());
             }
@@ -39,10 +38,10 @@ final class ClientScenarios {
             s.eventually("two_doses_arrive", 20 * 30, mc -> speedDoses(mc) == 2 ? null : "speed doses on the client: " + speedDoses(mc))
                 .check("vanilla_view", mc -> mc.player.hasEffect(MobEffects.MOVEMENT_SPEED)
                     && mc.player.getActiveEffects().size() == 2 ? null : "hasEffect / getActiveEffects disagree: " + mc.player.getActiveEffects())
-                .eventually("in_the_nether", 20 * 20, mc -> mc.level != null && mc.level.dimension() == Level.NETHER
+                .eventually("in_the_nether", 20 * 20, mc -> mc.level != null && TestCompat.dimension(mc.level).equals("minecraft:the_nether")
                     && speedDoses(mc) == 2 ? null : "dimension " + (mc.level == null ? null : TestCompat.dimension(mc.level))
                     + ", speed doses " + speedDoses(mc))
-                .eventually("back_in_the_overworld", 20 * 20, mc -> mc.level != null && mc.level.dimension() == Level.OVERWORLD
+                .eventually("back_in_the_overworld", 20 * 20, mc -> mc.level != null && TestCompat.dimension(mc.level).equals("minecraft:overworld")
                     && speedDoses(mc) == 2 ? null : "dimension " + (mc.level == null ? null : TestCompat.dimension(mc.level))
                     + ", speed doses " + speedDoses(mc))
                 .eventually("cleared", 20 * 20, mc -> speedDoses(mc) == 0 ? null : "speed doses left: " + speedDoses(mc));

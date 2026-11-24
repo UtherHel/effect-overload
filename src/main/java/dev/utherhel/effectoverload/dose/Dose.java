@@ -56,8 +56,8 @@ public final class Dose {
     public static int compareStrength(MobEffectInstance a, MobEffectInstance b) {
         int c = Integer.compare(a.getAmplifier(), b.getAmplifier());
         if (c != 0) return c;
-        if (a.isInfiniteDuration() || b.isInfiniteDuration()) {
-            return Boolean.compare(a.isInfiniteDuration(), b.isInfiniteDuration());
+        if (Compat.infinite(a) || Compat.infinite(b)) {
+            return Boolean.compare(Compat.infinite(a), Compat.infinite(b));
         }
         return Integer.compare(a.getDuration(), b.getDuration());
     }

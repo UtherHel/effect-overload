@@ -1,9 +1,14 @@
 package dev.utherhel.effectoverload;
 
-import com.mojang.logging.LogUtils;
 import dev.utherhel.effectoverload.platform.EffectOverloadPlatform;
 import net.minecraft.resources.ResourceLocation;
+//? if >=1.18 {
+import com.mojang.logging.LogUtils;
 import org.slf4j.Logger;
+//?} else {
+/*import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+*///?}
 
 /**
  * Effect Overload: every source of a mob effect is its own dose. Two spiders poison you twice, two allies' Strength stacks, and
@@ -16,7 +21,11 @@ import org.slf4j.Logger;
  */
 public final class EffectOverload {
     public static final String MOD_ID = "effect_overload";
+    //? if >=1.18 {
     public static final Logger LOGGER = LogUtils.getLogger();
+    //?} else {
+    /*public static final Logger LOGGER = LogManager.getLogger(MOD_ID);
+    *///?}
 
     private static EffectOverloadPlatform platform = EffectOverloadPlatform.NONE;
 

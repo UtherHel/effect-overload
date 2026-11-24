@@ -29,7 +29,6 @@ import dev.utherhel.effectoverload.EffectOverload;
 import dev.utherhel.effectoverload.attribute.EffectOverloadAttributes;
 import java.util.UUID;
 import net.minecraft.core.Registry;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -69,7 +68,7 @@ public final class Cleansing extends Enchantment {
 
     public static synchronized void register() {
         if (instance != null) return;
-        instance = Registry.register(BuiltInRegistries.ENCHANTMENT, EffectOverload.id("cleansing"), new Cleansing());
+        instance = Registry.register(Compat.ENCHANTMENTS, EffectOverload.id("cleansing"), new Cleansing());
     }
 
     //? if <1.20.5 {
@@ -105,7 +104,7 @@ public final class Cleansing extends Enchantment {
             //?}
             if (current != null) attr.removeModifier(MODIFIERS[i]);
             if (level > 0) {
-                attr.addPermanentModifier(new AttributeModifier(MODIFIERS[i], "effect_overload:cleansing/" + SLOTS[i].getName(),
+                Compat.addModifier(attr, new AttributeModifier(MODIFIERS[i], "effect_overload:cleansing/" + SLOTS[i].getName(),
                     amount, AttributeModifier.Operation.ADDITION));
             }
         }

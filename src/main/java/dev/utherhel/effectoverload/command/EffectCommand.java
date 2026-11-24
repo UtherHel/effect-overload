@@ -12,35 +12,41 @@ import dev.utherhel.effectoverload.Compat;
 import dev.utherhel.effectoverload.EffectOverloadApi;
 import java.util.Collection;
 import java.util.UUID;
-import net.minecraft.commands.CommandBuildContext;
+import java.util.function.Supplier;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
-import net.minecraft.commands.arguments.ResourceArgument;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+//? if >=1.19.3 {
+import net.minecraft.commands.CommandBuildContext;
+import net.minecraft.commands.arguments.ResourceArgument;
+import net.minecraft.core.registries.Registries;
+//?} else {
+/*import net.minecraft.commands.arguments.MobEffectArgument;
+*///?}
 
 /**
  * Vanilla's {@code /effect} with one addition: {@code /effect give <targets> <effect> <seconds|infinite> <amplifier>
  * <hideParticles> <doses>} gives that many separate doses (1-256). Without it the command gives (or refreshes) the dose
- * of whoever runs it, like vanilla.
+ * of whoever runs it, like vanilla. ({@code infinite} exists from 1.19.4, like in vanilla.)
  */
 public final class EffectCommand {
     private static final SimpleCommandExceptionType GIVE_FAILED =
-        new SimpleCommandExceptionType(Component.translatable("commands.effect.give.failed"));
+        new SimpleCommandExceptionType(Compat.text("commands.effect.give.failed"));
     private static final SimpleCommandExceptionType CLEAR_EVERYTHING_FAILED =
-        new SimpleCommandExceptionType(Component.translatable("commands.effect.clear.everything.failed"));
+        new SimpleCommandExceptionType(Compat.text("commands.effect.clear.everything.failed"));
     private static final SimpleCommandExceptionType CLEAR_SPECIFIC_FAILED =
-        new SimpleCommandExceptionType(Component.translatable("commands.effect.clear.specific.failed"));
+        new SimpleCommandExceptionType(Compat.text("commands.effect.clear.specific.failed"));
 
     private EffectCommand() {
     }
 
-    public static void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext context) {
+    /** {@code context}: the command build context from 1.19.3, null before. */
+    public static void register(CommandDispatcher<CommandSourceStack> dispatcher, Object context) {
         dispatcher.register(Commands.literal("effect")
             //? if >=1.21.11 {
             /*.requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
@@ -51,17 +57,37 @@ public final class EffectCommand {
                 .executes(c -> clear(c.getSource(), ImmutableList.of(c.getSource().getEntityOrException()), null))
                 .then(Commands.argument("targets", EntityArgument.entities())
                     .executes(c -> clear(c.getSource(), EntityArgument.getEntities(c, "targets"), null))
-                    .then(Commands.argument("effect", ResourceArgument.resource(context, Registries.MOB_EFFECT))
-                        .executes(c -> clear(c.getSource(), EntityArgument.getEntities(c, "targets"),
-                            ResourceArgument.getMobEffect(c, "effect").value())))))
+                    .then(Commands.argument("effect", effectArgument(context))
+                        .executes(c -> clear(c.getSource(), EntityArgument.getEntities(c, "targets"), effect(c))))))
             .then(Commands.literal("give")
                 .then(Commands.argument("targets", EntityArgument.entities())
-                    .then(Commands.argument("effect", ResourceArgument.resource(context, Registries.MOB_EFFECT))
+                    .then(Commands.argument("effect", effectArgument(context))
                         .executes(c -> give(c, null, 0, true, 1))
                         .then(levels(Commands.argument("seconds", IntegerArgumentType.integer(1, 1000000))
                             .executes(c -> give(c, IntegerArgumentType.getInteger(c, "seconds"), 0, true, 1)), false))
-                        .then(levels(Commands.literal("infinite").executes(c -> give(c, -1, 0, true, 1)), true))))));
+                        //? if >=1.19.4 {
+                        .then(levels(Commands.literal("infinite").executes(c -> give(c, -1, 0, true, 1)), true))
+                        //?}
+                    ))));
     }
+
+    //? if >=1.19.3 {
+    private static ResourceArgument<MobEffect> effectArgument(Object context) {
+        return ResourceArgument.resource((CommandBuildContext) context, Registries.MOB_EFFECT);
+    }
+
+    private static MobEffect effect(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        return ResourceArgument.getMobEffect(c, "effect").value();
+    }
+    //?} else {
+    /*private static MobEffectArgument effectArgument(Object context) {
+        return MobEffectArgument.effect();
+    }
+
+    private static MobEffect effect(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        return MobEffectArgument.getEffect(c, "effect");
+    }
+    *///?}
 
     /** {@code <amplifier> [<hideParticles> [<doses>]]} under a seconds / infinite node. */
     private static ArgumentBuilder<CommandSourceStack, ?> levels(ArgumentBuilder<CommandSourceStack, ?> duration, boolean infinite) {
@@ -82,15 +108,32 @@ public final class EffectCommand {
         return IntegerArgumentType.getInteger(c, "amplifier");
     }
 
+    /** Vanilla's infinite duration (1.19.4+); -1 seconds asks for it. */
+    private static int infiniteTicks() {
+        //? if >=1.19.4 {
+        return MobEffectInstance.INFINITE_DURATION;
+        //?} else {
+        /*return Integer.MAX_VALUE;
+        *///?}
+    }
+
+    private static void success(CommandSourceStack source, Supplier<Component> message) {
+        //? if >=1.20 {
+        source.sendSuccess(message, true);
+        //?} else {
+        /*source.sendSuccess(message.get(), true);
+        *///?}
+    }
+
     private static int give(CommandContext<CommandSourceStack> c, Integer seconds, int amplifier, boolean visible, int doses)
             throws CommandSyntaxException {
         CommandSourceStack source = c.getSource();
         Collection<? extends Entity> targets = EntityArgument.getEntities(c, "targets");
-        MobEffect effect = ResourceArgument.getMobEffect(c, "effect").value();
+        MobEffect effect = effect(c);
         int duration;
         if (seconds == null) duration = effect.isInstantenous() ? 1 : 600;
         else if (effect.isInstantenous()) duration = seconds;
-        else duration = seconds == -1 ? MobEffectInstance.INFINITE_DURATION : seconds * 20;
+        else duration = seconds == -1 ? infiniteTicks() : seconds * 20;
 
         int affected = 0;
         for (Entity target : targets) {
@@ -99,25 +142,25 @@ public final class EffectCommand {
             boolean any = false;
             for (int i = 0; i < doses; i++) {
                 MobEffectInstance instance = new MobEffectInstance(Compat.ref(effect), duration, amplifier, false, visible);
-                any |= doses == 1 ? living.addEffect(instance, source.getEntity())
+                any |= doses == 1 ? Compat.addEffect(living, instance, source.getEntity())
                     : EffectOverloadApi.addDose(living, instance, UUID.randomUUID(), source.getEntity());
             }
             if (any) affected++;
         }
         if (affected == 0) throw GIVE_FAILED.create();
 
-        int secs = duration == MobEffectInstance.INFINITE_DURATION ? -1 : duration / 20;
+        int secs = duration == infiniteTicks() ? -1 : duration / 20;
         Component name = effect.getDisplayName();
         if (targets.size() == 1) {
             Component who = targets.iterator().next().getDisplayName();
-            source.sendSuccess(() -> doses > 1
-                ? Component.translatable("commands.effect_overload.effect.give.single", doses, name, who, secs)
-                : Component.translatable("commands.effect.give.success.single", name, who, secs), true);
+            success(source, () -> doses > 1
+                ? Compat.text("commands.effect_overload.effect.give.single", doses, name, who, secs)
+                : Compat.text("commands.effect.give.success.single", name, who, secs));
         } else {
             int n = targets.size();
-            source.sendSuccess(() -> doses > 1
-                ? Component.translatable("commands.effect_overload.effect.give.multiple", doses, name, n, secs)
-                : Component.translatable("commands.effect.give.success.multiple", name, n, secs), true);
+            success(source, () -> doses > 1
+                ? Compat.text("commands.effect_overload.effect.give.multiple", doses, name, n, secs)
+                : Compat.text("commands.effect.give.success.multiple", name, n, secs));
         }
         return affected;
     }
@@ -133,14 +176,14 @@ public final class EffectCommand {
         if (cleared == 0) throw (effect == null ? CLEAR_EVERYTHING_FAILED : CLEAR_SPECIFIC_FAILED).create();
         if (targets.size() == 1) {
             Component who = targets.iterator().next().getDisplayName();
-            source.sendSuccess(() -> effect == null
-                ? Component.translatable("commands.effect.clear.everything.success.single", who)
-                : Component.translatable("commands.effect.clear.specific.success.single", effect.getDisplayName(), who), true);
+            success(source, () -> effect == null
+                ? Compat.text("commands.effect.clear.everything.success.single", who)
+                : Compat.text("commands.effect.clear.specific.success.single", effect.getDisplayName(), who));
         } else {
             int n = targets.size();
-            source.sendSuccess(() -> effect == null
-                ? Component.translatable("commands.effect.clear.everything.success.multiple", n)
-                : Component.translatable("commands.effect.clear.specific.success.multiple", effect.getDisplayName(), n), true);
+            success(source, () -> effect == null
+                ? Compat.text("commands.effect.clear.everything.success.multiple", n)
+                : Compat.text("commands.effect.clear.specific.success.multiple", effect.getDisplayName(), n));
         }
         return cleared;
     }

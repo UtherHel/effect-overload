@@ -55,8 +55,13 @@ public abstract class LivingEntityMixin implements DoseHolder {
     @Shadow protected boolean effectsDirty;
 
     @Shadow public abstract boolean canBeAffected(MobEffectInstance instance);
+    //? if >=1.17 {
     @Shadow protected abstract void onEffectAdded(MobEffectInstance instance, @Nullable Entity source);
     @Shadow protected abstract void onEffectUpdated(MobEffectInstance instance, boolean reapply, @Nullable Entity source);
+    //?} else {
+    /*@Shadow protected abstract void onEffectAdded(MobEffectInstance instance);
+    @Shadow protected abstract void onEffectUpdated(MobEffectInstance instance, boolean reapply);
+    *///?}
     //? if >=1.21.2 {
     /*@Shadow protected abstract void onEffectsRemoved(Collection<MobEffectInstance> instances);
     *///?} else {
@@ -81,6 +86,25 @@ public abstract class LivingEntityMixin implements DoseHolder {
         return !Compat.clientSide(effectoverload$self());
     }
 
+    /** Vanilla's callbacks; up to 1.16 they know no source. */
+    @Unique
+    private void effectoverload$onAdded(MobEffectInstance instance, @Nullable Entity source) {
+        //? if >=1.17 {
+        onEffectAdded(instance, source);
+        //?} else {
+        /*onEffectAdded(instance);
+        *///?}
+    }
+
+    @Unique
+    private void effectoverload$onUpdated(MobEffectInstance instance, boolean reapply, @Nullable Entity source) {
+        //? if >=1.17 {
+        onEffectUpdated(instance, reapply, source);
+        //?} else {
+        /*onEffectUpdated(instance, reapply);
+        *///?}
+    }
+
     @Unique
     private void effectoverload$onRemoved(MobEffectInstance instance) {
         //? if >=1.21.2 {
@@ -102,9 +126,16 @@ public abstract class LivingEntityMixin implements DoseHolder {
 
     /* ---------------------------------------------------------------- adding */
 
+    //? if >=1.17 {
     @Inject(method = "addEffect(Lnet/minecraft/world/effect/MobEffectInstance;Lnet/minecraft/world/entity/Entity;)Z",
         at = @At("HEAD"), cancellable = true)
     private void effectoverload$addEffect(MobEffectInstance instance, @Nullable Entity source, CallbackInfoReturnable<Boolean> cir) {
+    //?} else {
+    /*// up to 1.16 vanilla passes no source: its own effects are ambient doses (the API and /effect still add sourced ones)
+    @Inject(method = "addEffect(Lnet/minecraft/world/effect/MobEffectInstance;)Z", at = @At("HEAD"), cancellable = true)
+    private void effectoverload$addEffect(MobEffectInstance instance, CallbackInfoReturnable<Boolean> cir) {
+        Entity source = null;
+    *///?}
         if (!canBeAffected(instance)) {
             cir.setReturnValue(false);
             return;
@@ -112,11 +143,19 @@ public abstract class LivingEntityMixin implements DoseHolder {
         cir.setReturnValue(effectoverload$apply(instance, DoseRules.key(Compat.effect(instance), source), source, false));
     }
 
+    //? if >=1.17 {
     @Inject(method = "forceAddEffect", at = @At("HEAD"), cancellable = true)
     private void effectoverload$forceAddEffect(MobEffectInstance instance, @Nullable Entity source, CallbackInfo ci) {
         ci.cancel();
         if (canBeAffected(instance)) effectoverload$apply(instance, DoseRules.key(Compat.effect(instance), source), source, true);
     }
+    //?} else if >=1.16 {
+    /*@Inject(method = "forceAddEffect", at = @At("HEAD"), cancellable = true)
+    private void effectoverload$forceAddEffect(MobEffectInstance instance, CallbackInfo ci) {
+        ci.cancel();
+        if (canBeAffected(instance)) effectoverload$apply(instance, null, null, true);
+    }
+    *///?}
 
     @Override
     public boolean effectoverload$apply(MobEffectInstance instance, @Nullable UUID key, @Nullable Entity source, boolean force) {
@@ -125,7 +164,7 @@ public abstract class LivingEntityMixin implements DoseHolder {
         MobEffect effect = Compat.effect(instance);
         Dose dose = doses.find(effect, key);
         if (!force && effectoverload$server()) {
-            if (dose == null && EffectOverloadAttributes.rollAvoid(self, effect, self.getRandom())) return false;
+            if (dose == null && EffectOverloadAttributes.rollAvoid(self, effect)) return false;
             instance = effectoverload$scaled(self, instance);
             if (instance == null) return false;
         }
@@ -137,7 +176,7 @@ public abstract class LivingEntityMixin implements DoseHolder {
             Dose added = new Dose(UUID.randomUUID(), key, instance);
             doses.add(added);
             MobEffectInstance i = instance;
-            DoseContext.run(added, () -> onEffectAdded(i, source));
+            DoseContext.run(added, () -> effectoverload$onAdded(i, source));
             effectoverload$send(added);
             if (!force) effectoverload$started(i);
             return true;
@@ -146,10 +185,10 @@ public abstract class LivingEntityMixin implements DoseHolder {
         if (force) {
             doses.replace(d, instance);
             MobEffectInstance i = instance;
-            DoseContext.run(d, () -> onEffectUpdated(i, true, source));
+            DoseContext.run(d, () -> effectoverload$onUpdated(i, true, source));
         } else if (d.instance().update(instance)) {
             doses.changed();
-            DoseContext.run(d, () -> onEffectUpdated(d.instance(), true, source));
+            DoseContext.run(d, () -> effectoverload$onUpdated(d.instance(), true, source));
         } else {
             effectoverload$started(instance);
             return false;
@@ -172,7 +211,7 @@ public abstract class LivingEntityMixin implements DoseHolder {
     @Nullable
     private static MobEffectInstance effectoverload$scaled(LivingEntity self, MobEffectInstance instance) {
         MobEffect effect = Compat.effect(instance);
-        if (instance.isInfiniteDuration() || effect.isInstantenous()) return instance;
+        if (Compat.infinite(instance) || effect.isInstantenous()) return instance;
         double m = EffectOverloadAttributes.durationMultiplier(self, effect);
         if (m <= 0.0D) return null;
         if (Math.abs(m - 1.0D) < 1.0E-6D) return instance;
@@ -263,7 +302,7 @@ public abstract class LivingEntityMixin implements DoseHolder {
             for (Dose d : new ArrayList<>(doses.all())) {
                 MobEffectInstance i = d.instance();
                 int amplifier = i.getAmplifier();
-                Runnable onUpdate = () -> DoseContext.run(d, () -> onEffectUpdated(i, true, null));
+                Runnable onUpdate = () -> DoseContext.run(d, () -> effectoverload$onUpdated(i, true, null));
                 boolean alive = bypass && !ticked.add(d.effect())
                     ? effectoverload$tickBypassingCooldown(self, i, onUpdate)
                     : Compat.tick(i, self, onUpdate);
@@ -275,7 +314,7 @@ public abstract class LivingEntityMixin implements DoseHolder {
                     DoseContext.run(d, () -> effectoverload$onRemoved(i));
                     effectoverload$sendRemoved(d);
                 } else if (i.getDuration() % 600 == 0) {
-                    DoseContext.run(d, () -> onEffectUpdated(i, false, null));
+                    DoseContext.run(d, () -> effectoverload$onUpdated(i, false, null));
                     effectoverload$send(d);
                 }
             }

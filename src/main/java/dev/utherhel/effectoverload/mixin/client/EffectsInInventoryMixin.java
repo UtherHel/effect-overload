@@ -1,6 +1,6 @@
 package dev.utherhel.effectoverload.mixin.client;
 
-//? if >=1.21.2 <26.1 {
+//? if >=1.21.2 <1.21.11 {
 /*import dev.kikugie.fletching_table.mixin.MixinEnvironment;
 import dev.utherhel.effectoverload.client.DoseHud;
 import net.minecraft.client.gui.GuiGraphics;
@@ -40,7 +40,7 @@ public abstract class EffectsInInventoryMixin {
 }
 *///?}
 
-//? if >=26.1 {
+//? if >=1.21.11 {
 /*import dev.kikugie.fletching_table.mixin.MixinEnvironment;
 import dev.utherhel.effectoverload.client.DoseHud;
 import dev.utherhel.effectoverload.dose.DoseView;
@@ -53,16 +53,16 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-// The inventory's effect list from 26.1: vanilla draws one row per dose group, with the count in its name.
+// The inventory's effect list from 1.21.11 (render, extractRenderState from 26.1): vanilla draws one row per dose group, with the count in its name.
 @MixinEnvironment(type = MixinEnvironment.Env.CLIENT)
 @Mixin(EffectsInInventory.class)
 public abstract class EffectsInInventoryMixin {
-    @Inject(method = "extractRenderState", at = @At("HEAD"))
+    @Inject(method = {"render", "extractRenderState"}, at = @At("HEAD"))
     private void effectoverload$groupDoses(CallbackInfo ci) {
         DoseHud.begin();
     }
 
-    @Inject(method = "extractRenderState", at = @At("RETURN"))
+    @Inject(method = {"render", "extractRenderState"}, at = @At("RETURN"))
     private void effectoverload$done(CallbackInfo ci) {
         DoseView.end();
     }

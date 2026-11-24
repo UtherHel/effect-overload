@@ -3,10 +3,11 @@ package dev.utherhel.effectoverload;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.Registry;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -15,11 +16,26 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
+//? if >=1.19.3 {
+import net.minecraft.core.registries.BuiltInRegistries;
+//?}
+//? if <1.21 {
+import net.minecraft.world.item.enchantment.Enchantment;
+//?}
 //? if >=1.20.5 {
 /*import net.minecraft.core.Holder;
 import net.minecraft.nbt.NbtOps;
+*///?}
+//? if >=1.16 {
+import net.minecraft.network.chat.MutableComponent;
+//?}
+//? if <1.19 {
+/*import net.minecraft.network.chat.TextComponent;
+import net.minecraft.network.chat.TranslatableComponent;
 *///?}
 //? if >=1.21.9 {
 /*import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -32,6 +48,21 @@ import net.minecraft.nbt.NbtOps;
  * take (the value itself up to 1.20.4, its registry holder from 1.20.5), so the call sites need no conditions.
  */
 public final class Compat {
+    //? if >=1.19.3 {
+    public static final Registry<MobEffect> EFFECTS = BuiltInRegistries.MOB_EFFECT;
+    public static final Registry<Attribute> ATTRIBUTES = BuiltInRegistries.ATTRIBUTE;
+    //?} else if >=1.16 {
+    /*public static final Registry<MobEffect> EFFECTS = Registry.MOB_EFFECT;
+    public static final Registry<Attribute> ATTRIBUTES = Registry.ATTRIBUTE;
+    *///?} else {
+    /*public static final Registry<MobEffect> EFFECTS = Registry.MOB_EFFECT;
+    *///?}
+    //? if >=1.19.3 <1.21 {
+    public static final Registry<Enchantment> ENCHANTMENTS = BuiltInRegistries.ENCHANTMENT;
+    //?} else if <1.19.3 {
+    /*public static final Registry<Enchantment> ENCHANTMENTS = Registry.ENCHANTMENT;
+    *///?}
+
     private Compat() {
     }
 
@@ -47,11 +78,11 @@ public final class Compat {
 
     //? if >=1.20.5 {
     /*public static Holder<MobEffect> ref(MobEffect effect) {
-        return BuiltInRegistries.MOB_EFFECT.wrapAsHolder(effect);
+        return EFFECTS.wrapAsHolder(effect);
     }
 
     public static Holder<Attribute> ref(Attribute attribute) {
-        return BuiltInRegistries.ATTRIBUTE.wrapAsHolder(attribute);
+        return ATTRIBUTES.wrapAsHolder(attribute);
     }
     *///?} else {
     public static MobEffect ref(MobEffect effect) {
@@ -65,15 +96,15 @@ public final class Compat {
 
     @Nullable
     public static ResourceLocation key(MobEffect effect) {
-        return BuiltInRegistries.MOB_EFFECT.getKey(effect);
+        return EFFECTS.getKey(effect);
     }
 
     @Nullable
     public static MobEffect effect(ResourceLocation id) {
         //? if >=1.21.2 {
-        /*return BuiltInRegistries.MOB_EFFECT.getValue(id);
+        /*return EFFECTS.getValue(id);
         *///?} else {
-        return BuiltInRegistries.MOB_EFFECT.get(id);
+        return EFFECTS.get(id);
         //?}
     }
 
@@ -83,9 +114,32 @@ public final class Compat {
         /*if (entity.level() instanceof ServerLevel) return instance.tickServer((ServerLevel) entity.level(), entity, onUpdate);
         instance.tickClient();
         return true;
-        *///?} else {
+        *///?} else if >=1.15 {
         return instance.tick(entity, onUpdate);
-        //?}
+        //?} else {
+        /*int amplifier = instance.getAmplifier();
+        boolean alive = instance.tick(entity);
+        if (alive && instance.getAmplifier() != amplifier) onUpdate.run(); // a hidden weaker dose took over
+        return alive;
+        *///?}
+    }
+
+    /** Infinite effects came with 1.19.4. */
+    public static boolean infinite(MobEffectInstance instance) {
+        //? if >=1.19.4 {
+        return instance.isInfiniteDuration();
+        //?} else {
+        /*return false;
+        *///?}
+    }
+
+    /** Vanilla's {@code addEffect(instance, source)}; up to 1.16 vanilla knows no source. */
+    public static boolean addEffect(LivingEntity entity, MobEffectInstance instance, @Nullable Entity source) {
+        //? if >=1.17 {
+        return entity.addEffect(instance, source);
+        //?} else {
+        /*return entity.addEffect(instance);
+        *///?}
     }
 
     /** The instance as NBT, with everything it carries (hidden weaker effect, factor data, Forge's curative items). */
@@ -112,7 +166,7 @@ public final class Compat {
             MobEffect effect = id == null ? null : effect(id);
             if (effect == null) return null; // the mod that added it is gone
             tag = tag.copy();
-            tag.putInt("Id", BuiltInRegistries.MOB_EFFECT.getId(effect));
+            tag.putInt("Id", EFFECTS.getId(effect));
         }
         return MobEffectInstance.load(tag);
         //?}
@@ -130,27 +184,41 @@ public final class Compat {
         return copy == null ? instance : copy;
     }
 
+    /** A modifier that is saved with the entity (up to 1.15 there is only one kind). */
+    public static void addModifier(AttributeInstance attribute, AttributeModifier modifier) {
+        //? if >=1.16 {
+        attribute.addPermanentModifier(modifier);
+        //?} else {
+        /*attribute.addModifier(modifier);
+        *///?}
+    }
+
     /* ---------------------------------------------------------------- world */
 
     public static Level level(Entity entity) {
+        //? if >=1.20 {
         return entity.level();
+        //?} else {
+        /*return entity.level;
+        *///?}
     }
 
     public static boolean clientSide(Entity entity) {
         return level(entity).isClientSide();
     }
 
-    public static int invulnerableTime(Entity entity) {
+    /** The hurt cooldown: invulnerableTime, from 26.3 its own damageCooldownTime. */
+    public static int invulnerableTime(LivingEntity entity) {
         //? if >=26.3 {
-        /*return entity.getInvulnerableTime();
+        /*return entity.damageCooldownTime;
         *///?} else {
         return entity.invulnerableTime;
         //?}
     }
 
-    public static void setInvulnerableTime(Entity entity, int ticks) {
+    public static void setInvulnerableTime(LivingEntity entity, int ticks) {
         //? if >=26.3 {
-        /*entity.setInvulnerableTime(ticks);
+        /*entity.damageCooldownTime = ticks;
         *///?} else {
         entity.invulnerableTime = ticks;
         //?}
@@ -168,7 +236,31 @@ public final class Compat {
         //?}
     }
 
-    /* ---------------------------------------------------------------- ids and NBT */
+    /* ---------------------------------------------------------------- text, ids and NBT */
+
+    //? if >=1.16 {
+    public static MutableComponent text(String key, Object... args) {
+    //?} else {
+    /*public static Component text(String key, Object... args) {
+    *///?}
+        //? if >=1.19 {
+        return Component.translatable(key, args);
+        //?} else {
+        /*return new TranslatableComponent(key, args);
+        *///?}
+    }
+
+    //? if >=1.16 {
+    public static MutableComponent literal(String text) {
+    //?} else {
+    /*public static Component literal(String text) {
+    *///?}
+        //? if >=1.19 {
+        return Component.literal(text);
+        //?} else {
+        /*return new TextComponent(text);
+        *///?}
+    }
 
     public static ResourceLocation id(String namespace, String path) {
         //? if >=1.21 {

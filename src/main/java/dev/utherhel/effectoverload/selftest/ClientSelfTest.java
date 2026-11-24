@@ -46,7 +46,7 @@ public final class ClientSelfTest {
         stateTicks++;
         try {
             switch (state) {
-                case BOOT -> {
+                case BOOT: {
                     if (SelfTest.MODE.equals("mp")) {
                         report = new Report("client");
                         go(State.JOIN);
@@ -65,12 +65,12 @@ public final class ClientSelfTest {
                     script = new Script<>(report);
                     ClientScenarios.title(script);
                     go(State.TITLE);
-                }
-                case TITLE -> {
+                } break;
+                case TITLE: {
                     if (script.tick(mc)) finish(mc);
                     else if (ticks > SelfTest.LIMIT) fail(mc, "limit", "the title scenes did not finish within " + SelfTest.LIMIT / 20 + " s");
-                }
-                case JOIN -> {
+                } break;
+                case JOIN: {
                     if (mc.player == null || mc.level == null || !ClientCompat.inWorld(mc)) {
                         stateTicks = 0;
                         String screen = ClientCompat.screenName(mc);
@@ -90,14 +90,14 @@ public final class ClientSelfTest {
                     script = new Script<>(report);
                     ClientScenarios.client(script);
                     go(State.RUN);
-                }
-                case RUN -> {
+                } break;
+                case RUN: {
                     if (script.tick(mc)) {
                         shot(mc, "end");
                         if (SERVER_MOD) {
                             // tells the server's director that the client scenes are done (same machine, same out dir)
-                            java.nio.file.Files.createDirectories(Path.of(SelfTest.OUT));
-                            java.nio.file.Files.writeString(Path.of(SelfTest.OUT, "client.done"), "done\n");
+                            java.nio.file.Files.createDirectories(java.nio.file.Paths.get(SelfTest.OUT));
+                            java.nio.file.Files.write(java.nio.file.Paths.get(SelfTest.OUT, "client.done"), "done".getBytes(java.nio.charset.StandardCharsets.UTF_8));
                             go(State.LEAVE);
                         } else {
                             finish(mc);
@@ -105,17 +105,17 @@ public final class ClientSelfTest {
                     } else if (ticks > SelfTest.LIMIT) {
                         fail(mc, "limit", "the client scenes did not finish within " + SelfTest.LIMIT / 20 + " s");
                     }
-                }
-                case LEAVE -> {
+                } break;
+                case LEAVE: {
                     if (mc.level == null) {
                         report.record("session_end", true, "the server ended the session");
                         finish(mc);
                     } else if (stateTicks > 20 * 300) {
                         fail(mc, "session_end", "the server did not end the session within 300 s");
                     }
-                }
-                default -> {
-                }
+                } break;
+                default: {
+                } break;
             }
         } catch (Throwable t) {
             fail(mc, "driver", Report.describe(t));
@@ -127,7 +127,7 @@ public final class ClientSelfTest {
     public static void shot(Minecraft mc, String name) {
         if (Boolean.getBoolean("modtest.headless")) return;
         try {
-            ClientCompat.screenshot(mc, Path.of(SelfTest.OUT, "shots", name + ".png"));
+            ClientCompat.screenshot(mc, java.nio.file.Paths.get(SelfTest.OUT, "shots", name + ".png"));
         } catch (Throwable t) {
             System.out.println("[ModTest] screenshot " + name + " failed: " + t);
         }
@@ -144,8 +144,9 @@ public final class ClientSelfTest {
                 try {
                     f.setAccessible(true);
                     Object v = f.get(screen);
-                    if (v instanceof net.minecraft.network.chat.Component comp && !comp.getString().isBlank())
-                        sb.append(sb.length() == 0 ? " [" : " | ").append(comp.getString());
+                    String text = v instanceof net.minecraft.network.chat.Component
+                        ? ((net.minecraft.network.chat.Component) v).getString() : null;
+                    if (text != null && !text.trim().isEmpty()) sb.append(sb.length() == 0 ? " [" : " | ").append(text);
                 } catch (Throwable ignored) {
                     // inaccessible field: skip it
                 }
@@ -157,7 +158,7 @@ public final class ClientSelfTest {
     /** Writes every thread's stack to &lt;out&gt;/client-threads.txt and returns where the connect thread hangs. */
     private static String threadDump() {
         StringBuilder all = new StringBuilder(), connector = new StringBuilder();
-        for (var e : Thread.getAllStackTraces().entrySet()) {
+        for (java.util.Map.Entry<Thread, StackTraceElement[]> e : Thread.getAllStackTraces().entrySet()) {
             String name = e.getKey().getName();
             all.append('"').append(name).append("\" ").append(e.getKey().getState()).append('\n');
             for (StackTraceElement el : e.getValue()) all.append("    at ").append(el).append('\n');
@@ -167,8 +168,8 @@ public final class ClientSelfTest {
             }
         }
         try {
-            java.nio.file.Files.createDirectories(Path.of(SelfTest.OUT));
-            java.nio.file.Files.writeString(Path.of(SelfTest.OUT, "client-threads.txt"), all.toString());
+            java.nio.file.Files.createDirectories(java.nio.file.Paths.get(SelfTest.OUT));
+            java.nio.file.Files.write(java.nio.file.Paths.get(SelfTest.OUT, "client-threads.txt"), all.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
         } catch (Exception ignored) {
             // the dump is a diagnosis aid only
         }
