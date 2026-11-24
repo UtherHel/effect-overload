@@ -1,0 +1,10 @@
+{
+  "required": true,
+  "package": "dev.utherhel.effectoverload.mixin",
+  "compatibilityLevel": "${java}",
+  "minVersion": "0.8",
+  "mixins": [],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
