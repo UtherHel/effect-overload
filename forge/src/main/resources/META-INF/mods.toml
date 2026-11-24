@@ -3,23 +3,23 @@ loaderVersion = "[47,)"
 license = "All Rights Reserved"
 
 [[mods]]
-modId = "dosage"
+modId = "effect_overload"
 version = "${version}"
-displayName = "Dosage"
+displayName = "Effect Overload"
 authors = "utherhel"
-logoFile = "assets/dosage/icon.png"
+logoFile = "assets/effect_overload/icon.png"
 description = '''
 Every source of a mob effect is its own dose: two spiders poison you twice, and each dose wears off on its own. Plus effect avoidance and duration attributes, five effects that move them and the Cleansing enchantment.
 '''
 
-[[dependencies.dosage]]
+[[dependencies.effect_overload]]
 modId = "forge"
 mandatory = true
 versionRange = "[47,)"
 ordering = "NONE"
 side = "BOTH"
 
-[[dependencies.dosage]]
+[[dependencies.effect_overload]]
 modId = "minecraft"
 mandatory = true
 versionRange = "[1.20.1,1.21)"

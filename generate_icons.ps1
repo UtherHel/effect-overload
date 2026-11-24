@@ -1,6 +1,6 @@
-# Generate icons for the Dosage mob effects.
+# Generate icons for the Effect Overload mob effects.
 # Output: 18x18 (vanilla mob effect texture size) PNGs in
-#   common/src/main/resources/assets/dosage/textures/mob_effect/
+#   common/src/main/resources/assets/effect_overload/textures/mob_effect/
 #
 # Visual language: each icon is an abstract pixel-art motif on a transparent
 # background, in the spirit of vanilla mob effect icons. No literal shields or
@@ -15,7 +15,7 @@
 
 Add-Type -AssemblyName System.Drawing
 
-$outputDir = "common/src/main/resources/assets/dosage/textures/mob_effect"
+$outputDir = "common/src/main/resources/assets/effect_overload/textures/mob_effect"
 if (-not (Test-Path $outputDir)) { New-Item -ItemType Directory -Path $outputDir -Force | Out-Null }
 
 $size = 18
