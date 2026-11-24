@@ -80,8 +80,6 @@ tasks {
             register("name", "mod.name")
             register("version", "mod.version")
             register("minecraft", "mod.mc_compat")
-            register("loader", "mod.loader_compat")
-            register("fml", "mod.fml_compat")
         }
 
         filesMatching("META-INF/neoforge.mods.toml") { expand(props) }

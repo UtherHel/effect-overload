@@ -36,7 +36,8 @@ public final class ClientDoses {
         mc.execute(() -> {
             if (mc.level == null) return;
             Entity e = mc.level.getEntity(m.entityId());
-            if (!(e instanceof LivingEntity living)) return;
+            if (!(e instanceof LivingEntity)) return;
+            LivingEntity living = (LivingEntity) e;
             DoseHolder holder = DoseHolder.of(living);
             if (m.removed() != null) {
                 holder.effectoverload$forget(m.removed());

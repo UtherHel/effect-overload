@@ -36,7 +36,8 @@ public final class DoseHud {
         Minecraft mc = Minecraft.getInstance();
         Player player = mc.player;
         if (player == null || player.getActiveEffects().isEmpty()) return;
-        if (mc.screen instanceof EffectRenderingInventoryScreen<?> s && s.canSeeEffects()) return; // the inventory shows them
+        if (mc.screen instanceof EffectRenderingInventoryScreen
+            && ((EffectRenderingInventoryScreen<?>) mc.screen).canSeeEffects()) return; // the inventory shows them
         EffectRendering rendering = EffectRendering.Holder.current;
         List<DoseGroup> groups = DoseGroup.of(player.getActiveEffects());
         groups.sort(ORDER.reversed());
@@ -136,7 +137,7 @@ public final class DoseHud {
                 y += step;
             }
             if (hovered != null) {
-                g.renderTooltip(font, List.of(name(hovered), duration(hovered.shown())),
+                g.renderTooltip(font, java.util.Arrays.asList(name(hovered), duration(hovered.shown())),
                     Optional.empty(), mouseX, mouseY);
             }
         }

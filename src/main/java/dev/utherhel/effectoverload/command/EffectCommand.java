@@ -88,7 +88,8 @@ public final class EffectCommand {
 
         int affected = 0;
         for (Entity target : targets) {
-            if (!(target instanceof LivingEntity living)) continue;
+            if (!(target instanceof LivingEntity)) continue;
+            LivingEntity living = (LivingEntity) target;
             boolean any = false;
             for (int i = 0; i < doses; i++) {
                 MobEffectInstance instance = new MobEffectInstance(effect, duration, amplifier, false, visible);
@@ -119,7 +120,9 @@ public final class EffectCommand {
             throws CommandSyntaxException {
         int cleared = 0;
         for (Entity e : targets) {
-            if (e instanceof LivingEntity l && (effect == null ? l.removeAllEffects() : l.removeEffect(effect))) cleared++;
+            if (!(e instanceof LivingEntity)) continue;
+            LivingEntity l = (LivingEntity) e;
+            if (effect == null ? l.removeAllEffects() : l.removeEffect(effect)) cleared++;
         }
         if (cleared == 0) throw (effect == null ? CLEAR_EVERYTHING_FAILED : CLEAR_SPECIFIC_FAILED).create();
         if (targets.size() == 1) {

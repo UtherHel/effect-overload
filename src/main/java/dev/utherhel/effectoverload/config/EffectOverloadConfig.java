@@ -51,7 +51,7 @@ public final class EffectOverloadConfig {
         EffectOverloadConfig defaults = new EffectOverloadConfig(8, true);
         try {
             if (Files.isRegularFile(file)) {
-                JsonObject o = JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8)).getAsJsonObject();
+                JsonObject o = new JsonParser().parse(new String(Files.readAllBytes(file), StandardCharsets.UTF_8)).getAsJsonObject();
                 return new EffectOverloadConfig(
                     o.has("max_doses") ? o.get("max_doses").getAsInt() : defaults.maxDoses,
                     o.has("doses_bypass_hurt_cooldown") ? o.get("doses_bypass_hurt_cooldown").getAsBoolean()
@@ -61,7 +61,7 @@ public final class EffectOverloadConfig {
             JsonObject o = new JsonObject();
             o.addProperty("max_doses", defaults.maxDoses);
             o.addProperty("doses_bypass_hurt_cooldown", defaults.dosesBypassHurtCooldown);
-            Files.writeString(file, GSON.toJson(o) + "\n", StandardCharsets.UTF_8);
+            Files.write(file, (GSON.toJson(o) + "\n").getBytes(StandardCharsets.UTF_8));
         } catch (IOException | RuntimeException e) {
             EffectOverload.LOGGER.warn("Could not read {}, using the defaults: {}", file, e.toString());
         }

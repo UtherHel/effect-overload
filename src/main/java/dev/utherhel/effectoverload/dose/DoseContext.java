@@ -21,7 +21,13 @@ public final class DoseContext {
     private static final ThreadLocal<Frame> CURRENT = new ThreadLocal<>();
 
     /** The dose, and the ids already derived in this frame (vanilla's own methods delegate to each other). */
-    private record Frame(Dose dose, Set<Object> derived) {
+    private static final class Frame {
+        final Dose dose;
+        final Set<Object> derived = new HashSet<>();
+
+        Frame(Dose dose) {
+            this.dose = dose;
+        }
     }
 
     private DoseContext() {
@@ -29,7 +35,7 @@ public final class DoseContext {
 
     public static void run(Dose dose, Runnable action) {
         Frame previous = CURRENT.get();
-        CURRENT.set(dose.ambient() ? null : new Frame(dose, new HashSet<>()));
+        CURRENT.set(dose.ambient() ? null : new Frame(dose));
         try {
             action.run();
         } finally {

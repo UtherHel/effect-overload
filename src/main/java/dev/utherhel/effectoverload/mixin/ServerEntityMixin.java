@@ -20,7 +20,8 @@ public abstract class ServerEntityMixin {
 
     @Inject(method = "addPairing", at = @At("RETURN"))
     private void effectoverload$paired(ServerPlayer player, CallbackInfo ci) {
-        if (entity instanceof LivingEntity living) {
+        if (entity instanceof LivingEntity) {
+            LivingEntity living = (LivingEntity) entity;
             player.connection.send(DosePackets.all(living, DoseHolder.of(living).effectoverload$doses().all()));
         }
     }

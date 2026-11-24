@@ -12,7 +12,34 @@ import net.minecraft.world.effect.MobEffectInstance;
  * The doses of one effect at one level, drawn as one icon with a count: "Poison x3" next to a separate "Poison II".
  * The longest-lasting dose stands for the group (its duration, blinking and tooltip).
  */
-record DoseGroup(MobEffectInstance shown, int count, boolean ambient, boolean showIcon) {
+final class DoseGroup {
+    private final MobEffectInstance shown;
+    private final int count;
+    private final boolean ambient;
+    private final boolean showIcon;
+
+    DoseGroup(MobEffectInstance shown, int count, boolean ambient, boolean showIcon) {
+        this.shown = shown;
+        this.count = count;
+        this.ambient = ambient;
+        this.showIcon = showIcon;
+    }
+
+    MobEffectInstance shown() {
+        return shown;
+    }
+
+    int count() {
+        return count;
+    }
+
+    boolean ambient() {
+        return ambient;
+    }
+
+    boolean showIcon() {
+        return showIcon;
+    }
 
     static List<DoseGroup> of(Collection<MobEffectInstance> instances) {
         Map<Key, List<MobEffectInstance>> byKey = new LinkedHashMap<>();
@@ -39,6 +66,23 @@ record DoseGroup(MobEffectInstance shown, int count, boolean ambient, boolean sh
         return a.getDuration() > b.getDuration();
     }
 
-    private record Key(MobEffect effect, int amplifier) {
+    private static final class Key {
+        private final MobEffect effect;
+        private final int amplifier;
+
+        Key(MobEffect effect, int amplifier) {
+            this.effect = effect;
+            this.amplifier = amplifier;
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            return o instanceof Key && ((Key) o).effect == effect && ((Key) o).amplifier == amplifier;
+        }
+
+        @Override
+        public int hashCode() {
+            return System.identityHashCode(effect) * 31 + amplifier;
+        }
     }
 }

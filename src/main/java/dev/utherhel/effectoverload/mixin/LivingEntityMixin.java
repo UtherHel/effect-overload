@@ -333,6 +333,8 @@ public abstract class LivingEntityMixin implements DoseHolder {
     /** To every player tracking the entity, and the entity itself if it is a player. */
     @Unique
     private void effectoverload$broadcast(Packet<?> packet) {
-        if (effectoverload$self().level() instanceof ServerLevel level) level.getChunkSource().broadcastAndSend(effectoverload$self(), packet);
+        if (effectoverload$self().level() instanceof ServerLevel) {
+            ((ServerLevel) effectoverload$self().level()).getChunkSource().broadcastAndSend(effectoverload$self(), packet);
+        }
     }
 }

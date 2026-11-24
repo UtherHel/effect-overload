@@ -1,5 +1,5 @@
 modLoader = "javafml"
-loaderVersion = "${fml}"
+loaderVersion = "[1,)"
 license = "All Rights Reserved"
 
 [[mods]]
@@ -14,13 +14,6 @@ Every source of a mob effect is its own dose: two spiders poison you twice, and 
 
 [[mixins]]
 config = "effect_overload.mixins.json"
-
-[[dependencies.${id}]]
-modId = "neoforge"
-type = "required"
-versionRange = "${loader}"
-ordering = "NONE"
-side = "BOTH"
 
 [[dependencies.${id}]]
 modId = "minecraft"
