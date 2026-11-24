@@ -1,0 +1,32 @@
+# See https://stonecutter.kikugie.dev/wiki/v2/reference/gradle-api/structured-properties
+mod.id = "effect_overload"
+mod.name = "Effect Overload"
+mod.group = "dev.utherhel.effectoverload"
+mod.version = "1.0.0"
+
+publish.status = "stable"
+publish.dry_run = true
+publish.modrinth = false
+publish.modrinth_id = ""
+publish.curseforge = false
+publish.curseforge_id = ""
+publish.github = false
+
+deps.fabric_loader = "0.19.2"
+loomx.loom_version = "1.20.0-alpha.31"
+deps.mixin = "0.8.5"
+
+# mod.mc_compat and mod.loader_compat go into fabric.mod.json / mods.toml / neoforge.mods.toml
+
+["1.20.1"]
+mod.mc_releases = ["1.20.1"]
+
+[fabric."1.20.1"]
+mod.mc_compat = "1.20.1"
+mod.loader_compat = ">=0.14.21"
+deps.fabric_api = "0.92.9+1.20.1"
+
+[forge."1.20.1"]
+mod.mc_compat = "[1.20.1,1.21)"
+mod.loader_compat = "[47,)"
+deps.forge_loader = "1.20.1-47.4.10"

@@ -1,33 +1,12 @@
-# dev/mt.py settings of Effect Overload (see dev/README.md). An Architectury project, not Stonecutter: the targets, their jars
-# and build tasks are listed here; ${...} properties come from gradle.properties.
+# dev/mt.py settings of Effect Overload (see dev/README.md). Targets come from settings.gradle.kts (Stonecutter),
+# ${deps.*} from stonecutter.properties.toml.
 
-mod_id = "effect_overload"
-gradle_jdk = 21
+# The everyday set; `python dev/mt.py smoke "*"` runs every target.
+default_targets = ["1.20.1-fabric", "1.20.1-forge"]
 
 # known-harmless log lines (regexes)
 log_noise = []
 
-# loader versions the harness installs (the same as the build uses)
-[props]
-"deps.fabric_loader" = "0.19.2"
-"deps.forge_loader" = "1.20.1-47.4.10"
-
-[[targets]]
-mc = "1.20.1"
-loader = "fabric"
-
-[[targets]]
-mc = "1.20.1"
-loader = "forge"
-
-[jar]
-"1.20.1-fabric" = "fabric/build/libs/effect_overload-fabric-${mod_version}.jar"
-"1.20.1-forge" = "forge/build/libs/effect_overload-forge-${mod_version}.jar"
-
-[build_task]
-"1.20.1-fabric" = ":fabric:build"
-"1.20.1-forge" = ":forge:build"
-
 # runtime mods besides the mod jar: Fabric API on Fabric (resource loading for the lang files, icons and tags)
 [runtime]
-fabric = ["maven:net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"]
+fabric = ["maven:net.fabricmc.fabric-api:fabric-api:${deps.fabric_api}"]
