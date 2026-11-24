@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "effects_overhaul",
+  "version": "${version}",
+  "name": "Effects Overhaul",
+  "description": "Replaces vanilla mob effect handling with a parallel system: multiple instances of the same effect can coexist independently.",
+  "authors": [
+    "utherhel"
+  ],
+  "license": "All Rights Reserved",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "dev.utherhel.effectsoverhaul.fabric.EffectsOverhaulFabric"
+    ],
+    "client": [
+      "dev.utherhel.effectsoverhaul.fabric.client.EffectsOverhaulFabricClient"
+    ]
+  },
+  "mixins": [
+    "effects_overhaul.mixins.json",
+    "effects_overhaul-fabric.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.19.2",
+    "minecraft": "~1.20.1",
+    "java": ">=17"
+  }
+}

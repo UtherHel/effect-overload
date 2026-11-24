@@ -1,0 +1,26 @@
+modLoader = "javafml"
+loaderVersion = "[47,)"
+license = "All Rights Reserved"
+
+[[mods]]
+modId = "effects_overhaul"
+version = "${version}"
+displayName = "Effects Overhaul"
+authors = "utherhel"
+description = '''
+Replaces vanilla mob effect handling with a parallel system: multiple instances of the same effect can coexist independently.
+'''
+
+[[dependencies.effects_overhaul]]
+modId = "forge"
+mandatory = true
+versionRange = "[47,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.effects_overhaul]]
+modId = "minecraft"
+mandatory = true
+versionRange = "[1.20.1,)"
+ordering = "NONE"
+side = "BOTH"

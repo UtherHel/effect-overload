@@ -1,0 +1,22 @@
+{
+  "attribute.name.effects_overhaul.chance_to_avoid_effects": "Уклонение от эффектов",
+  "attribute.name.effects_overhaul.chance_to_avoid_effects.harmful": "Уклонение от вредных эффектов",
+  "attribute.name.effects_overhaul.chance_to_avoid_effects.beneficial": "Уклонение от полезных эффектов",
+  "attribute.name.effects_overhaul.chance_to_avoid_effects.neutral": "Уклонение от нейтральных эффектов",
+
+  "attribute.name.effects_overhaul.effects_duration": "Длительность эффектов",
+  "attribute.name.effects_overhaul.effects_duration.harmful": "Длительность вредных эффектов",
+  "attribute.name.effects_overhaul.effects_duration.beneficial": "Длительность полезных эффектов",
+  "attribute.name.effects_overhaul.effects_duration.neutral": "Длительность нейтральных эффектов",
+
+  "effect.effects_overhaul.effect_resistance": "Сопротивление эффектам",
+  "effect.effects_overhaul.effect_immunity": "Иммунитет к эффектам",
+  "effect.effects_overhaul.effect_vulnerability": "Уязвимость к эффектам",
+  "effect.effects_overhaul.empowered_buffs": "Усиленные баффы",
+  "effect.effects_overhaul.weakened_buffs": "Ослабленные баффы",
+
+  "enchantment.effects_overhaul.negative_effect_protection": "Очищение",
+
+  "commands.effects_overhaul.effect.give.success.single_count": "Наложено %4$d×%1$s на %2$s на %3$d секунд",
+  "commands.effects_overhaul.effect.give.success.multiple_count": "Наложено %4$d×%1$s на %2$d целей на %3$d секунд"
+}

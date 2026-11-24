@@ -1,0 +1,26 @@
+{
+  "required": true,
+  "package": "dev.utherhel.effectsoverhaul.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "minVersion": "0.8",
+  "mixins": [
+    "BuiltInRegistriesMixin",
+    "EffectCommandsMixin",
+    "LivingEntityMixin",
+    "LivingEntityCreateAttributesMixin",
+    "LivingEntityArmorEnchantmentMixin",
+    "ServerPlayerMixin",
+    "PlayerListMixin",
+    "ServerEntityMixin",
+    "ServerEntityAccessor"
+  ],
+  "client": [
+    "client.GuiMixin",
+    "client.EffectRenderingInventoryScreenMixin",
+    "client.AbstractContainerScreenAccessor",
+    "client.ClientPacketListenerMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
