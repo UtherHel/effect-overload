@@ -1,5 +1,5 @@
 {
-  "max_stacks": 8,
+  "max_stacks": "unlimited",
   "avoidable": true,
   "duration_scaling": true
 }

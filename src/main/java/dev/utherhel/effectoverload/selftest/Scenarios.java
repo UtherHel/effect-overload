@@ -187,7 +187,13 @@ final class Scenarios {
                         if (d.instance().getDuration() < 270) return "a stack of " + d.instance().getDuration() + " ticks is left";
                     }
                     return null;
-                });
+                })
+                // the mod's poison.json: "max_stacks": "unlimited"
+                .run(srv -> {
+                    LivingEntity p = pig(srv, "pig");
+                    for (int i = 0; i < 20; i++) EffectOverloadApi.addStack(p, new MobEffectInstance(MobEffects.POISON, 400, 0), UUID.randomUUID(), null);
+                })
+                .check("poison_unlimited", srv -> count(pig(srv, "pig"), MobEffects.POISON, 20));
         }
 
         if (s.scene("absorption")) {
