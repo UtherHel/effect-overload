@@ -26,6 +26,8 @@ NOISE = [
     r"Can't keep up! Is the server overloaded",
     r"Ambiguity between arguments",
     r"No key layers in MapLike",
+    r"Unknown biome, defaulting to plains",  # 1.16-1.16.1 read the flat world preset without a biome
+    r"Unable to create custom ContextSelector",  # NeoForge 1.21.9's log4j config names a selector before FML is loaded
     r"Unable to construct a game profile|Failed to verify username|Unable to retrieve profile key pair",
     r"Failed to verify authentication",  # the offline test account (1.20.1 client)
     r"\[Forge Version Check/|\[ne\.mi\.fm\.VersionChecker/\]",  # Forge's update check (network)

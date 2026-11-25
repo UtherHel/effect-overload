@@ -2,7 +2,7 @@ package dev.utherhel.effectoverload;
 
 import dev.utherhel.effectoverload.platform.EffectOverloadPlatform;
 import net.minecraft.resources.ResourceLocation;
-//? if >=1.18 {
+//? if >=1.18.2 {
 import com.mojang.logging.LogUtils;
 import org.slf4j.Logger;
 //?} else {
@@ -21,7 +21,7 @@ import org.apache.logging.log4j.Logger;
  */
 public final class EffectOverload {
     public static final String MOD_ID = "effect_overload";
-    //? if >=1.18 {
+    //? if >=1.18.2 {
     public static final Logger LOGGER = LogUtils.getLogger();
     //?} else {
     /*public static final Logger LOGGER = LogManager.getLogger(MOD_ID);

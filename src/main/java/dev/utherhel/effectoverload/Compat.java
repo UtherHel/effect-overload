@@ -123,7 +123,7 @@ public final class Compat {
         /*if (entity.level() instanceof ServerLevel) return instance.tickServer((ServerLevel) entity.level(), entity, onUpdate);
         instance.tickClient();
         return true;
-        *///?} else if >=1.15 {
+        *///?} else if >=1.15.2 {
         return instance.tick(entity, onUpdate);
         //?} else {
         /*int amplifier = instance.getAmplifier();
