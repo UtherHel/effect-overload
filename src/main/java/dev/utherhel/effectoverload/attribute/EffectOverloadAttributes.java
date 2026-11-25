@@ -26,11 +26,11 @@ import net.minecraft.world.entity.ai.attributes.RangedAttribute;
  *
  * <ul>
  *   <li>{@code effect_overload:effect_avoidance} and {@code effect_overload:<harmful|beneficial|neutral>_effect_avoidance}: the chance
- *   (0..1, default 0) to shrug off a new dose. The general and the category chance are independent rolls:
- *   {@code 1 - (1 - general) * (1 - category)}. Refreshing a dose you already have is never avoided, so a beacon's
+ *   (0..1, default 0) to shrug off a new stack. The general and the category chance are independent rolls:
+ *   {@code 1 - (1 - general) * (1 - category)}. Refreshing a stack you already have is never avoided, so a beacon's
  *   effect does not flicker.</li>
  *   <li>{@code effect_overload:effect_duration} and {@code effect_overload:<category>_effect_duration}: duration multipliers (0..64,
- *   default 1) applied to every dose when it is added or refreshed, multiplied together. 0 drops the dose.</li>
+ *   default 1) applied to every stack when it is added or refreshed, multiplied together. 0 drops the stack.</li>
  * </ul>
  * The mob effect tags {@code #effect_overload:unavoidable} and {@code #effect_overload:fixed_duration} exempt effects.
  */

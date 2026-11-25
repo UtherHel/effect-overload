@@ -11,8 +11,8 @@ import org.apache.logging.log4j.Logger;
 *///?}
 
 /**
- * Effect Overload: every source of a mob effect is its own dose. Two spiders poison you twice, two allies' Strength stacks, and
- * each dose runs out on its own; the same source (a beacon, a potion you drink, a wither rose) refreshes its dose the
+ * Effect Overload: every source of a mob effect is its own stack. Two spiders poison you twice, two allies' Strength stacks, and
+ * each stack runs out on its own; the same source (a beacon, a potion you drink, a wither rose) refreshes its stack the
  * way vanilla does. On top of that: attributes for the chance to shrug off an effect and for how long effects last, five
  * effects that move them, and the Cleansing armour enchantment.
  *

@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** {@code /effect} with the extra {@code <doses>} argument, see {@link EffectCommand}. */
+/** {@code /effect} with the extra {@code <stacks>} argument, see {@link EffectCommand}. */
 @Mixin(EffectCommands.class)
 public abstract class EffectCommandsMixin {
     @Inject(method = "register", at = @At("HEAD"), cancellable = true)

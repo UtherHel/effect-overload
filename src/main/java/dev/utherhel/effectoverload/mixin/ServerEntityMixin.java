@@ -1,7 +1,7 @@
 package dev.utherhel.effectoverload.mixin;
 
-import dev.utherhel.effectoverload.dose.DoseHolder;
-import dev.utherhel.effectoverload.network.DosePackets;
+import dev.utherhel.effectoverload.stack.StackHolder;
+import dev.utherhel.effectoverload.network.StackPackets;
 import net.minecraft.server.level.ServerEntity;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** A player starting to track a living entity gets all of its doses (vanilla sends only its effect packets). */
+/** A player starting to track a living entity gets all of its stacks (vanilla sends only its effect packets). */
 @Mixin(ServerEntity.class)
 public abstract class ServerEntityMixin {
     @Shadow @Final private Entity entity;
@@ -22,7 +22,7 @@ public abstract class ServerEntityMixin {
     private void effectoverload$paired(ServerPlayer player, CallbackInfo ci) {
         if (entity instanceof LivingEntity) {
             LivingEntity living = (LivingEntity) entity;
-            player.connection.send(DosePackets.all(living, DoseHolder.of(living).effectoverload$doses().all()));
+            player.connection.send(StackPackets.all(living, StackHolder.of(living).effectoverload$stacks().all()));
         }
     }
 }

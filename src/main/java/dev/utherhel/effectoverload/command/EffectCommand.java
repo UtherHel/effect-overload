@@ -31,7 +31,7 @@ import net.minecraft.core.registries.Registries;
 
 /**
  * Vanilla's {@code /effect} with one addition: {@code /effect give <targets> <effect> <seconds|infinite> <amplifier>
- * <hideParticles> <doses>} gives that many separate doses (1-256). Without it the command gives (or refreshes) the dose
+ * <hideParticles> <stacks>} gives that many separate stacks (1-256). Without it the command gives (or refreshes) the stack
  * of whoever runs it, like vanilla. ({@code infinite} exists from 1.19.4, like in vanilla.)
  */
 public final class EffectCommand {
@@ -89,15 +89,15 @@ public final class EffectCommand {
     }
     *///?}
 
-    /** {@code <amplifier> [<hideParticles> [<doses>]]} under a seconds / infinite node. */
+    /** {@code <amplifier> [<hideParticles> [<stacks>]]} under a seconds / infinite node. */
     private static ArgumentBuilder<CommandSourceStack, ?> levels(ArgumentBuilder<CommandSourceStack, ?> duration, boolean infinite) {
         return duration.then(Commands.argument("amplifier", IntegerArgumentType.integer(0, 255))
             .executes(c -> give(c, seconds(c, infinite), amp(c), true, 1))
             .then(Commands.argument("hideParticles", BoolArgumentType.bool())
                 .executes(c -> give(c, seconds(c, infinite), amp(c), !BoolArgumentType.getBool(c, "hideParticles"), 1))
-                .then(Commands.argument("doses", IntegerArgumentType.integer(1, 256))
+                .then(Commands.argument("stacks", IntegerArgumentType.integer(1, 256))
                     .executes(c -> give(c, seconds(c, infinite), amp(c), !BoolArgumentType.getBool(c, "hideParticles"),
-                        IntegerArgumentType.getInteger(c, "doses"))))));
+                        IntegerArgumentType.getInteger(c, "stacks"))))));
     }
 
     private static int seconds(CommandContext<CommandSourceStack> c, boolean infinite) {
@@ -125,7 +125,7 @@ public final class EffectCommand {
         *///?}
     }
 
-    private static int give(CommandContext<CommandSourceStack> c, Integer seconds, int amplifier, boolean visible, int doses)
+    private static int give(CommandContext<CommandSourceStack> c, Integer seconds, int amplifier, boolean visible, int stacks)
             throws CommandSyntaxException {
         CommandSourceStack source = c.getSource();
         Collection<? extends Entity> targets = EntityArgument.getEntities(c, "targets");
@@ -140,10 +140,10 @@ public final class EffectCommand {
             if (!(target instanceof LivingEntity)) continue;
             LivingEntity living = (LivingEntity) target;
             boolean any = false;
-            for (int i = 0; i < doses; i++) {
+            for (int i = 0; i < stacks; i++) {
                 MobEffectInstance instance = new MobEffectInstance(Compat.ref(effect), duration, amplifier, false, visible);
-                any |= doses == 1 ? Compat.addEffect(living, instance, source.getEntity())
-                    : EffectOverloadApi.addDose(living, instance, UUID.randomUUID(), source.getEntity());
+                any |= stacks == 1 ? Compat.addEffect(living, instance, source.getEntity())
+                    : EffectOverloadApi.addStack(living, instance, UUID.randomUUID(), source.getEntity());
             }
             if (any) affected++;
         }
@@ -153,13 +153,13 @@ public final class EffectCommand {
         Component name = effect.getDisplayName();
         if (targets.size() == 1) {
             Component who = targets.iterator().next().getDisplayName();
-            success(source, () -> doses > 1
-                ? Compat.text("commands.effect_overload.effect.give.single", doses, name, who, secs)
+            success(source, () -> stacks > 1
+                ? Compat.text("commands.effect_overload.effect.give.single", stacks, name, who, secs)
                 : Compat.text("commands.effect.give.success.single", name, who, secs));
         } else {
             int n = targets.size();
-            success(source, () -> doses > 1
-                ? Compat.text("commands.effect_overload.effect.give.multiple", doses, name, n, secs)
+            success(source, () -> stacks > 1
+                ? Compat.text("commands.effect_overload.effect.give.multiple", stacks, name, n, secs)
                 : Compat.text("commands.effect.give.success.multiple", name, n, secs));
         }
         return affected;

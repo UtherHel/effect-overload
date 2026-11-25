@@ -30,7 +30,7 @@ import net.minecraft.world.level.Level;
  *   Fabric puts the mods' data above the world's packs in some versions, and a copy of its own would then hide a pack's
  *   values). Every copy counts, the lowest pack first; a field a higher pack sets wins, map entries are merged one by
  *   one, {@code "replace": true} drops what lower packs set.</li>
- *   <li>mob effect tags {@code #effect_overload:single_dose}, {@code unavoidable}, {@code fixed_duration} and
+ *   <li>mob effect tags {@code #effect_overload:single_stack}, {@code unavoidable}, {@code fixed_duration} and
  *   {@code respects_hurt_cooldown} ({@code data/<namespace>/tags/mob_effect/<name>.json}). The mod resolves them
  *   itself ({@code replace}, nested {@code #tags}, {@code required}), so they work the same in every version, also
  *   before 1.18.2 where the game has no effect tags.</li>
@@ -40,25 +40,25 @@ import net.minecraft.world.level.Level;
  */
 public final class EffectOverloadSettings {
     public static final ResourceLocation FILE = EffectOverload.id("settings.json");
-    public static final String SINGLE_DOSE = "single_dose";
+    public static final String SINGLE_STACK = "single_stack";
     public static final String UNAVOIDABLE = "unavoidable";
     public static final String FIXED_DURATION = "fixed_duration";
     public static final String RESPECTS_HURT_COOLDOWN = "respects_hurt_cooldown";
-    private static final String[] TAGS = {SINGLE_DOSE, UNAVOIDABLE, FIXED_DURATION, RESPECTS_HURT_COOLDOWN};
+    private static final String[] TAGS = {SINGLE_STACK, UNAVOIDABLE, FIXED_DURATION, RESPECTS_HURT_COOLDOWN};
 
-    private static final int DEFAULT_MAX_DOSES = 8;
+    private static final int DEFAULT_MAX_STACKS = 8;
     private static final double DEFAULT_CLEANSING = -0.5D / 16.0D;
 
     private static volatile EffectOverloadSettings current = new EffectOverloadSettings();
     private static WeakReference<Object> loadedFrom = new WeakReference<>(null);
     private static volatile boolean dirty;
 
-    /** How many doses of one effect an entity can carry at once; 1 = vanilla (every source refreshes one dose). */
-    public final int maxDoses;
+    /** How many stacks of one effect an entity can carry at once; 1 = vanilla (every source refreshes one stack). */
+    public final int maxStacks;
     /** Effect id -> its own cap; {@code "#tag"} keys are expanded when the settings load. */
-    private final Map<String, Integer> maxDosesByEffect;
-    /** Whether the extra doses of a damaging effect (Poison, Wither, ...) hurt despite the 10-tick hurt cooldown. */
-    public final boolean dosesBypassHurtCooldown;
+    private final Map<String, Integer> maxStacksByEffect;
+    /** Whether the extra stacks of a damaging effect (Poison, Wither, ...) hurt despite the 10-tick hurt cooldown. */
+    public final boolean stacksBypassHurtCooldown;
     /** Mod effect id -> the attribute change per level ({@code effect_overload:warding} 0.25, ...). */
     private final Map<String, Double> effectStrength;
     /** Cleansing, up to 1.20.6 (a code enchantment there): the harmful duration change per level per armour piece. */
@@ -67,15 +67,15 @@ public final class EffectOverloadSettings {
     private final Map<String, Set<String>> tags;
 
     private EffectOverloadSettings() {
-        this(DEFAULT_MAX_DOSES, Collections.<String, Integer>emptyMap(), true, Collections.<String, Double>emptyMap(),
+        this(DEFAULT_MAX_STACKS, Collections.<String, Integer>emptyMap(), true, Collections.<String, Double>emptyMap(),
             DEFAULT_CLEANSING, Collections.<String, Set<String>>emptyMap());
     }
 
-    private EffectOverloadSettings(int maxDoses, Map<String, Integer> maxDosesByEffect, boolean dosesBypassHurtCooldown,
+    private EffectOverloadSettings(int maxStacks, Map<String, Integer> maxStacksByEffect, boolean stacksBypassHurtCooldown,
                                    Map<String, Double> effectStrength, double cleansingPerLevel, Map<String, Set<String>> tags) {
-        this.maxDoses = Math.max(1, maxDoses);
-        this.maxDosesByEffect = maxDosesByEffect;
-        this.dosesBypassHurtCooldown = dosesBypassHurtCooldown;
+        this.maxStacks = Math.max(1, maxStacks);
+        this.maxStacksByEffect = maxStacksByEffect;
+        this.stacksBypassHurtCooldown = stacksBypassHurtCooldown;
         this.effectStrength = effectStrength;
         this.cleansingPerLevel = cleansingPerLevel;
         this.tags = tags;
@@ -120,9 +120,9 @@ public final class EffectOverloadSettings {
         return ids != null && ids.contains(String.valueOf(Compat.key(effect)));
     }
 
-    /** Effects that never take more than one dose: every source refreshes the same dose, as in vanilla. */
-    public boolean singleDose(MobEffect effect) {
-        return is(SINGLE_DOSE, effect);
+    /** Effects that never take more than one stack: every source refreshes the same stack, as in vanilla. */
+    public boolean singleStack(MobEffect effect) {
+        return is(SINGLE_STACK, effect);
     }
 
     /** The avoidance attributes never stop these effects. */
@@ -135,14 +135,14 @@ public final class EffectOverloadSettings {
         return is(FIXED_DURATION, effect);
     }
 
-    public int maxDoses(MobEffect effect) {
-        if (singleDose(effect)) return 1;
-        Integer n = maxDosesByEffect.get(String.valueOf(Compat.key(effect)));
-        return n == null ? maxDoses : Math.max(1, n);
+    public int maxStacks(MobEffect effect) {
+        if (singleStack(effect)) return 1;
+        Integer n = maxStacksByEffect.get(String.valueOf(Compat.key(effect)));
+        return n == null ? maxStacks : Math.max(1, n);
     }
 
     public boolean bypassHurtCooldown(MobEffect effect) {
-        return dosesBypassHurtCooldown && !is(RESPECTS_HURT_COOLDOWN, effect);
+        return stacksBypassHurtCooldown && !is(RESPECTS_HURT_COOLDOWN, effect);
     }
 
     /** The per-level change of one of the mod's effects, {@code fallback} unless the settings set it. */
@@ -154,7 +154,7 @@ public final class EffectOverloadSettings {
     /* ---------------------------------------------------------------- loading */
 
     static EffectOverloadSettings load(ResourceManager resources) {
-        int maxDoses = DEFAULT_MAX_DOSES;
+        int maxStacks = DEFAULT_MAX_STACKS;
         boolean bypass = true;
         double cleansing = DEFAULT_CLEANSING;
         Map<String, Integer> byEffect = new LinkedHashMap<>();
@@ -163,17 +163,17 @@ public final class EffectOverloadSettings {
             try {
                 JsonObject o = new JsonParser().parse(text).getAsJsonObject();
                 if (o.has("replace") && o.get("replace").getAsBoolean()) {
-                    maxDoses = DEFAULT_MAX_DOSES;
+                    maxStacks = DEFAULT_MAX_STACKS;
                     bypass = true;
                     cleansing = DEFAULT_CLEANSING;
                     byEffect.clear();
                     strength.clear();
                 }
-                if (o.has("max_doses")) maxDoses = o.get("max_doses").getAsInt();
-                if (o.has("doses_bypass_hurt_cooldown")) bypass = o.get("doses_bypass_hurt_cooldown").getAsBoolean();
+                if (o.has("max_stacks")) maxStacks = o.get("max_stacks").getAsInt();
+                if (o.has("stacks_bypass_hurt_cooldown")) bypass = o.get("stacks_bypass_hurt_cooldown").getAsBoolean();
                 if (o.has("cleansing_per_level")) cleansing = o.get("cleansing_per_level").getAsDouble();
-                if (o.has("max_doses_by_effect")) {
-                    for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("max_doses_by_effect").entrySet()) {
+                if (o.has("max_stacks_by_effect")) {
+                    for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("max_stacks_by_effect").entrySet()) {
                         byEffect.remove(e.getKey()); // a later pack's entry also comes later in the order
                         byEffect.put(e.getKey(), e.getValue().getAsInt());
                     }
@@ -199,9 +199,9 @@ public final class EffectOverloadSettings {
         for (Map.Entry<String, Integer> e : byEffect.entrySet()) {
             if (!e.getKey().startsWith("#")) resolved.put(normalize(e.getKey()), e.getValue());
         }
-        EffectOverload.LOGGER.info("Effect Overload settings: max_doses {}, {} effect caps, {} single dose, {} unavoidable, {} fixed duration",
-            maxDoses, resolved.size(), tags.get(SINGLE_DOSE).size(), tags.get(UNAVOIDABLE).size(), tags.get(FIXED_DURATION).size());
-        return new EffectOverloadSettings(maxDoses, resolved, bypass, strength, cleansing, tags);
+        EffectOverload.LOGGER.info("Effect Overload settings: max_stacks {}, {} effect caps, {} single stack, {} unavoidable, {} fixed duration",
+            maxStacks, resolved.size(), tags.get(SINGLE_STACK).size(), tags.get(UNAVOIDABLE).size(), tags.get(FIXED_DURATION).size());
+        return new EffectOverloadSettings(maxStacks, resolved, bypass, strength, cleansing, tags);
     }
 
     /** The effect ids in the mob effect tag {@code name} ("namespace:path"), resolved like vanilla resolves tags. */

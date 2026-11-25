@@ -100,6 +100,13 @@ tasks {
         usesService(StonecutterTaskMutexService.create(gradle, name))
     }
 
+    // dev/fastbuild.py: the mod jar only (no sources jar, no checks)
+    register("fastJar") {
+        group = "build"
+        description = "Builds only the mod jar"
+        dependsOn(jar)
+    }
+
     register<Copy>("buildAndCollect") {
         group = "build"
         description = "Builds mod jars and copies results to `build/libs/{mod version}/`"

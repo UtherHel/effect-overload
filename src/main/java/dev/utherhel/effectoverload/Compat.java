@@ -124,7 +124,7 @@ public final class Compat {
         //?}
     }
 
-    /** One tick of a dose; false when it ran out (server side, the client waits for the server's word). */
+    /** One tick of a stack; false when it ran out (server side, the client waits for the server's word). */
     public static boolean tick(MobEffectInstance instance, LivingEntity entity, Runnable onUpdate) {
         //? if >=1.21.5 {
         /*if (entity.level() instanceof ServerLevel) return instance.tickServer((ServerLevel) entity.level(), entity, onUpdate);
@@ -135,7 +135,7 @@ public final class Compat {
         //?} else {
         /*int amplifier = instance.getAmplifier();
         boolean alive = instance.tick(entity);
-        if (alive && instance.getAmplifier() != amplifier) onUpdate.run(); // a hidden weaker dose took over
+        if (alive && instance.getAmplifier() != amplifier) onUpdate.run(); // a hidden weaker stack took over
         return alive;
         *///?}
     }

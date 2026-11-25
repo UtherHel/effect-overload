@@ -25,9 +25,9 @@ import net.minecraft.world.entity.LivingEntity;
 /**
  * An effect that only moves one attribute. It adds its modifier itself instead of through vanilla's modifier templates
  * (which change shape in almost every version), and scales it per level: vanilla's linear {@code amount * level} would
- * make level II of a -50% duration multiplier -100%, dropping every dose. {@code MULTIPLY_TOTAL} scales geometrically
- * (x0.5, x0.25, x0.125 ... and x1.5, x2.25 ...), {@code ADDITION} stays linear. Doses get their own modifier ids through
- * {@code DoseContext} like every other effect.
+ * make level II of a -50% duration multiplier -100%, dropping every stack. {@code MULTIPLY_TOTAL} scales geometrically
+ * (x0.5, x0.25, x0.125 ... and x1.5, x2.25 ...), {@code ADDITION} stays linear. Stacks get their own modifier ids through
+ * {@code StackContext} like every other effect.
  */
 public class ModifierEffect extends MobEffect {
     private final Attribute attribute;

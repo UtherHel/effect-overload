@@ -1,7 +1,7 @@
 package dev.utherhel.effectoverload.mixin.client;
 
 import dev.kikugie.fletching_table.mixin.MixinEnvironment;
-import dev.utherhel.effectoverload.client.DoseHud;
+import dev.utherhel.effectoverload.client.StackHud;
 //? if >=26.2 {
 /*import net.minecraft.client.gui.Hud;
 *///?} else {
@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** The HUD effect icons (Gui, from 26.2 Hud): vanilla draws one per dose group, then the counts go on top. */
+/** The HUD effect icons (Gui, from 26.2 Hud): vanilla draws one per stack group, then the counts go on top. */
 @MixinEnvironment(type = MixinEnvironment.Env.CLIENT)
 //? if >=26.2 {
 /*@Mixin(Hud.class)
@@ -30,34 +30,34 @@ public abstract class GuiMixin {
     //?}
 
     @Inject(method = EFFECTS, at = @At("HEAD"))
-    private void effectoverload$groupDoses(CallbackInfo ci) {
-        DoseHud.begin();
+    private void effectoverload$groupStacks(CallbackInfo ci) {
+        StackHud.begin();
     }
 
     //? if >=1.21 {
     /*@Inject(method = EFFECTS, at = @At("RETURN"))
-    private void effectoverload$doseCounts(GuiGraphics g, net.minecraft.client.DeltaTracker delta, CallbackInfo ci) {
-        DoseHud.endHud(g);
+    private void effectoverload$stackCounts(GuiGraphics g, net.minecraft.client.DeltaTracker delta, CallbackInfo ci) {
+        StackHud.endHud(g);
     }
     *///?} else if >=1.20.5 {
     /*@Inject(method = EFFECTS, at = @At("RETURN"))
-    private void effectoverload$doseCounts(GuiGraphics g, float partialTick, CallbackInfo ci) {
-        DoseHud.endHud(g);
+    private void effectoverload$stackCounts(GuiGraphics g, float partialTick, CallbackInfo ci) {
+        StackHud.endHud(g);
     }
     *///?} else if >=1.20 {
     @Inject(method = EFFECTS, at = @At("RETURN"))
-    private void effectoverload$doseCounts(GuiGraphics g, CallbackInfo ci) {
-        DoseHud.endHud(g);
+    private void effectoverload$stackCounts(GuiGraphics g, CallbackInfo ci) {
+        StackHud.endHud(g);
     }
     //?} else if >=1.16 {
     /*@Inject(method = EFFECTS, at = @At("RETURN"))
-    private void effectoverload$doseCounts(com.mojang.blaze3d.vertex.PoseStack pose, CallbackInfo ci) {
-        DoseHud.endHud(pose);
+    private void effectoverload$stackCounts(com.mojang.blaze3d.vertex.PoseStack pose, CallbackInfo ci) {
+        StackHud.endHud(pose);
     }
     *///?} else {
     /*@Inject(method = EFFECTS, at = @At("RETURN"))
-    private void effectoverload$doseCounts(CallbackInfo ci) {
-        DoseHud.endHud(null);
+    private void effectoverload$stackCounts(CallbackInfo ci) {
+        StackHud.endHud(null);
     }
     *///?}
 }

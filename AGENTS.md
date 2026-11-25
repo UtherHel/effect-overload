@@ -1,5 +1,5 @@
 <!-- MC-WORKSPACE-POLICY:BEGIN -->
-# Рабочие правила — effect-overload (Effect Overload, бывшие Effects Overhaul и Dosage)
+# Рабочие правила — effect-overload (Effect Overload, бывший Effects Overhaul)
 
 - Рабочая папка: `C:\MCProjects\effect-overload` (до 25.11.2026 — `effect-overload-1.20.1`, до 24.11.2026 — `effects-overhaul-1.20.1`).
 - Проект на Stonecutter по шаблону `C:\MCProjects\template.zip`: один `src/main`, варианты `<mc>-<loader>` из
@@ -7,7 +7,7 @@
   Таблица версий, ограничения и изменения API — `docs/VERSIONS.md`.
 - Gradle Wrapper: **9.9.2**, Gradle запускается на JDK 25; байткод по версии Minecraft (`--release` 8/16/17/21/25).
 - Mod ID / namespace / артефакт: `effect_overload`, пакет `dev.utherhel.effectoverload`, версия `1.0.0`. Переименован из
-  `effects_overhaul` (затем рабочее имя Dosage, не выпускалось) по просьбе пользователя (24.11.2026); старые сохранения импортируются (`ParallelEffects`).
+  `effects_overhaul` по просьбе пользователя (24.11.2026); старые сохранения импортируются (`ParallelEffects`).
 - Проверка в игре: `python dev/mt.py all --build [цели]` (харнесс `dev/`, сцены в `src/main/.../selftest/`), см. `dev/README.md`.
 
 Сохранять текущие API, зависимости и границы модулей; источником фактов служат файлы этого проекта.

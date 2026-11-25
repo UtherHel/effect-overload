@@ -1,4 +1,4 @@
-package dev.utherhel.effectoverload.dose;
+package dev.utherhel.effectoverload.stack;
 
 import dev.utherhel.effectoverload.Compat;
 import java.util.ArrayList;
@@ -10,17 +10,17 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 
 /**
- * The doses of one effect at one level, drawn as one icon with a count: "Poison x3" next to a separate "Poison II".
- * The longest-lasting dose stands for the group (its duration, blinking and tooltip), a non-ambient one if there is
+ * The stacks of one effect at one level, drawn as one icon with a count: "Poison x3" next to a separate "Poison II".
+ * The longest-lasting stack stands for the group (its duration, blinking and tooltip), a non-ambient one if there is
  * one, so the HUD frame matches what the group is.
  */
-public final class DoseGroup {
+public final class StackGroup {
     private final MobEffectInstance shown;
     private final int count;
     private final boolean ambient;
     private final boolean showIcon;
 
-    DoseGroup(MobEffectInstance shown, int count, boolean ambient, boolean showIcon) {
+    StackGroup(MobEffectInstance shown, int count, boolean ambient, boolean showIcon) {
         this.shown = shown;
         this.count = count;
         this.ambient = ambient;
@@ -43,12 +43,12 @@ public final class DoseGroup {
         return showIcon;
     }
 
-    public static List<DoseGroup> of(Collection<MobEffectInstance> instances) {
+    public static List<StackGroup> of(Collection<MobEffectInstance> instances) {
         Map<Key, List<MobEffectInstance>> byKey = new LinkedHashMap<>();
         for (MobEffectInstance i : instances) {
             byKey.computeIfAbsent(new Key(Compat.effect(i), i.getAmplifier()), k -> new ArrayList<>()).add(i);
         }
-        List<DoseGroup> out = new ArrayList<>(byKey.size());
+        List<StackGroup> out = new ArrayList<>(byKey.size());
         for (List<MobEffectInstance> members : byKey.values()) {
             MobEffectInstance shown = members.get(0);
             boolean ambient = true;
@@ -58,7 +58,7 @@ public final class DoseGroup {
                 ambient &= m.isAmbient();
                 icon |= m.showIcon();
             }
-            out.add(new DoseGroup(shown, members.size(), ambient, icon));
+            out.add(new StackGroup(shown, members.size(), ambient, icon));
         }
         return out;
     }

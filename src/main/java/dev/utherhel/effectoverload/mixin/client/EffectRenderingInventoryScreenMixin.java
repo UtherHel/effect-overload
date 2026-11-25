@@ -2,7 +2,7 @@ package dev.utherhel.effectoverload.mixin.client;
 
 //? if <1.21.2 {
 import dev.kikugie.fletching_table.mixin.MixinEnvironment;
-import dev.utherhel.effectoverload.client.DoseHud;
+import dev.utherhel.effectoverload.client.StackHud;
 //? if >=1.20 {
 import net.minecraft.client.gui.GuiGraphics;
 //?}
@@ -16,35 +16,35 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** The inventory's effect list up to 1.21.1: vanilla draws one row per dose group, with the count in its name. */
+/** The inventory's effect list up to 1.21.1: vanilla draws one row per stack group, with the count in its name. */
 @MixinEnvironment(type = MixinEnvironment.Env.CLIENT)
 @Mixin(EffectRenderingInventoryScreen.class)
 public abstract class EffectRenderingInventoryScreenMixin {
     @Inject(method = "renderEffects", at = @At("HEAD"))
-    private void effectoverload$groupDoses(CallbackInfo ci) {
-        DoseHud.begin();
+    private void effectoverload$groupStacks(CallbackInfo ci) {
+        StackHud.begin();
     }
 
     @Inject(method = "renderEffects", at = @At("RETURN"))
     //? if >=1.20 {
-    private void effectoverload$doseCounts(GuiGraphics g, int mouseX, int mouseY, CallbackInfo ci) {
+    private void effectoverload$stackCounts(GuiGraphics g, int mouseX, int mouseY, CallbackInfo ci) {
     //?} else if >=1.18 {
-    /*private void effectoverload$doseCounts(com.mojang.blaze3d.vertex.PoseStack g, int mouseX, int mouseY, CallbackInfo ci) {
+    /*private void effectoverload$stackCounts(com.mojang.blaze3d.vertex.PoseStack g, int mouseX, int mouseY, CallbackInfo ci) {
     *///?} else if >=1.16 {
-    /*private void effectoverload$doseCounts(com.mojang.blaze3d.vertex.PoseStack g, CallbackInfo ci) {
+    /*private void effectoverload$stackCounts(com.mojang.blaze3d.vertex.PoseStack g, CallbackInfo ci) {
     *///?} else {
-    /*private void effectoverload$doseCounts(CallbackInfo ci) {
+    /*private void effectoverload$stackCounts(CallbackInfo ci) {
         Object g = null;
     *///?}
         AbstractContainerScreen<?> self = (AbstractContainerScreen<?>) (Object) this;
         AbstractContainerScreenAccessor layout = (AbstractContainerScreenAccessor) self;
-        DoseHud.endInventory(g, self, layout.effectoverload$leftPos(), layout.effectoverload$imageWidth(), layout.effectoverload$topPos());
+        StackHud.endInventory(g, self, layout.effectoverload$leftPos(), layout.effectoverload$imageWidth(), layout.effectoverload$topPos());
     }
 
     //? if >=1.18 {
     @Inject(method = "getEffectName", at = @At("RETURN"), cancellable = true)
-    private void effectoverload$doseName(MobEffectInstance instance, CallbackInfoReturnable<Component> cir) {
-        cir.setReturnValue(DoseHud.withCount(instance, cir.getReturnValue()));
+    private void effectoverload$stackName(MobEffectInstance instance, CallbackInfoReturnable<Component> cir) {
+        cir.setReturnValue(StackHud.withCount(instance, cir.getReturnValue()));
     }
     //?}
 }

@@ -1,4 +1,4 @@
-package dev.utherhel.effectoverload.dose;
+package dev.utherhel.effectoverload.stack;
 
 import dev.utherhel.effectoverload.Compat;
 import java.util.UUID;
@@ -8,19 +8,19 @@ import net.minecraft.world.effect.MobEffectInstance;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * One dose of an effect on one entity: a real vanilla {@link MobEffectInstance} (so its ticking, hidden weaker effects,
+ * One stack of an effect on one entity: a real vanilla {@link MobEffectInstance} (so its ticking, hidden weaker effects,
  * factor data and, on Forge, curative items behave exactly as in vanilla) plus who applied it.
  *
- * <p>{@code source} is the UUID of the entity that applied the dose, or {@code null} for the "ambient" dose: potions you
- * drink, beacons, blocks, commands from the console, every effect that has no source. There is at most one dose per
- * (effect, source), so a source re-applying its effect refreshes its dose like vanilla does.
+ * <p>{@code source} is the UUID of the entity that applied the stack, or {@code null} for the "ambient" stack: potions you
+ * drink, beacons, blocks, commands from the console, every effect that has no source. There is at most one stack per
+ * (effect, source), so a source re-applying its effect refreshes its stack like vanilla does.
  */
-public final class Dose {
+public final class EffectStack {
     private final UUID id;
     @Nullable private final UUID source;
     private MobEffectInstance instance;
 
-    public Dose(UUID id, @Nullable UUID source, MobEffectInstance instance) {
+    public EffectStack(UUID id, @Nullable UUID source, MobEffectInstance instance) {
         this.id = id;
         this.source = source;
         this.instance = instance;
@@ -35,7 +35,7 @@ public final class Dose {
         return source;
     }
 
-    /** The ambient dose keeps vanilla's attribute modifier ids, so a single dose is exactly vanilla. */
+    /** The ambient stack keeps vanilla's attribute modifier ids, so a single stack is exactly vanilla. */
     public boolean ambient() {
         return source == null;
     }
@@ -62,7 +62,7 @@ public final class Dose {
         return Integer.compare(a.getDuration(), b.getDuration());
     }
 
-    /** The instance's own NBT plus the dose ids. */
+    /** The instance's own NBT plus the stack ids. */
     public CompoundTag save() {
         CompoundTag tag = Compat.save(instance);
         Compat.putUuid(tag, "effect_overload:id", id);
@@ -71,10 +71,10 @@ public final class Dose {
     }
 
     @Nullable
-    public static Dose load(CompoundTag tag) {
+    public static EffectStack load(CompoundTag tag) {
         MobEffectInstance instance = Compat.load(tag);
         if (instance == null) return null; // the mod that added the effect is gone
         UUID id = Compat.uuid(tag, "effect_overload:id");
-        return new Dose(id == null ? UUID.randomUUID() : id, Compat.uuid(tag, "effect_overload:source"), instance);
+        return new EffectStack(id == null ? UUID.randomUUID() : id, Compat.uuid(tag, "effect_overload:source"), instance);
     }
 }

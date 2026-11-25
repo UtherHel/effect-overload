@@ -2,39 +2,39 @@ package dev.utherhel.effectoverload.neoforge;
 
 //? if neoforge && <1.20.5 {
 /*import dev.utherhel.effectoverload.EffectOverload;
-import dev.utherhel.effectoverload.client.ClientDoses;
-import dev.utherhel.effectoverload.network.DosePackets;
+import dev.utherhel.effectoverload.client.ClientStacks;
+import dev.utherhel.effectoverload.network.StackPackets;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlerEvent;
 
-// NeoForge 20.4: the dose channel, optional so vanilla clients and servers still connect.
+// NeoForge 20.4: the stack channel, optional so vanilla clients and servers still connect.
 final class NeoForgeNetwork {
     private NeoForgeNetwork() {
     }
 
     static void register(IEventBus modBus) {
         modBus.addListener((RegisterPayloadHandlerEvent event) -> event.registrar(EffectOverload.MOD_ID).optional()
-            .play(DosePackets.CHANNEL, DosePackets.Payload::new,
-                handler -> handler.client((payload, context) -> ClientDoses.handle(payload.bytes()))));
+            .play(StackPackets.CHANNEL, StackPackets.Payload::new,
+                handler -> handler.client((payload, context) -> ClientStacks.handle(payload.bytes()))));
     }
 }
 *///?}
 
 //? if neoforge && >=1.20.5 {
-/*import dev.utherhel.effectoverload.client.ClientDoses;
-import dev.utherhel.effectoverload.network.DosePackets;
+/*import dev.utherhel.effectoverload.client.ClientStacks;
+import dev.utherhel.effectoverload.network.StackPackets;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
-// NeoForge 20.5+: the dose channel, optional so vanilla clients and servers still connect.
+// NeoForge 20.5+: the stack channel, optional so vanilla clients and servers still connect.
 final class NeoForgeNetwork {
     private NeoForgeNetwork() {
     }
 
     static void register(IEventBus modBus) {
         modBus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("1").optional()
-            .playToClient(DosePackets.Payload.TYPE, DosePackets.Payload.CODEC,
-                (payload, context) -> ClientDoses.handle(payload.bytes())));
+            .playToClient(StackPackets.Payload.TYPE, StackPackets.Payload.CODEC,
+                (payload, context) -> ClientStacks.handle(payload.bytes())));
     }
 }
 *///?}

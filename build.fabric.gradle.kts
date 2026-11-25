@@ -62,7 +62,7 @@ dependencies {
     modImplementation("net.fabricmc:fabric-loader:${sc.properties["deps.fabric_loader"]}")
     /**
      * Only the Fabric API modules the mod uses (the full API is a big download per version): resource loading for the
-     * lang files, icons and tags, and from 1.20.2 the networking API that delivers the dose packets.
+     * lang files, icons and tags, and from 1.20.2 the networking API that delivers the stack packets.
      */
     fun fapi(vararg modules: String) {
         for (it in modules) modImplementation(fabricApi.module(it, sc.properties["deps.fabric_api"]))
@@ -106,6 +106,13 @@ tasks {
         filesMatching("fabric.mod.json") { expand(props) }
 
         exclude("META-INF/neoforge.mods.toml", "META-INF/mods.toml", "pack.mcmeta")
+    }
+
+    // dev/fastbuild.py: the mod jar only (no sources jar, no checks)
+    register("fastJar") {
+        group = "build"
+        description = "Builds only the mod jar"
+        dependsOn(loomx.modJar)
     }
 
     register<Copy>("buildAndCollect") {

@@ -31,8 +31,8 @@ Latest run (all 74 variants build):
 | `mp` (server + client) | Fabric 1.14.4, 1.16.1, 1.16.5, 1.17.1, 1.18.2, 1.19.4, 1.20.1, 1.21.1, 1.21.11, 26.1, 26.2, 26.3; Forge 1.17.1, 1.18.2, 1.19.2, 1.19.3, 1.20.1; NeoForge 1.21.1, 1.21.11, 26.2, 26.3 | PASS (17 checks each) |
 | `client` (title screen, mixin audit) | Fabric 1.14.4, 1.16.5, 1.18.2, 1.21.11; Forge 1.17.1, 1.19.2, 1.20.1; NeoForge 1.21.1, 1.21.11 | PASS (4 checks each) |
 
-The HUD and inventory dose count was checked by eye on the `mp --visible` screenshots (`out/shots/hud_two_doses.png`,
-`inventory_two_doses.png`): Fabric 1.16.5 (xN on the icon), 1.18.2, 26.3; Forge 1.20.1; NeoForge 1.21.11 ("Speed x2" in the
+The HUD and inventory stack count was checked by eye on the `mp --visible` screenshots (`out/shots/hud_two_stacks.png`,
+`inventory_two_stacks.png`): Fabric 1.16.5 (xN on the icon), 1.18.2, 26.3; Forge 1.20.1; NeoForge 1.21.11 ("Speed x2" in the
 name, xN on the HUD icon).
 
 Harness notes for the old clients: before 1.20 the client connects from the title screen (`-Dmodtest.join`), since
@@ -41,38 +41,38 @@ test account may join servers.
 
 ## Behaviour that differs by version
 
-- **Up to 1.16** vanilla passes no source to `addEffect`: every effect vanilla applies is the ambient dose there.
-  `EffectOverloadApi.addDose` and `/effect give ... <doses>` still give separate doses.
+- **Up to 1.16** vanilla passes no source to `addEffect`: every effect vanilla applies is the ambient stack there.
+  `EffectOverloadApi.addStack` and `/effect give ... <stacks>` still give separate stacks.
 - The settings and the mod's effect tags are read from the server's data by the mod itself in every version (up to
   1.18.1 the game has no effect tags; Forge 1.18.2 and 1.19.3 do not load them). Up to 1.15 `/reload` refills the same
   resource manager, so a hook on `reloadResources` marks the settings stale; from 1.16 every reload makes a new one.
 - **Up to 1.20.6** Cleansing is a code enchantment that keeps one modifier per armour slot; **from 1.21** it is data
   (`data/effect_overload/enchantment/cleansing.json`, an attribute effect vanilla applies).
-- **Up to 1.17** the inventory list is always wide and has no name hook: the dose count is drawn on the icon. From
+- **Up to 1.17** the inventory list is always wide and has no name hook: the stack count is drawn on the icon. From
   1.18 the count is part of the effect's name (and on compact icons). From 1.21.11 the inventory list has a new layout;
   the count is in the name only.
 - The HUD and the inventory are drawn by vanilla (and Forge / NeoForge's patches of it) in every version: while one
-  of these lists is drawn, `getActiveEffects()` returns one instance per dose group (`DoseView`).
+  of these lists is drawn, `getActiveEffects()` returns one instance per stack group (`StackView`).
 
 ## API changes the code follows
 
 | Since | What | Where |
 |---|---|---|
 | 1.15 | `MobEffectInstance.tick` takes the update callback | `Compat.tick` |
-| 1.16 | attribute registry, `createLivingAttributes`, `AttributeMap`, permanent/transient modifiers, `PoseStack` GUI | `EffectOverloadAttributes`, `ModifierEffect`, `AttributeInstanceMixin`, `LivingEntityContentMixin`, `DoseHud` |
+| 1.16 | attribute registry, `createLivingAttributes`, `AttributeMap`, permanent/transient modifiers, `PoseStack` GUI | `EffectOverloadAttributes`, `ModifierEffect`, `AttributeInstanceMixin`, `LivingEntityContentMixin`, `StackHud` |
 | 1.16 | the server's data resources sit in `ServerResources` without a getter (1.17: `getResourceManager()`) | `Compat.serverResources`, `MinecraftServerAccessor` |
 | 1.17 | `addEffect` / `forceAddEffect` / `onEffectAdded/Updated` take the source; marker entities | `LivingEntityMixin`, `Compat.addEffect`, `TestCompat` |
-| 1.18 | inventory list on the right with compact icons, `getEffectName`; slf4j logger; world bottom at -64 | `DoseHud`, `EffectRenderingInventoryScreenMixin`, `EffectOverload` |
+| 1.18 | inventory list on the right with compact icons, `getEffectName`; slf4j logger; world bottom at -64 | `StackHud`, `EffectRenderingInventoryScreenMixin`, `EffectOverload` |
 | 1.19 | `getResourceStack` / `Resource.open()` (was `getResources` / `getInputStream`); `Component.translatable/literal`; Forge `MobEffectEvent` (was `PotionEvent`), `IClientMobEffectExtensions` | `Compat.text`, `forge/*` |
 | 1.19.3 | `BuiltInRegistries` (frozen after bootstrap), `ResourceArgument`, command build context | `Compat.EFFECTS`..., `BuiltInRegistriesMixin`, `EffectCommand` |
 | 1.19.4 | infinite effects | `Compat.infinite`, `EffectCommand` |
-| 1.20 | `Entity.level()`, `GuiGraphics`, `sendSuccess(Supplier)` | `Compat.level`, `DoseHud`, `EffectCommand` |
-| 1.20.2 | custom payloads through the loader's networking API; snake_case NBT; `onEffectStarted` | `network/DosePackets`, `fabric/*Client`, `neoforge/NeoForgeNetwork` |
+| 1.20 | `Entity.level()`, `GuiGraphics`, `sendSuccess(Supplier)` | `Compat.level`, `StackHud`, `EffectCommand` |
+| 1.20.2 | custom payloads through the loader's networking API; snake_case NBT; `onEffectStarted` | `network/StackPackets`, `fabric/*Client`, `neoforge/NeoForgeNetwork` |
 | 1.20.5 | `Holder<MobEffect>` / `Holder<Attribute>`, effect NBT by codec, renamed modifier operations, enchantment definitions | `Compat.ref/effect/save/load`, Stonecutter replacements, `Cleansing` |
-| 1.21 | `AttributeModifier` ids are resource locations; data-driven enchantments | `DoseContext`, `ModifierEffect`, `Cleansing`, `cleansing.json` |
+| 1.21 | `AttributeModifier` ids are resource locations; data-driven enchantments | `StackContext`, `ModifierEffect`, `Cleansing`, `cleansing.json` |
 | 1.21.2 | `onEffectsRemoved`, `EffectsInInventory`, `EntitySpawnReason`; NeoForge dropped effect cures | `LivingEntityMixin`, `EffectsInInventoryMixin`, `neoforge/*` |
 | 1.21.5 | `tickServer` / `tickClient`, `Optional` NBT getters, `MobEffects.SPEED` / `STRENGTH` | `Compat.tick`, `Compat.string/list`, Stonecutter replacements |
-| 1.21.6 | `ValueOutput` / `ValueInput` saving, deferred GUI (no z) | `LivingEntityMixin`, `DoseHud` |
+| 1.21.6 | `ValueOutput` / `ValueInput` saving, deferred GUI (no z) | `LivingEntityMixin`, `StackHud` |
 | 1.21.9 | `sendToTrackingPlayersAndSelf` | `Compat.broadcast` |
 | 1.21.11 | `Identifier`, permission checks, new inventory layout | Stonecutter replacement, `EffectCommand`, `EffectsInInventoryMixin` |
 | 26.1 | `GuiGraphicsExtractor` / `extract*`, Fabric's `clientboundPlay()` | Stonecutter replacement, `GuiMixin`, `EffectOverloadFabric` |
