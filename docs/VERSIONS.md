@@ -10,10 +10,11 @@ the rest of the mod works with plain `MobEffect` / `Attribute` values in every v
 
 | Range | Fabric | Forge | NeoForge | Why |
 |---|---|---|---|---|
-| 1.13.x - 1.14.3 | no | no | no | No Fabric API and no Mojang mappings before 1.14.4; Forge 1.13.2 has no Mixin, which the mod is built on |
+| 1.13.x - 1.14.2 | no | no | no | No Mojang mappings before 1.14.4 to build against; the 1.14.4 jar does not work there (1.14 has no modular Fabric API, on 1.14.1 / 1.14.2 the stacks do not tick); Forge 1.13.2 has no Mixin, which the mod is built on |
+| 1.14.3 | yes (the 1.14.4 jar) | no | no | No variant of its own; the 1.14.4 jar passes the self-test there |
 | 1.14.4 - 1.16.5 | yes | no | no | Forge before 1.17 needs ForgeGradle + MixinBootstrap, outside this toolchain |
 | 1.17.1 - 1.20.1 | yes | yes (ModDevGradle `legacyforge`) | no | |
-| 1.20.2 - 26.x | yes | no (ModDevGradle has no modern Forge) | yes, except 1.20.2 / 1.20.3 / 1.20.5 | NeoForge took over from 1.20.2; its last 1.20.2 / 1.20.3 / 1.20.5 builds publish no ModDevGradle bundle |
+| 1.20.2 - 26.x | yes | no (ModDevGradle has no modern Forge) | yes, except 1.20.2 / 1.20.3; 1.20.5 runs the 1.20.6 jar | NeoForge took over from 1.20.2; its 1.20.2 / 1.20.3 / 1.20.5 builds publish no ModDevGradle bundle. The 1.20.6 jar passes the self-test on 1.20.5 (20.5.21-beta); the 1.20.4 jar does not load on 1.20.2 / 1.20.3 (their mods.toml needs `mandatory`, and they have no `EffectCure`) |
 
 Every variant compiles with JDK 17+ (`--release` 8 / 16 / 17 / 21 / 25 by Minecraft version), so no JDK 8 or 16 has
 to be installed.

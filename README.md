@@ -1,72 +1,59 @@
-# Effect Overload
+![Effect Overload](https://raw.githubusercontent.com/UtherHel/effect-overload/main/docs/banner.webp)
 
-Minecraft 1.14.4 - 26.3: Fabric (with Fabric API) 1.14.4 - 26.3, Forge 1.17.1 - 1.20.1, NeoForge 1.20.2 - 26.3.
-Formerly **Effects Overhaul**. What differs between versions (sources before 1.17, the Cleansing enchantment as data
-from 1.21, ...) is listed in [docs/VERSIONS.md](docs/VERSIONS.md).
+**Two spiders, two poisons.** Every source of a mob effect can be its own stack. Two cave spiders poison you twice, two allies' Strength adds up, and each stack wears off on its own. How each effect behaves is up to you: every effect has its own settings file. Minecraft Java 1.14.3 to 26.3: Fabric 1.14.3 - 26.3, Forge 1.17.1 - 1.20.1, NeoForge 1.20.4 - 26.3. Put it on the server; players can join with an unmodified game.
 
-Every source of a mob effect is its own **stack**. Two spiders poison you twice, two allies' Strength adds up, and each
-stack wears off on its own. Whatever re-applies its own effect (a beacon, a potion you drink, a wither rose, the same
-spider biting again) refreshes its stack the way vanilla does, so nothing piles up.
+![Features](https://raw.githubusercontent.com/UtherHel/effect-overload/main/docs/desc/title-features.webp)
 
-## Stacks
+- **One stack per source.** A stack belongs to the effect and to whoever applied it. Speed from two sources is x1.2 x1.2, two sources of Absorption give both sets of hearts, and every stack keeps its own timer.
+- **Nothing piles up by accident.** A beacon, a potion you drink again, a wither rose or the same spider biting again refreshes its own stack the way vanilla does. Effects without a source (potions, beacons, blocks, the console) share one stack, exactly like vanilla.
+- **Every effect is configurable.** Each one has its own file: how many stacks it can have, whether it stays single, whether the avoidance and duration attributes touch it, whether extra stacks hurt through the hurt cooldown. Change any of it with a data pack, per world, and apply it with `/reload`.
+- **Sensible defaults.** Out of the box most vanilla effects stack up to 8 times and Poison has no cap at all. A new stack beyond a cap refreshes the one that ends first. Any effect can be given a cap of its own or none. Effects whose level is all that matters (Night Vision, Invisibility, Water Breathing, Fire Resistance, Glowing, Slow Falling, Conduit Power, Dolphin's Grace, Levitation, Saturation, Darkness, Breath of the Nautilus) and the omens (Bad Omen, Trial Omen, Raid Omen, Hero of the Village) keep a single stack.
+- **Every stack hurts.** By default extra stacks of Poison and Wither deal their damage even inside the 10-tick hurt cooldown that would otherwise swallow them. One switch turns it off, or set it per effect.
+- **Other mods' effects stay vanilla** until a data pack gives them a file, so nothing changes behind your back.
+- **A clear HUD.** One icon per effect and level, with a count: `Poison x3` next to `Poison II`, on the HUD and in the inventory.
+- **Avoidance and duration attributes** on every living entity, for gear, mobs, commands and other mods to use (see below).
+- **Five new effects** that move those attributes: Warding, Immunity, Vulnerability, Potency and Dissipation. How strong each level is, is set in their files.
+- **Cleansing,** an armour enchantment from the enchanting table: harmful effects wear off sooner. Its strength is a setting too.
+- **Safe for worlds.** The strongest stack of each effect is also saved the vanilla way, so a world opened without the mod keeps its effects. Effects in worlds made without the mod are kept.
 
-- A stack belongs to the effect and to whoever applied it (`addEffect(instance, source)`). Effects without a source
-  (potions, beacons, blocks, the console) share one **ambient** stack, exactly like vanilla.
-- Stacks of the same effect add up: each carries its own attribute modifiers (Speed from two sources is x1.2 x1.2), its own
-  Absorption hearts, its own ticks. Extra stacks of a damaging effect (Poison, Wither) hurt despite the 10-tick hurt
-  cooldown that would otherwise swallow them (`stacks_bypass_hurt_cooldown`).
-- An entity carries at most `max_stacks` stacks of one effect (its file's `max_stacks`: 8 for most vanilla effects, unlimited for Poison). A new one
-  beyond that refreshes the stack that ends first.
-- Effects whose file sets `single_stack` never take more than one stack (Night Vision, Invisibility, Water
-  Breathing and the other effects whose level is all that matters, the omens and Hero of the Village); effects
-  without a file stay vanilla.
-- The HUD and the inventory show one icon per effect and level with a count: `Poison x3` next to `Poison II`.
-- `/effect give <targets> <effect> <seconds|infinite> <amplifier> <hideParticles> <stacks>` gives several separate stacks
-  at once (1-256). Without `<stacks>` the command behaves as in vanilla.
-- Vanilla calls keep working for other mods: `getActiveEffects()` lists every stack, `getEffect` / `hasEffect` /
-  `getActiveEffectsMap()` see the strongest stack of each effect, `removeEffect` and milk remove every stack. On Forge the
-  `MobEffectEvent`s (`Added`, `Remove`, `Expired`, `Applicable`) fire per stack and effects that draw their own icons
-  (`IClientMobEffectExtensions`) are drawn their way. `dev.utherhel.effectoverload.EffectOverloadApi` lists stacks and adds a stack under
-  an explicit key.
-- Saves: the stacks go into `effect_overload:stacks`, and the strongest stack of each effect is also written as vanilla
-  `ActiveEffects`, so a world opened without the mod keeps its effects. Worlds from before the mod (vanilla) and from
-  Effects Overhaul are imported.
+![How to use](https://raw.githubusercontent.com/UtherHel/effect-overload/main/docs/desc/title-how-to-use.webp)
 
-## Avoidance and duration
+Install it and play. Get bitten by two cave spiders and the HUD shows `Poison x2`: two stacks, each with its own time left.
 
-Attributes on every living entity:
+To give several stacks at once, the vanilla command takes one more number:
 
-| Attribute | Default | Meaning |
-|---|---|---|
+`/effect give <targets> <effect> <seconds|infinite> <amplifier> <hideParticles> <stacks>`
+
+For example `/effect give @s minecraft:poison 30 0 false 3` gives three separate stacks of Poison (up to the effect's cap). Without `<stacks>` the command works as in vanilla.
+
+**Attributes** (on every living entity):
+
+| Attribute | Default | What it does |
+| --- | --- | --- |
 | `effect_overload:effect_avoidance` | 0 | chance (0-1) to shrug off a new stack of any effect |
-| `effect_overload:harmful_effect_avoidance`, `beneficial_...`, `neutral_...` | 0 | the same for one category; both chances roll independently |
+| `effect_overload:harmful_effect_avoidance`, `beneficial_...`, `neutral_...` | 0 | the same for one category; both chances roll on their own |
 | `effect_overload:effect_duration` | 1 | multiplier on the duration of every new or refreshed stack (0-64; 0 drops it) |
-| `effect_overload:harmful_effect_duration`, `beneficial_...`, `neutral_...` | 1 | the same for one category; multiplied with the general one |
+| `effect_overload:harmful_effect_duration`, `beneficial_...`, `neutral_...` | 1 | the same for one category, multiplied with the general one |
 
-Refreshing a stack you already have is never avoided (a beacon's effect does not flicker). Effects set as not
-`avoidable` are never avoided, effects without `duration_scaling` keep their duration.
+They act on effects whose file allows it (`avoidable`, `duration_scaling`: every vanilla effect by default). Refreshing a stack you already have is never avoided, so a beacon's effect doesn't flicker.
 
-Effects (attribute changes per level):
+**Effects** (default strength per level, each set by `strength` in its file):
 
 | Effect | Type | Per level |
-|---|---|---|
+| --- | --- | --- |
 | Warding | beneficial | +25% to avoid harmful effects (IV: immune) |
 | Immunity | beneficial | +25% to avoid any effect |
 | Vulnerability | harmful | harmful effects last x1.5 |
 | Potency | beneficial | beneficial effects last x1.5 |
 | Dissipation | harmful | beneficial effects last x0.5 |
 
-Duration effects multiply once per level: Dissipation II is x0.25, Potency II x2.25. The per-level values are
-`strength` in the effects' files.
+Duration effects multiply once per level: Potency II is x2.25, Dissipation II is x0.25. The mod adds no potions for them; they are there for commands, data packs and other mods.
 
-**Cleansing** (armour enchantment, I-IV): harmful effects last 3.125% shorter per level per piece; a full set of IV
-halves them (`cleansing_per_level` up to 1.20.6; from 1.21 the enchantment itself is data,
-`data/effect_overload/enchantment/cleansing.json`).
+**Cleansing** (armour, I-IV): by default harmful effects last 3.125% shorter per level on each piece, so a full set of Cleansing IV halves them.
 
-## Settings
+![Settings](https://raw.githubusercontent.com/UtherHel/effect-overload/main/docs/desc/title-settings.webp)
 
-**General parameters**: `config/effect_overload.json` on the server, written with the defaults on the first start,
-read again on every `/reload`:
+**General parameters** live in `config/effect_overload.json` on the server, written with the defaults on the first start. `/reload` applies a change:
 
 ```json
 {
@@ -75,49 +62,42 @@ read again on every `/reload`:
 }
 ```
 
-| Field | Default | Meaning |
-|---|---|---|
-| `stacks_bypass_hurt_cooldown` | true | extra stacks of damaging effects hurt despite the 10-tick hurt cooldown (for effects whose file does not set `bypass_hurt_cooldown`) |
-| `cleansing_per_level` | -0.03125 | Cleansing up to 1.20.6: harmful duration change per level per piece (from 1.21 the enchantment is data, `data/effect_overload/enchantment/cleansing.json`) |
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `stacks_bypass_hurt_cooldown` | true | extra stacks of damaging effects hurt through the hurt cooldown; false gives vanilla's cooldown (an effect's file can choose for itself) |
+| `cleansing_per_level` | -0.03125 | Cleansing's change per level per piece, up to Minecraft 1.20.6; from 1.21 the enchantment is a data file of its own (`data/effect_overload/enchantment/cleansing.json`) |
 
-**Each effect**: one data file per effect, `data/<effect namespace>/effect_overload/effect/<effect path>.json`, e.g.
-`data/minecraft/effect_overload/effect/poison.json` for Poison. The mod ships one for every vanilla effect (all
-versions' effects, up to 26.x) and for its own five; a data pack (`world/datapacks/<pack>/`) overrides them field by
-field. **An effect without a file behaves as in vanilla**: one stack per effect, no avoidance, no duration change, the
-hurt cooldown applies. That is where effects of other mods start; a data pack gives them a file to opt in.
+**Every effect has a file of its own:** `data/<namespace>/effect_overload/effect/<effect>.json`, for Poison `data/minecraft/effect_overload/effect/poison.json`. The mod ships one for every vanilla effect and for its own five. To change an effect, put a data pack in `world/datapacks/` with that file and only the fields you want to change; the rest keeps the mod's values. Poison comes without a cap; to give it one of three stacks:
 
 ```json
 {
-  "max_stacks": 8,
-  "avoidable": true,
-  "duration_scaling": true
+  "max_stacks": 3
 }
 ```
 
-| Field | Left out | Meaning |
-|---|---|---|
-| `max_stacks` | 1 (vanilla) | stacks of this effect an entity can carry: a number, or `"unlimited"` for no cap (the mod's `poison.json`) |
-| `single_stack` | from `max_stacks` | true: one stack only, every source refreshes it (the mod's files: Night Vision, Invisibility, Water Breathing, Fire Resistance, Glowing, Slow Falling, Conduit Power, Dolphin's Grace, Bad Omen, Trial Omen, Raid Omen, Hero of the Village, Darkness, Levitation, Saturation, Breath of the Nautilus) |
-| `avoidable` | false (vanilla) | the avoidance attributes can stop it |
-| `duration_scaling` | false (vanilla) | the duration attributes change how long it lasts |
-| `bypass_hurt_cooldown` | the general parameter | extra stacks hurt despite the hurt cooldown |
-| `strength` | the mod's value | the mod's five effects only: the change per level (Warding and Immunity 0.25, Vulnerability and Potency 0.5, Dissipation -0.5) |
+| Field | Left out | What it does |
+| --- | --- | --- |
+| `max_stacks` | 1 | how many stacks of the effect an entity can carry: a number, or `"unlimited"` for no cap |
+| `single_stack` | false | true: one stack only, every source refreshes it |
+| `avoidable` | false | the avoidance attributes can stop it |
+| `duration_scaling` | false | the duration attributes change how long it lasts |
+| `bypass_hurt_cooldown` | the general setting | extra stacks hurt through the hurt cooldown |
+| `strength` | the mod's value | Warding, Immunity, Vulnerability, Potency and Dissipation: what each level does |
 
-The mod's own file comes first, then every pack's copy, lowest pack first (the mod's copy always counts first, whichever
-order a loader puts the packs in): a field a pack sets wins, `"replace": true` goes back to the mod's file. The mod
-reads the files itself, the same way in every Minecraft version. Changed values apply to new and refreshed stacks;
-stacks already running keep theirs until then. The server decides; clients only show what it sends.
+"Left out" is what a field means when no file sets it, which is vanilla behaviour. `"replace": true` in a pack's file goes back to the mod's file first.
 
-## Building and testing
+**An effect without a file plays as in vanilla:** one stack, no avoidance, no duration change, the usual hurt cooldown. Effects added by other mods start that way; give one a file in a data pack and it stacks like the rest. The files work the same in every Minecraft version the mod supports.
 
-Fast build of the jars only, into `build/fast/`: `fastbuild` (the active Stonecutter version), `fastbuild
-1.20.1-fabric,1.21.*`, `fastbuild all`; `--online` lets Gradle download, `--stop` stops its daemons. It runs
-`:<variant>:fastJar` (no sources jar, no checks) offline with the build cache, one call and one warm daemon per loader
-(see `dev/fastbuild.py`).
+<!-- promo:start -->
+<!-- More from UtherHel: promo cards of other mods go here, two per row, as in the other pages. -->
+<!-- promo:end -->
 
-One source tree for every version and loader (Stonecutter, `settings.gradle.kts`; the variants come from the template
-matrix). Gradle runs on JDK 25; every variant compiles with JDK 17+ and `--release` for its Java version. Build one
-loader per Gradle call (`gradlew :1.20.1-fabric:build :1.21.1-fabric:build ...`): mixing loaders in one call trips a
-Fletching Table class loader clash. `python dev/mt.py test|client|mp <targets>` runs the self-test on a real dedicated
-server and a headless client, see `dev/README.md`; the scenes are in
-`src/main/java/dev/utherhel/effectoverload/selftest/`.
+![License](https://raw.githubusercontent.com/UtherHel/effect-overload/main/docs/desc/title-license.webp)
+
+MIT License: free to use, modify, share and include in modpacks, as long as the copyright notice stays with it. See [LICENSE](https://github.com/UtherHel/effect-overload/blob/main/LICENSE).
+
+Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.
+
+**More from UtherHel:** [GitHub](https://github.com/UtherHel/effect-overload) (source and issues)
+
+![](https://raw.githubusercontent.com/UtherHel/effect-overload/main/docs/desc/divider.webp)

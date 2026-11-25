@@ -34,7 +34,7 @@ def gradle(args: list[str], loader: str | None = None) -> int:
     env = dict(os.environ, JAVA_HOME=str(java.parent.parent))
     cmd = [str(ROOT / ("gradlew.bat" if os.name == "nt" else "gradlew")), "--console=plain"]
     if loader:  # a JVM argument of its own makes Gradle keep one daemon per loader
-        cmd.append(f"-Dorg.gradle.jvmargs=-Xmx2G -Dfile.encoding=UTF-8 -Dfastbuild.loader={loader}")
+        cmd.append(f"-Dorg.gradle.jvmargs=-Xmx6G -Dfile.encoding=UTF-8 -Dfastbuild.loader={loader}")
     return subprocess.run(cmd + args, cwd=ROOT, env=env).returncode
 
 
