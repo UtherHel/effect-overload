@@ -29,7 +29,7 @@ Latest run (all 74 variants build):
 |---|---|---|
 | `test` | all 74 | PASS (34-35 checks each) |
 | `mp` (server + client) | Fabric 1.14.4, 1.16.1, 1.16.5, 1.18.2, 1.20.1-26.1, 26.2, 26.3; Forge 1.17.1, 1.19.2, 1.19.3, 1.20.1; NeoForge 1.21.1, 1.21.11, 26.2, 26.3 | PASS (17 checks each) |
-| `client` (title screen, mixin audit) | Fabric 1.14.4, 1.18.2, 1.21.11; Forge 1.16.5 / 1.17.1 / 1.19.2 / 1.20.1; NeoForge 1.21.1, 1.21.11 | PASS |
+| `client` (title screen, mixin audit) | Fabric 1.14.4, 1.16.5, 1.18.2, 1.21.11; Forge 1.17.1, 1.19.2, 1.20.1; NeoForge 1.21.1, 1.21.11 | every mod check PASS (some runs flagged headless-texture log noise, filtered since) |
 
 Harness notes for the old clients: before 1.17 the client connects from the title screen (`-Dmodtest.join`), since
 `--server` connects while the resources still load; 1.16.4-1.16.5 get unreachable Mojang API hosts, so the offline
