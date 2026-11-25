@@ -65,17 +65,17 @@ halves them (`cleansing_per_level` up to 1.20.6; from 1.21 the enchantment itsel
 
 ## Settings: data packs and tags
 
-There is no config file: every rule is data, so it can differ per world and per server, and `/reload` applies a
-change. Any data pack (`world/datapacks/<pack>/`) adds to or overrides the defaults. The server decides; clients only
-show what it sends.
+Data packs are the only way to configure the mod: there is no config file, no command and no settings screen. Every
+rule is data, so it can differ per world and per server, and `/reload` applies a change. The mod ships its defaults
+as data; any data pack (`world/datapacks/<pack>/`) adds to or overrides them. The server decides; clients only show
+what it sends.
 
-`data/effect_overload/settings.json` (the mod has the defaults built in and ships no copy, so a pack's file is never
-hidden by the mod's own data, whichever order a loader puts the packs in):
+`data/effect_overload/settings.json` (the mod's own copy, with the defaults):
 
 ```json
 {
   "max_stacks": 8,
-  "max_stacks_by_effect": {"minecraft:poison": 3, "#my_pack:dots": 2},
+  "max_stacks_by_effect": {},
   "stacks_bypass_hurt_cooldown": true,
   "effect_strength": {
     "effect_overload:warding": 0.25,
@@ -91,13 +91,14 @@ hidden by the mod's own data, whichever order a loader puts the packs in):
 | Field | Default | Meaning |
 |---|---|---|
 | `max_stacks` | 8 | stacks of one effect an entity can carry; 1 = vanilla stacking, the rest of the mod stays |
-| `max_stacks_by_effect` | {} | the cap for one effect id or for every effect of a `#tag`; an id beats a tag |
+| `max_stacks_by_effect` | {} | the cap for one effect id or for every effect of a `#tag`, e.g. `{"minecraft:poison": 3, "#my_pack:dots": 2}`; an id beats a tag |
 | `stacks_bypass_hurt_cooldown` | true | extra stacks of damaging effects hurt despite the 10-tick hurt cooldown |
 | `effect_strength` | above | per-level change of the mod's effects (Warding / Immunity: avoidance added; the others: duration factor, per level geometric) |
 | `cleansing_per_level` | -0.03125 | Cleansing up to 1.20.6: harmful duration change per level per piece |
 
-Every pack's copy is read, lowest pack first: a field a pack sets wins, map entries merge one by one, and
-`"replace": true` drops what the packs below it set. A pack that only wants three stacks ships `{"max_stacks": 3}`.
+The mod's copy is read first, then every pack's copy, lowest pack first (the mod's copy always counts first, whichever
+order a loader puts the packs in): a field a pack sets wins, map entries merge one by one, and `"replace": true` goes
+back to the mod's defaults first. A pack that only wants three stacks ships `{"max_stacks": 3}`.
 
 Mob effect tags (`data/<namespace>/tags/mob_effect/<name>.json`, with `replace`, nested `#tags` and
 `{"id": ..., "required": false}` as usual):
