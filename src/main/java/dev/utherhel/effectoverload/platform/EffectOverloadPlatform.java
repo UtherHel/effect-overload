@@ -1,5 +1,6 @@
 package dev.utherhel.effectoverload.platform;
 
+import java.nio.file.Path;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
@@ -13,6 +14,11 @@ import org.jetbrains.annotations.Nullable;
 public interface EffectOverloadPlatform {
     EffectOverloadPlatform NONE = new EffectOverloadPlatform() {
     };
+
+    /** Where config/effect_overload.json lives. */
+    default Path configDir() {
+        return java.nio.file.Paths.get("config");
+    }
 
     /** A stack is about to be added or to refresh {@code old} (Forge: {@code MobEffectEvent.Added}). */
     default void onAdded(LivingEntity entity, @Nullable MobEffectInstance old, MobEffectInstance added, @Nullable Entity source) {

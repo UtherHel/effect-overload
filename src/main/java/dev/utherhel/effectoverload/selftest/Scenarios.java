@@ -70,15 +70,15 @@ final class Scenarios {
         return count(e, (Object) byId(path), expected);
     }
 
-    /** The test data pack (dev/modtest.toml files_server) with Regeneration capped at {@code regeneration} stacks. */
-    static final String TEST_PACK_SETTINGS = "world/datapacks/eo_test/data/effect_overload/settings.json";
+    /** Regeneration's file in the test data pack (dev/modtest.toml files_server). */
+    static final String TEST_PACK_REGENERATION = "world/datapacks/eo_test/data/minecraft/effect_overload/effect/regeneration.json";
 
-    private static void writeTestSettings(int regeneration) {
+    private static void writeRegenerationCap(int stacks) {
         try {
-            java.nio.file.Files.write(java.nio.file.Paths.get(TEST_PACK_SETTINGS), ("{\"max_stacks_by_effect\": {\"minecraft:regeneration\": "
-                + regeneration + "}, \"effect_strength\": {\"effect_overload:warding\": 0.5}}\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            java.nio.file.Files.write(java.nio.file.Paths.get(TEST_PACK_REGENERATION),
+                ("{\"max_stacks\": " + stacks + "}\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
         } catch (java.io.IOException e) {
-            throw new IllegalStateException("could not write " + TEST_PACK_SETTINGS, e);
+            throw new IllegalStateException("could not write " + TEST_PACK_REGENERATION, e);
         }
     }
 
@@ -178,7 +178,7 @@ final class Scenarios {
                 .check("capped", srv -> count(pig(srv, "pig"), MobEffects.MOVEMENT_SPEED,
                     EffectOverloadSettings.of(srv).maxStacks(TestCompat.effect(MobEffects.MOVEMENT_SPEED))))
                 .check("full_set_refreshes_the_shortest", srv -> {
-                    // 200, 220 ... 340 fill the 8 stacks; 360 ... 420 then refresh the four that end first (200 ... 260)
+                    // with the test config's 7: 200 ... 320 fill them; 340 ... 420 then refresh the five that end first (200 ... 280)
                     for (EffectStack d : EffectOverloadApi.stacks(pig(srv, "pig"))) {
                         if (d.instance().getDuration() < 270) return "a stack of " + d.instance().getDuration() + " ticks is left";
                     }
@@ -353,6 +353,8 @@ final class Scenarios {
         if (s.scene("data_pack")) {
             s.run(srv -> reset(srv, "pig", "pig2", "src1", "src2", "src3"))
                 .waitTicks(2)
+                .check("config_file", srv -> EffectOverloadSettings.of(srv).maxStacks == 7 ? null
+                    : "max_stacks " + EffectOverloadSettings.of(srv).maxStacks + ", config/effect_overload.json says 7")
                 .check("tags_merge", srv -> {
                     EffectOverloadSettings st = EffectOverloadSettings.of(srv);
                     if (!st.singleStack(byId("haste"))) return "haste is not single stack (the test data pack is not loaded?)";
@@ -361,7 +363,7 @@ final class Scenarios {
                 .run(srv -> {
                     for (String t : new String[]{"src1", "src2", "src3"}) TestCompat.addEffect(pig(srv, "pig"), stack("regeneration", 600, 0), src(srv, t));
                 })
-                .check("max_stacks_by_effect", srv -> count(pig(srv, "pig"), "regeneration", 2))
+                .check("effect_max_stacks", srv -> count(pig(srv, "pig"), "regeneration", 2))
                 .run(srv -> {
                     LivingEntity q = pig(srv, "pig2");
                     q.addEffect(new MobEffectInstance(Compat.ref(EffectOverloadEffects.immunity), 1000, 3)); // avoids any effect
@@ -378,7 +380,7 @@ final class Scenarios {
                     TestCompat.addEffect(p, stack("unluck", 200, 0), src(srv, "src1"));
                     TestCompat.addEffect(p, stack("weakness", 200, 0), src(srv, "src1"));
                 })
-                .check("fixed_duration", srv -> {
+                .check("effect_duration_scaling", srv -> {
                     MobEffectInstance unluck = pig(srv, "pig").getEffect(Compat.ref(byId("unluck")));
                     MobEffectInstance weakness = pig(srv, "pig").getEffect(Compat.ref(byId("weakness")));
                     return unluck != null && unluck.getDuration() <= 200 && weakness != null && weakness.getDuration() > 250 ? null
@@ -396,14 +398,14 @@ final class Scenarios {
 
         if (s.scene("reload")) {
             s.run(srv -> {
-                writeTestSettings(3);
+                writeRegenerationCap(3);
                 Probe.cmd(srv, "reload");
             })
                 .eventually("reload_rereads_packs", 200, srv -> {
                     int n = EffectOverloadSettings.of(srv).maxStacks(byId("regeneration"));
                     return n == 3 ? null : "regeneration cap " + n + " after /reload, expected 3";
                 })
-                .run(srv -> writeTestSettings(2));
+                .run(srv -> writeRegenerationCap(2));
         }
     }
 
