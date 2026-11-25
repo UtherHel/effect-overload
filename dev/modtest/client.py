@@ -14,6 +14,7 @@ import os
 import shutil
 import subprocess
 import time
+import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -79,14 +80,25 @@ def lib_file(lib: dict) -> tuple[Path, str | None, str | None]:
     return ROOT / "libraries" / rel, (base.rstrip("/") + "/" + rel) if base else None, lib.get("sha1")
 
 
+def native_file(lib: dict) -> tuple[Path, str | None, str | None] | None:
+    """The Windows natives jar of an old-style library (before 1.19 natives are a classifier, "natives": {...})."""
+    cls = lib.get("natives", {}).get("windows")
+    if not cls:
+        return None
+    art = lib.get("downloads", {}).get("classifiers", {}).get(cls.replace("${arch}", "64"))
+    if not art or not art.get("path"):
+        return None
+    return ROOT / "libraries" / art["path"], art.get("url") or None, art.get("sha1")
+
+
 def download_libraries(libs: list[dict]) -> None:
     jobs = []
     for lib in libs:
         if not allowed(lib.get("rules")):
             continue
-        path, url, sha1 = lib_file(lib)
-        if not path.is_file() and url:
-            jobs.append((url, path, sha1))
+        for path, url, sha1 in filter(None, (lib_file(lib), native_file(lib))):
+            if not path.is_file() and url:
+                jobs.append((url, path, sha1))
     with ThreadPoolExecutor(8) as ex:
         list(ex.map(lambda j: fetch(*j), jobs))
 
@@ -251,6 +263,15 @@ def command(t: Target, vid: str, game: Path, user: str, props: dict[str, str], j
         cp = headless_classpath(cp)
     natives = game / "natives"
     natives.mkdir(parents=True, exist_ok=True)
+    if not headless_lwjgl:  # old versions: unpack the natives jars (a headless client loads no native library)
+        for v in chain:
+            for lib in v.get("libraries", []):
+                nf = native_file(lib) if allowed(lib.get("rules")) else None
+                if nf and nf[0].is_file():
+                    with zipfile.ZipFile(nf[0]) as z:
+                        for n in z.namelist():
+                            if not n.startswith("META-INF/") and not n.endswith("/"):
+                                (natives / Path(n).name).write_bytes(z.read(n))
     uuid = offline_uuid(user)
     subs = {
         "auth_player_name": user, "version_name": vid, "game_directory": str(game), "assets_root": str(ROOT / "assets"),

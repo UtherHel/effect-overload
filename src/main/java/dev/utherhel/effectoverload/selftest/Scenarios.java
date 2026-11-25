@@ -343,7 +343,7 @@ final class Scenarios {
                 .run(srv -> Probe.cmd(srv, "execute in minecraft:the_nether run tp " + SelfTest.player(srv).getScoreboardName() + " 0 128 0"))
                 .waitTicks(100)
                 .run(srv -> Probe.cmd(srv, "execute in minecraft:overworld run tp " + SelfTest.player(srv).getScoreboardName() + " 0 " + (TestCompat.GROUND + 1) + " 0"))
-                .waitTicks(100)
+                .waitTicks(200)
                 .run(srv -> SelfTest.player(srv).removeEffect(MobEffects.MOVEMENT_SPEED))
                 .check("server_cleared", srv -> count(SelfTest.player(srv), MobEffects.MOVEMENT_SPEED, 0))
                 .waitTicks(60);

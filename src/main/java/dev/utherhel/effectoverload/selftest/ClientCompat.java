@@ -25,6 +25,15 @@ final class ClientCompat {
 //?}
     }
 
+    /** Opens {@code screen} (null closes the current one). */
+    static void setScreen(Minecraft mc, Screen screen) {
+//? if >=26.2 {
+/*        mc.setScreenAndShow(screen);
+*///?} else {
+        mc.setScreen(screen);
+//?}
+    }
+
     /** The loading overlay (resource reload), null when none is shown. */
     static Overlay overlay(Minecraft mc) {
 //? if >=26.2 {

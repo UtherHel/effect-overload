@@ -44,6 +44,14 @@ final class ClientScenarios {
                 .eventually("back_in_the_overworld", 20 * 20, mc -> mc.level != null && TestCompat.dimension(mc.level).equals("minecraft:overworld")
                     && speedDoses(mc) == 2 ? null : "dimension " + (mc.level == null ? null : TestCompat.dimension(mc.level))
                     + ", speed doses " + speedDoses(mc))
+                // screenshots for a look at the dose count (--visible only; a headless client still opens the screen)
+                .waitTicks(20)
+                .run(mc -> ClientSelfTest.shot(mc, "hud_two_doses"))
+                .waitTicks(100) // the advancement toast of the Nether trip covers the inventory's effect list
+                .run(mc -> ClientCompat.setScreen(mc, new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)))
+                .waitTicks(10)
+                .run(mc -> ClientSelfTest.shot(mc, "inventory_two_doses"))
+                .run(mc -> ClientCompat.setScreen(mc, null))
                 .eventually("cleared", 20 * 20, mc -> speedDoses(mc) == 0 ? null : "speed doses left: " + speedDoses(mc));
         }
     }
