@@ -31,6 +31,10 @@ Latest run (all 74 variants build):
 | `mp` (server + client) | Fabric 1.14.4, 1.16.1, 1.16.5, 1.17.1, 1.18.2, 1.19.4, 1.20.1, 1.21.1, 1.21.11, 26.1, 26.2, 26.3; Forge 1.17.1, 1.18.2, 1.19.2, 1.19.3, 1.20.1; NeoForge 1.21.1, 1.21.11, 26.2, 26.3 | PASS (17 checks each) |
 | `client` (title screen, mixin audit) | Fabric 1.14.4, 1.16.5, 1.18.2, 1.21.11; Forge 1.17.1, 1.19.2, 1.20.1; NeoForge 1.21.1, 1.21.11 | PASS (4 checks each) |
 
+The HUD and inventory dose count was checked by eye on the `mp --visible` screenshots (`out/shots/hud_two_doses.png`,
+`inventory_two_doses.png`): Fabric 1.16.5 (xN on the icon), 1.18.2, 26.3; Forge 1.20.1; NeoForge 1.21.11 ("Speed x2" in the
+name, xN on the HUD icon).
+
 Harness notes for the old clients: before 1.20 the client connects from the title screen (`-Dmodtest.join`), since
 `--server` connects while the resources still load (1.14.4 and 1.18.2 crashed in the world renderer); 1.16.4-1.16.5 get unreachable Mojang API hosts, so the offline
 test account may join servers.

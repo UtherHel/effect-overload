@@ -10,7 +10,7 @@
   "contact": {
     "homepage": "https://github.com/UtherHel/effect-overload"
   },
-  "license": "All Rights Reserved",
+  "license": "MIT",
   "icon": "assets/${id}/icon.png",
   "environment": "*",
   "entrypoints": {
