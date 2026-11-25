@@ -15,7 +15,7 @@ spider biting again) refreshes its stack the way vanilla does, so nothing piles 
 - Stacks of the same effect add up: each carries its own attribute modifiers (Speed from two sources is x1.2 x1.2), its own
   Absorption hearts, its own ticks. Extra stacks of a damaging effect (Poison, Wither) hurt despite the 10-tick hurt
   cooldown that would otherwise swallow them (`stacks_bypass_hurt_cooldown`).
-- An entity carries at most `max_stacks` stacks of one effect (its file's `max_stacks`, 8 for the vanilla effects). A new one
+- An entity carries at most `max_stacks` stacks of one effect (its file's `max_stacks`: 8 for most vanilla effects, unlimited for Poison). A new one
   beyond that refreshes the stack that ends first.
 - Effects whose file sets `single_stack` never take more than one stack (Night Vision, Invisibility, Water
   Breathing and the other effects whose level is all that matters, the omens and Hero of the Village); effects
@@ -96,7 +96,7 @@ hurt cooldown applies. That is where effects of other mods start; a data pack gi
 
 | Field | Left out | Meaning |
 |---|---|---|
-| `max_stacks` | 1 (vanilla) | stacks of this effect an entity can carry |
+| `max_stacks` | 1 (vanilla) | stacks of this effect an entity can carry: a number, or `"unlimited"` for no cap (the mod's `poison.json`) |
 | `single_stack` | from `max_stacks` | true: one stack only, every source refreshes it (the mod's files: Night Vision, Invisibility, Water Breathing, Fire Resistance, Glowing, Slow Falling, Conduit Power, Dolphin's Grace, Bad Omen, Trial Omen, Raid Omen, Hero of the Village, Darkness, Levitation, Saturation, Breath of the Nautilus) |
 | `avoidable` | false (vanilla) | the avoidance attributes can stop it |
 | `duration_scaling` | false (vanilla) | the duration attributes change how long it lasts |

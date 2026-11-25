@@ -2,6 +2,7 @@ package dev.utherhel.effectoverload.config;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.utherhel.effectoverload.Compat;
@@ -34,7 +35,8 @@ import org.jetbrains.annotations.Nullable;
  *   <li>{@code config/effect_overload.json}: the general parameters ({@code stacks_bypass_hurt_cooldown},
  *   {@code cleansing_per_level}), written with the defaults when missing.</li>
  *   <li>one data file per effect: {@code data/<effect namespace>/effect_overload/effect/<effect path>.json}
- *   ({@code data/minecraft/effect_overload/effect/poison.json} for Poison) with {@code max_stacks},
+ *   ({@code data/minecraft/effect_overload/effect/poison.json} for Poison) with {@code max_stacks} (a number or
+ *   {@code "unlimited"}),
  *   {@code single_stack}, {@code avoidable}, {@code duration_scaling}, {@code bypass_hurt_cooldown} and, for the mod's
  *   own effects, {@code strength}. The mod ships one for every vanilla effect and for its own; data packs override them.
  *   An effect without a file behaves as in vanilla (one stack, no avoidance, no duration change, the hurt cooldown
@@ -66,6 +68,9 @@ public final class EffectOverloadSettings {
     /** Effect id -> its file. */
     private final Map<String, EffectRules> effects;
 
+    /** {@code max_stacks} without a cap: {@code "unlimited"} (or any negative number) in a file. */
+    public static final int UNLIMITED = -1;
+
     /** What one effect's file sets; null = not set there (vanilla). */
     public static final class EffectRules {
         @Nullable Integer maxStacks;
@@ -76,7 +81,12 @@ public final class EffectOverloadSettings {
         @Nullable Double strength;
 
         void apply(JsonObject o) {
-            if (o.has("max_stacks")) maxStacks = o.get("max_stacks").getAsInt();
+            if (o.has("max_stacks")) {
+                JsonElement v = o.get("max_stacks");
+                boolean unlimited = v.isJsonPrimitive() && v.getAsJsonPrimitive().isString()
+                    ? "unlimited".equalsIgnoreCase(v.getAsString()) : v.getAsInt() < 0;
+                maxStacks = unlimited ? UNLIMITED : v.getAsInt();
+            }
             if (o.has("single_stack")) singleStack = o.get("single_stack").getAsBoolean();
             if (o.has("avoidable")) avoidable = o.get("avoidable").getAsBoolean();
             if (o.has("duration_scaling")) durationScaling = o.get("duration_scaling").getAsBoolean();
@@ -142,7 +152,7 @@ public final class EffectOverloadSettings {
     /** One stack only: every source refreshes the same stack, as in vanilla (also without a file). */
     public boolean singleStack(MobEffect effect) {
         EffectRules r = rules(effect);
-        return r == null || (r.singleStack != null ? r.singleStack : r.maxStacks == null || r.maxStacks <= 1);
+        return r == null || (r.singleStack != null ? r.singleStack : r.maxStacks == null || r.maxStacks == 0 || r.maxStacks == 1);
     }
 
     /** The avoidance attributes never stop these effects (vanilla: no avoidance). */
@@ -160,7 +170,8 @@ public final class EffectOverloadSettings {
     public int maxStacks(MobEffect effect) {
         if (singleStack(effect)) return 1;
         EffectRules r = rules(effect);
-        return r == null || r.maxStacks == null ? 1 : Math.max(1, r.maxStacks);
+        if (r == null || r.maxStacks == null) return 1;
+        return r.maxStacks == UNLIMITED ? Integer.MAX_VALUE : Math.max(1, r.maxStacks);
     }
 
     /** Without a file the hurt cooldown applies, as in vanilla; a file without the field follows the general parameter. */
