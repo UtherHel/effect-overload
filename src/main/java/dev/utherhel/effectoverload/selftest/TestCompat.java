@@ -175,7 +175,7 @@ final class TestCompat {
     //?}
 
     static LivingEntity pig(MinecraftServer server) {
-        //? if >=26.3 {
+        //? if >=26.2 {
         /*return net.minecraft.world.entity.EntityTypes.PIG.create(server.overworld(), net.minecraft.world.entity.EntitySpawnReason.LOAD);
         *///?} else if >=1.21.2 {
         /*return EntityType.PIG.create(server.overworld(), net.minecraft.world.entity.EntitySpawnReason.LOAD);

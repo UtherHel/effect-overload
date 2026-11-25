@@ -7,7 +7,7 @@ import org.jetbrains.annotations.Nullable;
 //? if >=1.18.2 {
 import net.minecraft.tags.TagKey;
 //?}
-//? if >=1.19.3 {
+//? if >=1.20 {
 import dev.utherhel.effectoverload.EffectOverload;
 //?} else {
 /*import com.google.gson.JsonElement;
@@ -40,7 +40,7 @@ public final class DoseRules {
     //?} else if >=1.18.2 {
     /*public static final TagKey<MobEffect> SINGLE_DOSE = TagKey.create(Registry.MOB_EFFECT_REGISTRY, EffectOverload.id("single_dose"));
     *///?}
-    //? if <1.19.3 {
+    //? if <1.20 {
     /*private static Set<String> singleDose;
     *///?}
 
@@ -55,9 +55,12 @@ public final class DoseRules {
     }
 
     public static boolean singleDose(MobEffect effect) {
-        //? if >=1.19.3 {
+        //? if >=1.20 {
         return BuiltInRegistries.MOB_EFFECT.wrapAsHolder(effect).is(SINGLE_DOSE);
-        //?} else if >=1.18.2 {
+        //?} else if >=1.19.3 {
+        /*// Forge 1.19.3 does not see effect tags through wrapAsHolder: the mod's own list counts too
+        return singleDoseList().contains(String.valueOf(Compat.key(effect))) || BuiltInRegistries.MOB_EFFECT.wrapAsHolder(effect).is(SINGLE_DOSE);
+        *///?} else if >=1.18.2 {
         /*// Forge 1.18.2 does not load effect tags from data packs: the mod's own list counts too
         return singleDoseList().contains(String.valueOf(Compat.key(effect)))
             || Registry.MOB_EFFECT.getResourceKey(effect).map(k -> Registry.MOB_EFFECT.getHolderOrThrow(k).is(SINGLE_DOSE)).orElse(false);
@@ -66,7 +69,7 @@ public final class DoseRules {
         *///?}
     }
 
-    //? if <1.19.3 {
+    //? if <1.20 {
     /*private static synchronized Set<String> singleDoseList() {
         if (singleDose != null) return singleDose;
         Set<String> ids = new HashSet<>();

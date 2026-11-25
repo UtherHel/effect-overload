@@ -13,7 +13,7 @@ the rest of the mod works with plain `MobEffect` / `Attribute` values in every v
 | 1.13.x - 1.14.3 | no | no | no | No Fabric API and no Mojang mappings before 1.14.4; Forge 1.13.2 has no Mixin, which the mod is built on |
 | 1.14.4 - 1.16.5 | yes | no | no | Forge before 1.17 needs ForgeGradle + MixinBootstrap, outside this toolchain |
 | 1.17.1 - 1.20.1 | yes | yes (ModDevGradle `legacyforge`) | no | |
-| 1.20.2 - 26.x | yes | no (ModDevGradle has no modern Forge) | yes | NeoForge took over from 1.20.2 |
+| 1.20.2 - 26.x | yes | no (ModDevGradle has no modern Forge) | yes, except 1.20.2 / 1.20.3 / 1.20.5 | NeoForge took over from 1.20.2; its last 1.20.2 / 1.20.3 / 1.20.5 builds publish no ModDevGradle bundle |
 
 Every variant compiles with JDK 17+ (`--release` 8 / 16 / 17 / 21 / 25 by Minecraft version), so no JDK 8 or 16 has
 to be installed.
@@ -60,4 +60,5 @@ See the table at the end of this file for the latest run.
 | 1.21.9 | `sendToTrackingPlayersAndSelf` | `Compat.broadcast` |
 | 1.21.11 | `Identifier`, permission checks, new inventory layout | Stonecutter replacement, `EffectCommand`, `EffectsInInventoryMixin` |
 | 26.1 | `GuiGraphicsExtractor` / `extract*`, Fabric's `clientboundPlay()` | Stonecutter replacement, `GuiMixin`, `EffectOverloadFabric` |
+| 26.2 | the HUD is `Hud` (was `Gui`) | `GuiMixin` |
 | 26.3 | `isInstantaneous`, the hurt cooldown is `damageCooldownTime` | Stonecutter replacement, `Compat.invulnerableTime` |

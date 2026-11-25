@@ -150,7 +150,12 @@ public final class ClientSelfTest {
             Class<?>[] p = c.getParameterTypes();
             if (p.length == 4 && p[1] == Minecraft.class && p[2] == String.class && p[3] == int.class) {
                 Object parent = net.minecraft.client.gui.screens.TitleScreen.class.getConstructor().newInstance();
-                mc.setScreen((net.minecraft.client.gui.screens.Screen) c.newInstance(parent, mc, host, port));
+                net.minecraft.client.gui.screens.Screen screen = (net.minecraft.client.gui.screens.Screen) c.newInstance(parent, mc, host, port);
+                //? if >=26.2 {
+                /*mc.setScreenAndShow(screen);
+                *///?} else {
+                mc.setScreen(screen);
+                //?}
                 return;
             }
         }

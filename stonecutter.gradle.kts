@@ -48,7 +48,7 @@ stonecutter parameters {
             replace("GuiGraphics", "GuiGraphicsExtractor")
         }
 
-        string(current.parsed >= "26.3") {
+        string(current.parsed >= "26.2") {
             replace("isInstantenous", "isInstantaneous")
         }
     }

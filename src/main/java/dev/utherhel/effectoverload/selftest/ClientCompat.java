@@ -65,7 +65,7 @@ final class ClientCompat {
 /*        Screenshot.takeScreenshot(mc.gameRenderer.mainRenderTarget(), img -> write(img, out));
 *///?} else if >=1.21.5 {
 /*        Screenshot.takeScreenshot(mc.getMainRenderTarget(), img -> write(img, out));
-*///?} else if >=1.17 {
+*///?} else if >=1.17.1 {
         write(Screenshot.takeScreenshot(mc.getMainRenderTarget()), out);
 //?} else if >=1.15 {
 /*        write(Screenshot.takeScreenshot(mc.getWindow().getWidth(), mc.getWindow().getHeight(), mc.getMainRenderTarget()), out);
