@@ -3,7 +3,7 @@ package dev.utherhel.effectoverload.selftest;
 import dev.utherhel.effectoverload.Compat;
 import dev.utherhel.effectoverload.EffectOverloadApi;
 import dev.utherhel.effectoverload.attribute.EffectOverloadAttributes;
-import dev.utherhel.effectoverload.config.EffectOverloadConfig;
+import dev.utherhel.effectoverload.config.EffectOverloadSettings;
 import dev.utherhel.effectoverload.dose.Dose;
 import dev.utherhel.effectoverload.effect.EffectOverloadEffects;
 import java.util.UUID;
@@ -57,6 +57,31 @@ final class Scenarios {
         return n == expected ? null : m.getDescriptionId() + ": " + n + " doses, expected " + expected;
     }
 
+    /** A vanilla effect by its id ("haste"): the MobEffects field names change between versions. */
+    private static MobEffect byId(String path) {
+        return Compat.effect(Compat.id("minecraft", path));
+    }
+
+    private static MobEffectInstance dose(String path, int ticks, int amplifier) {
+        return new MobEffectInstance(Compat.ref(byId(path)), ticks, amplifier);
+    }
+
+    private static String count(LivingEntity e, String path, int expected) {
+        return count(e, (Object) byId(path), expected);
+    }
+
+    /** The test data pack (dev/modtest.toml files_server) with Regeneration capped at {@code regeneration} doses. */
+    static final String TEST_PACK_SETTINGS = "world/datapacks/eo_test/data/effect_overload/settings.json";
+
+    private static void writeTestSettings(int regeneration) {
+        try {
+            java.nio.file.Files.write(java.nio.file.Paths.get(TEST_PACK_SETTINGS), ("{\"max_doses_by_effect\": {\"minecraft:regeneration\": "
+                + regeneration + "}, \"effect_strength\": {\"effect_overload:warding\": 0.5}}\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException("could not write " + TEST_PACK_SETTINGS, e);
+        }
+    }
+
     private static MobEffectInstance speed(int ticks) {
         return new MobEffectInstance(MobEffects.MOVEMENT_SPEED, ticks, 0);
     }
@@ -79,8 +104,8 @@ final class Scenarios {
                         && p.getAttribute(Compat.ref(EffectOverloadAttributes.duration(MobEffectCategory.HARMFUL))) != null ? null
                         : "a pig has no Effect Overload attributes";
                 })
-                .check("single_dose_tag", srv -> dev.utherhel.effectoverload.dose.DoseRules.singleDose(TestCompat.effect(MobEffects.NIGHT_VISION)) ? null
-                    : "night vision is not in #effect_overload:single_dose (data pack tags not loaded?)");
+                .check("single_dose_tag", srv -> EffectOverloadSettings.of(srv).singleDose(TestCompat.effect(MobEffects.NIGHT_VISION)) ? null
+                    : "night vision is not in #effect_overload:single_dose (the mod's data not loaded?)");
         }
 
         if (s.scene("doses")) {
@@ -150,7 +175,8 @@ final class Scenarios {
                     LivingEntity p = pig(srv, "pig");
                     for (int i = 0; i < 12; i++) EffectOverloadApi.addDose(p, speed(200 + i * 20), UUID.randomUUID(), null);
                 })
-                .check("capped", srv -> count(pig(srv, "pig"), MobEffects.MOVEMENT_SPEED, EffectOverloadConfig.get().maxDoses))
+                .check("capped", srv -> count(pig(srv, "pig"), MobEffects.MOVEMENT_SPEED,
+                    EffectOverloadSettings.of(srv).maxDoses(TestCompat.effect(MobEffects.MOVEMENT_SPEED))))
                 .check("full_set_refreshes_the_shortest", srv -> {
                     // 200, 220 ... 340 fill the 8 doses; 360 ... 420 then refresh the four that end first (200 ... 260)
                     for (Dose d : EffectOverloadApi.doses(pig(srv, "pig"))) {
@@ -321,6 +347,63 @@ final class Scenarios {
                 .check("milk_cures_every_dose", srv -> pig(srv, "pig").getActiveEffects().isEmpty() ? null
                     : "left after milk: " + pig(srv, "pig").getActiveEffects())
                 .run(srv -> Probe.cmd(srv, "kill @e[type=!minecraft:player]"));
+        }
+
+        // the rules come from data packs: the test pack (dev/modtest.toml) adds to the mod's tags and settings
+        if (s.scene("data_pack")) {
+            s.run(srv -> reset(srv, "pig", "pig2", "src1", "src2", "src3"))
+                .waitTicks(2)
+                .check("tags_merge", srv -> {
+                    EffectOverloadSettings st = EffectOverloadSettings.of(srv);
+                    if (!st.singleDose(byId("haste"))) return "haste is not single dose (the test data pack is not loaded?)";
+                    return st.singleDose(TestCompat.effect(MobEffects.NIGHT_VISION)) ? null : "the pack replaced the mod's single_dose tag";
+                })
+                .run(srv -> {
+                    for (String t : new String[]{"src1", "src2", "src3"}) TestCompat.addEffect(pig(srv, "pig"), dose("regeneration", 600, 0), src(srv, t));
+                })
+                .check("max_doses_by_effect", srv -> count(pig(srv, "pig"), "regeneration", 2))
+                .run(srv -> {
+                    LivingEntity q = pig(srv, "pig2");
+                    q.addEffect(new MobEffectInstance(Compat.ref(EffectOverloadEffects.immunity), 1000, 3)); // avoids any effect
+                    TestCompat.addEffect(q, dose("luck", 400, 0), src(srv, "src1"));
+                    TestCompat.addEffect(q, speed(400), src(srv, "src1"));
+                })
+                .check("unavoidable", srv -> {
+                    String c = count(pig(srv, "pig2"), "luck", 1);
+                    return c != null ? c : count(pig(srv, "pig2"), MobEffects.MOVEMENT_SPEED, 0);
+                })
+                .run(srv -> {
+                    LivingEntity p = pig(srv, "pig");
+                    p.addEffect(new MobEffectInstance(Compat.ref(EffectOverloadEffects.vulnerability), 1000, 0)); // harmful x1.5
+                    TestCompat.addEffect(p, dose("unluck", 200, 0), src(srv, "src1"));
+                    TestCompat.addEffect(p, dose("weakness", 200, 0), src(srv, "src1"));
+                })
+                .check("fixed_duration", srv -> {
+                    MobEffectInstance unluck = pig(srv, "pig").getEffect(Compat.ref(byId("unluck")));
+                    MobEffectInstance weakness = pig(srv, "pig").getEffect(Compat.ref(byId("weakness")));
+                    return unluck != null && unluck.getDuration() <= 200 && weakness != null && weakness.getDuration() > 250 ? null
+                        : "under Vulnerability: unluck (fixed) " + unluck + ", weakness " + weakness;
+                })
+                .run(srv -> pig(srv, "pig").addEffect(new MobEffectInstance(Compat.ref(EffectOverloadEffects.warding), 1000, 0)))
+                .check("effect_strength", srv -> {
+                    String c = Probe.near("harmful avoidance under Warding I",
+                        TestCompat.value(pig(srv, "pig"), EffectOverloadAttributes.avoidance(MobEffectCategory.HARMFUL)), 0.5, 1.0E-6);
+                    return c == null ? null : c + " (settings: " + EffectOverloadSettings.of(srv).effectStrength("effect_overload:warding", -1)
+                        + ", modifiers " + pig(srv, "pig").getAttribute(Compat.ref(EffectOverloadAttributes.avoidance(MobEffectCategory.HARMFUL))).getModifiers()
+                        + ", effects " + pig(srv, "pig").getActiveEffects() + ")";
+                });
+        }
+
+        if (s.scene("reload")) {
+            s.run(srv -> {
+                writeTestSettings(3);
+                Probe.cmd(srv, "reload");
+            })
+                .eventually("reload_rereads_packs", 200, srv -> {
+                    int n = EffectOverloadSettings.of(srv).maxDoses(byId("regeneration"));
+                    return n == 3 ? null : "regeneration cap " + n + " after /reload, expected 3";
+                })
+                .run(srv -> writeTestSettings(2));
         }
     }
 

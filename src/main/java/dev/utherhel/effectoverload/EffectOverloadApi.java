@@ -2,7 +2,7 @@ package dev.utherhel.effectoverload;
 
 import dev.utherhel.effectoverload.dose.Dose;
 import dev.utherhel.effectoverload.dose.DoseHolder;
-import dev.utherhel.effectoverload.dose.DoseRules;
+import dev.utherhel.effectoverload.config.EffectOverloadSettings;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.world.effect.MobEffect;
@@ -37,7 +37,7 @@ public final class EffectOverloadApi {
     public static boolean addDose(LivingEntity entity, MobEffectInstance instance, @Nullable UUID key,
                                   @Nullable Entity sourceEntity) {
         if (Compat.clientSide(entity) || !entity.canBeAffected(instance)) return false;
-        UUID k = key == null || DoseRules.singleDose(Compat.effect(instance)) ? null : key;
+        UUID k = key == null || EffectOverloadSettings.of(entity).singleDose(Compat.effect(instance)) ? null : key;
         return DoseHolder.of(entity).effectoverload$apply(instance, k, sourceEntity, false);
     }
 }

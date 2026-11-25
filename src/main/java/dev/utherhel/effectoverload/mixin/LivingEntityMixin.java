@@ -3,7 +3,7 @@ package dev.utherhel.effectoverload.mixin;
 import dev.utherhel.effectoverload.Compat;
 import dev.utherhel.effectoverload.EffectOverload;
 import dev.utherhel.effectoverload.attribute.EffectOverloadAttributes;
-import dev.utherhel.effectoverload.config.EffectOverloadConfig;
+import dev.utherhel.effectoverload.config.EffectOverloadSettings;
 import dev.utherhel.effectoverload.dose.Dose;
 import dev.utherhel.effectoverload.dose.DoseContext;
 import dev.utherhel.effectoverload.dose.DoseHolder;
@@ -140,14 +140,14 @@ public abstract class LivingEntityMixin implements DoseHolder {
             cir.setReturnValue(false);
             return;
         }
-        cir.setReturnValue(effectoverload$apply(instance, DoseRules.key(Compat.effect(instance), source), source, false));
+        cir.setReturnValue(effectoverload$apply(instance, DoseRules.key(effectoverload$self(), Compat.effect(instance), source), source, false));
     }
 
     //? if >=1.17 {
     @Inject(method = "forceAddEffect", at = @At("HEAD"), cancellable = true)
     private void effectoverload$forceAddEffect(MobEffectInstance instance, @Nullable Entity source, CallbackInfo ci) {
         ci.cancel();
-        if (canBeAffected(instance)) effectoverload$apply(instance, DoseRules.key(Compat.effect(instance), source), source, true);
+        if (canBeAffected(instance)) effectoverload$apply(instance, DoseRules.key(effectoverload$self(), Compat.effect(instance), source), source, true);
     }
     //?} else if >=1.16 {
     /*// client-only in 1.16 (the effect packets): absent from the dedicated server
@@ -169,7 +169,7 @@ public abstract class LivingEntityMixin implements DoseHolder {
             instance = effectoverload$scaled(self, instance);
             if (instance == null) return false;
         }
-        if (dose == null && doses.count(effect) >= EffectOverloadConfig.get().maxDoses) {
+        if (dose == null && doses.count(effect) >= EffectOverloadSettings.of(self).maxDoses(effect)) {
             dose = doses.endingFirst(effect); // a full set: the new dose refreshes the one that ends first
         }
         if (effectoverload$server()) EffectOverload.platform().onAdded(self, dose == null ? null : dose.instance(), instance, source);
@@ -297,14 +297,14 @@ public abstract class LivingEntityMixin implements DoseHolder {
         boolean server = effectoverload$server();
         Doses doses = effectoverload$doses();
         if (!doses.isEmpty()) {
-            boolean bypass = server && EffectOverloadConfig.get().dosesBypassHurtCooldown;
+            EffectOverloadSettings settings = server ? EffectOverloadSettings.of(self) : null;
             Set<MobEffect> ticked = new HashSet<>();
             boolean changed = false;
             for (Dose d : new ArrayList<>(doses.all())) {
                 MobEffectInstance i = d.instance();
                 int amplifier = i.getAmplifier();
                 Runnable onUpdate = () -> DoseContext.run(d, () -> effectoverload$onUpdated(i, true, null));
-                boolean alive = bypass && !ticked.add(d.effect())
+                boolean alive = settings != null && settings.bypassHurtCooldown(d.effect()) && !ticked.add(d.effect())
                     ? effectoverload$tickBypassingCooldown(self, i, onUpdate)
                     : Compat.tick(i, self, onUpdate);
                 changed |= i.getAmplifier() != amplifier;

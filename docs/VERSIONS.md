@@ -43,7 +43,9 @@ test account may join servers.
 
 - **Up to 1.16** vanilla passes no source to `addEffect`: every effect vanilla applies is the ambient dose there.
   `EffectOverloadApi.addDose` and `/effect give ... <doses>` still give separate doses.
-- **Up to 1.18.1** the game has no effect tags: the single-dose list is read from the mod's own tag file.
+- The settings and the mod's effect tags are read from the server's data by the mod itself in every version (up to
+  1.18.1 the game has no effect tags; Forge 1.18.2 and 1.19.3 do not load them). Up to 1.15 `/reload` refills the same
+  resource manager, so a hook on `reloadResources` marks the settings stale; from 1.16 every reload makes a new one.
 - **Up to 1.20.6** Cleansing is a code enchantment that keeps one modifier per armour slot; **from 1.21** it is data
   (`data/effect_overload/enchantment/cleansing.json`, an attribute effect vanilla applies).
 - **Up to 1.17** the inventory list is always wide and has no name hook: the dose count is drawn on the icon. From
@@ -58,10 +60,10 @@ test account may join servers.
 |---|---|---|
 | 1.15 | `MobEffectInstance.tick` takes the update callback | `Compat.tick` |
 | 1.16 | attribute registry, `createLivingAttributes`, `AttributeMap`, permanent/transient modifiers, `PoseStack` GUI | `EffectOverloadAttributes`, `ModifierEffect`, `AttributeInstanceMixin`, `LivingEntityContentMixin`, `DoseHud` |
+| 1.16 | the server's data resources sit in `ServerResources` without a getter (1.17: `getResourceManager()`) | `Compat.serverResources`, `MinecraftServerAccessor` |
 | 1.17 | `addEffect` / `forceAddEffect` / `onEffectAdded/Updated` take the source; marker entities | `LivingEntityMixin`, `Compat.addEffect`, `TestCompat` |
 | 1.18 | inventory list on the right with compact icons, `getEffectName`; slf4j logger; world bottom at -64 | `DoseHud`, `EffectRenderingInventoryScreenMixin`, `EffectOverload` |
-| 1.18.2 | `TagKey` effect tags | `DoseRules` |
-| 1.19 | `Component.translatable/literal`; Forge `MobEffectEvent` (was `PotionEvent`), `IClientMobEffectExtensions` | `Compat.text`, `forge/*` |
+| 1.19 | `getResourceStack` / `Resource.open()` (was `getResources` / `getInputStream`); `Component.translatable/literal`; Forge `MobEffectEvent` (was `PotionEvent`), `IClientMobEffectExtensions` | `Compat.text`, `forge/*` |
 | 1.19.3 | `BuiltInRegistries` (frozen after bootstrap), `ResourceArgument`, command build context | `Compat.EFFECTS`..., `BuiltInRegistriesMixin`, `EffectCommand` |
 | 1.19.4 | infinite effects | `Compat.infinite`, `EffectCommand` |
 | 1.20 | `Entity.level()`, `GuiGraphics`, `sendSuccess(Supplier)` | `Compat.level`, `DoseHud`, `EffectCommand` |

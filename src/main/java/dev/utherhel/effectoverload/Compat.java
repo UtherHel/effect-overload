@@ -1,5 +1,9 @@
 package dev.utherhel.effectoverload;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -10,7 +14,10 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.packs.resources.Resource;
+import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
@@ -243,6 +250,55 @@ public final class Compat {
         *///?} else {
         level.getChunkSource().broadcastAndSend(entity, packet);
         //?}
+    }
+
+    /* ---------------------------------------------------------------- data packs */
+
+    /** The server's data (the mods' data and every data pack); a new object after each reload from 1.16. */
+    public static ResourceManager serverResources(MinecraftServer server) {
+        //? if >=1.17 {
+        return server.getResourceManager();
+        //?} else if >=1.16 {
+        /*return ((dev.utherhel.effectoverload.mixin.MinecraftServerAccessor) server).effectoverload$resources().getResourceManager();
+        *///?} else {
+        /*return server.getResources();
+        *///?}
+    }
+
+    /** The text of every copy of the resource {@code id}, the lowest pack first. */
+    public static List<String> readAll(ResourceManager resources, ResourceLocation id) {
+        List<String> out = new ArrayList<>();
+        //? if >=1.19 {
+        for (Resource r : resources.getResourceStack(id)) {
+            try (InputStream in = r.open()) {
+                out.add(text(in));
+            } catch (IOException e) {
+                EffectOverload.LOGGER.warn("Could not read {}: {}", id, e.toString());
+            }
+        }
+        //?} else {
+        /*List<Resource> stack;
+        try {
+            stack = resources.getResources(id);
+        } catch (IOException e) {
+            return out; // none in any pack
+        }
+        for (Resource r : stack) {
+            try (Resource res = r; InputStream in = res.getInputStream()) {
+                out.add(text(in));
+            } catch (IOException e) {
+                EffectOverload.LOGGER.warn("Could not read {}: {}", id, e.toString());
+            }
+        }
+        *///?}
+        return out;
+    }
+
+    private static String text(InputStream in) throws IOException {
+        ByteArrayOutputStream buf = new ByteArrayOutputStream();
+        byte[] chunk = new byte[4096];
+        for (int n; (n = in.read(chunk)) > 0; ) buf.write(chunk, 0, n);
+        return new String(buf.toByteArray(), StandardCharsets.UTF_8);
     }
 
     /* ---------------------------------------------------------------- registration */

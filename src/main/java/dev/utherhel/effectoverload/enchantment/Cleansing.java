@@ -11,7 +11,6 @@ import net.minecraft.world.item.enchantment.Enchantment;
 // 1.21 enchantments are data (data/effect_overload/enchantment/cleansing.json): an attribute effect on
 // effect_overload:harmful_effect_duration that vanilla applies for the armour being worn.
 public final class Cleansing {
-    public static final double PER_LEVEL = -0.5D / 16.0D;
     public static final ResourceKey<Enchantment> KEY = ResourceKey.create(Registries.ENCHANTMENT, EffectOverload.id("cleansing"));
 
     private Cleansing() {
@@ -27,6 +26,7 @@ public final class Cleansing {
 import dev.utherhel.effectoverload.Compat;
 import dev.utherhel.effectoverload.EffectOverload;
 import dev.utherhel.effectoverload.attribute.EffectOverloadAttributes;
+import dev.utherhel.effectoverload.config.EffectOverloadSettings;
 import java.util.UUID;
 import net.minecraft.core.Registry;
 import net.minecraft.world.effect.MobEffectCategory;
@@ -45,11 +45,11 @@ import net.minecraft.world.item.enchantment.EnchantmentCategory;
 //?}
 
 /**
- * Cleansing (armour, I-IV): harmful effects last 3.125% shorter per level per piece, a full set of IV halves them. Kept
- * as one modifier per armour slot on {@code effect_overload:harmful_effect_duration}, updated when the equipment changes.
+ * Cleansing (armour, I-IV): harmful effects last 3.125% shorter per level per piece, a full set of IV halves them
+ * ({@code cleansing_per_level} in the settings). Kept as one modifier per armour slot on
+ * {@code effect_overload:harmful_effect_duration}, updated when the equipment changes.
  */
 public final class Cleansing extends Enchantment {
-    public static final double PER_LEVEL = -0.5D / 16.0D;
     public static Cleansing instance;
 
     private static final EquipmentSlot[] SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
@@ -92,10 +92,11 @@ public final class Cleansing extends Enchantment {
     public static void update(LivingEntity entity) {
         AttributeInstance attr = entity.getAttribute(Compat.ref(EffectOverloadAttributes.duration(MobEffectCategory.HARMFUL)));
         if (attr == null || instance == null) return;
+        double perLevel = EffectOverloadSettings.of(entity).cleansingPerLevel;
         for (int i = 0; i < SLOTS.length; i++) {
             ItemStack stack = entity.getItemBySlot(SLOTS[i]);
             int level = stack.getItem() instanceof ArmorItem ? EnchantmentHelper.getItemEnchantmentLevel(instance, stack) : 0;
-            double amount = PER_LEVEL * level;
+            double amount = perLevel * level;
             AttributeModifier current = attr.getModifier(MODIFIERS[i]);
             //? if >=1.20.5 {
             /*if (current != null && current.amount() == amount) continue;

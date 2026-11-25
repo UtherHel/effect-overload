@@ -14,12 +14,12 @@ spider biting again) refreshes its dose the way vanilla does, so nothing piles u
   (potions, beacons, blocks, the console) share one **ambient** dose, exactly like vanilla.
 - Doses of the same effect stack: each carries its own attribute modifiers (Speed from two sources is x1.2 x1.2), its own
   Absorption hearts, its own ticks. Extra doses of a damaging effect (Poison, Wither) hurt despite the 10-tick hurt
-  cooldown that would otherwise swallow them (`doses_bypass_hurt_cooldown`).
-- An entity carries at most `max_doses` doses of one effect (default 8). A new one beyond that refreshes the dose that
-  ends first.
+  cooldown that would otherwise swallow them (`doses_bypass_hurt_cooldown`, `#effect_overload:respects_hurt_cooldown`).
+- An entity carries at most `max_doses` doses of one effect (default 8, `max_doses_by_effect` per effect). A new one
+  beyond that refreshes the dose that ends first.
 - Effects in the tag `#effect_overload:single_dose` never take more than one dose: Night Vision, Invisibility, Water Breathing,
   Fire Resistance, Glowing, Slow Falling, Conduit Power, Dolphin's Grace, Bad Omen, Hero of the Village, Darkness,
-  Levitation, Saturation. Data packs can add more.
+  Levitation, Saturation.
 - The HUD and the inventory show one icon per effect and level with a count: `Poison x3` next to `Poison II`.
 - `/effect give <targets> <effect> <seconds|infinite> <amplifier> <hideParticles> <doses>` gives several separate doses
   at once (1-256). Without `<doses>` the command behaves as in vanilla.
@@ -43,7 +43,8 @@ Attributes on every living entity:
 | `effect_overload:effect_duration` | 1 | multiplier on the duration of every new or refreshed dose (0-64; 0 drops it) |
 | `effect_overload:harmful_effect_duration`, `beneficial_...`, `neutral_...` | 1 | the same for one category; multiplied with the general one |
 
-Refreshing a dose you already have is never avoided (a beacon's effect does not flicker).
+Refreshing a dose you already have is never avoided (a beacon's effect does not flicker). Effects in
+`#effect_overload:unavoidable` are never avoided, effects in `#effect_overload:fixed_duration` keep their duration.
 
 Effects (attribute changes per level):
 
@@ -55,23 +56,61 @@ Effects (attribute changes per level):
 | Potency | beneficial | beneficial effects last x1.5 |
 | Dissipation | harmful | beneficial effects last x0.5 |
 
-Duration effects multiply once per level: Dissipation II is x0.25, Potency II x2.25.
+Duration effects multiply once per level: Dissipation II is x0.25, Potency II x2.25. The per-level values are
+`effect_strength` in the settings.
 
 **Cleansing** (armour enchantment, I-IV): harmful effects last 3.125% shorter per level per piece; a full set of IV
-halves them.
+halves them (`cleansing_per_level` up to 1.20.6; from 1.21 the enchantment itself is data,
+`data/effect_overload/enchantment/cleansing.json`).
 
-## Config
+## Settings: data packs and tags
 
-`config/effect_overload.json` (server side; written with the defaults on first start):
+There is no config file: every rule is data, so it can differ per world and per server, and `/reload` applies a
+change. Any data pack (`world/datapacks/<pack>/`) adds to or overrides the defaults. The server decides; clients only
+show what it sends.
+
+`data/effect_overload/settings.json` (the mod has the defaults built in and ships no copy, so a pack's file is never
+hidden by the mod's own data, whichever order a loader puts the packs in):
 
 ```json
 {
   "max_doses": 8,
-  "doses_bypass_hurt_cooldown": true
+  "max_doses_by_effect": {"minecraft:poison": 3, "#my_pack:dots": 2},
+  "doses_bypass_hurt_cooldown": true,
+  "effect_strength": {
+    "effect_overload:warding": 0.25,
+    "effect_overload:immunity": 0.25,
+    "effect_overload:vulnerability": 0.5,
+    "effect_overload:potency": 0.5,
+    "effect_overload:dissipation": -0.5
+  },
+  "cleansing_per_level": -0.03125
 }
 ```
 
-`max_doses: 1` gives vanilla stacking with the rest of the mod (attributes, effects, enchantment) still in place.
+| Field | Default | Meaning |
+|---|---|---|
+| `max_doses` | 8 | doses of one effect an entity can carry; 1 = vanilla stacking, the rest of the mod stays |
+| `max_doses_by_effect` | {} | the cap for one effect id or for every effect of a `#tag`; an id beats a tag |
+| `doses_bypass_hurt_cooldown` | true | extra doses of damaging effects hurt despite the 10-tick hurt cooldown |
+| `effect_strength` | above | per-level change of the mod's effects (Warding / Immunity: avoidance added; the others: duration factor, per level geometric) |
+| `cleansing_per_level` | -0.03125 | Cleansing up to 1.20.6: harmful duration change per level per piece |
+
+Every pack's copy is read, lowest pack first: a field a pack sets wins, map entries merge one by one, and
+`"replace": true` drops what the packs below it set. A pack that only wants three doses ships `{"max_doses": 3}`.
+
+Mob effect tags (`data/<namespace>/tags/mob_effect/<name>.json`, with `replace`, nested `#tags` and
+`{"id": ..., "required": false}` as usual):
+
+| Tag | Default | Effects in it |
+|---|---|---|
+| `#effect_overload:single_dose` | Night Vision, Invisibility, ... (above) | take one dose only: every source refreshes it |
+| `#effect_overload:unavoidable` | empty | are never stopped by the avoidance attributes |
+| `#effect_overload:fixed_duration` | empty | keep their duration under the duration attributes |
+| `#effect_overload:respects_hurt_cooldown` | empty | extra doses obey the hurt cooldown even with `doses_bypass_hurt_cooldown` |
+
+The mod reads these files itself, the same way in every Minecraft version (also before 1.18.2, which has no effect
+tags of its own). Changed numbers apply to new and refreshed doses; doses already running keep theirs until then.
 
 ## Building and testing
 

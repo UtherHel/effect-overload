@@ -1,6 +1,7 @@
 package dev.utherhel.effectoverload.effect;
 
 import dev.utherhel.effectoverload.Compat;
+import dev.utherhel.effectoverload.config.EffectOverloadSettings;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.entity.ai.attributes.Attribute;
@@ -35,7 +36,9 @@ public class ModifierEffect extends MobEffect {
     *///?} else {
     private final UUID id;
     //?}
+    /** The default change per level; {@code effect_strength} in the settings overrides it. */
     private final double amount;
+    private final String key;
     private final AttributeModifier.Operation operation;
 
     /** {@code name} gives the modifier id from 1.21 ({@code effect_overload:effect.<name>}), {@code uuid} before. */
@@ -49,10 +52,12 @@ public class ModifierEffect extends MobEffect {
         this.id = UUID.fromString(uuid);
         //?}
         this.amount = amount;
+        this.key = "effect_overload:" + name;
         this.operation = operation;
     }
 
     public double value(int amplifier) {
+        double amount = EffectOverloadSettings.get().effectStrength(key, this.amount);
         if (operation == AttributeModifier.Operation.MULTIPLY_TOTAL) return Math.pow(1.0D + amount, amplifier + 1) - 1.0D;
         return amount * (amplifier + 1);
     }
