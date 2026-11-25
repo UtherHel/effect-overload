@@ -1,13 +1,14 @@
 <!-- MC-WORKSPACE-POLICY:BEGIN -->
-# Рабочие правила — effect-overload-1.20.1 (Effect Overload, бывшие Effects Overhaul и Dosage)
+# Рабочие правила — effect-overload (Effect Overload, бывшие Effects Overhaul и Dosage)
 
-- Рабочая папка: `C:\MCProjects\effect-overload-1.20.1` (до 24.11.2026 — `effects-overhaul-1.20.1`).
-- Minecraft: **1.20.1**; целевой Java bytecode: **17**.
-- Активные модули по settings.gradle: `common`, `fabric`, `forge`.
-- Gradle Wrapper: **8.14**. Для запуска Gradle выбирать установленный JDK 21, не полагаться на Java 25 из PATH.
+- Рабочая папка: `C:\MCProjects\effect-overload` (до 25.11.2026 — `effect-overload-1.20.1`, до 24.11.2026 — `effects-overhaul-1.20.1`).
+- Проект на Stonecutter по шаблону `C:\MCProjects\template.zip`: один `src/main`, варианты `<mc>-<loader>` из
+  `stonecutter.properties.toml` — Fabric 1.14.4–26.3, Forge 1.17.1–1.20.1, NeoForge 1.20.4–26.3 (44 версии, 74 jar).
+  Таблица версий, ограничения и изменения API — `docs/VERSIONS.md`.
+- Gradle Wrapper: **9.9.2**, Gradle запускается на JDK 25; байткод по версии Minecraft (`--release` 8/16/17/21/25).
 - Mod ID / namespace / артефакт: `effect_overload`, пакет `dev.utherhel.effectoverload`, версия `1.0.0`. Переименован из
   `effects_overhaul` (затем рабочее имя Dosage, не выпускалось) по просьбе пользователя (24.11.2026); старые сохранения импортируются (`ParallelEffects`).
-- Проверка в игре: `python dev/mt.py all --build` (харнесс `dev/`, сцены в `common/.../selftest/`), см. README.md.
+- Проверка в игре: `python dev/mt.py all --build [цели]` (харнесс `dev/`, сцены в `src/main/.../selftest/`), см. `dev/README.md`.
 
 Сохранять текущие API, зависимости и границы модулей; источником фактов служат файлы этого проекта.
 
