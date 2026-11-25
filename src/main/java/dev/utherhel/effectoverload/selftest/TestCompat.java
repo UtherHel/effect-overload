@@ -67,12 +67,12 @@ final class TestCompat {
         *///?}
     }
 
-    /** A dose from {@code source}: vanilla's addEffect from 1.17; before, vanilla knows no source and the API adds it. */
+    /** A stack from {@code source}: vanilla's addEffect from 1.17; before, vanilla knows no source and the API adds it. */
     static boolean addEffect(LivingEntity e, MobEffectInstance instance, Entity source) {
         //? if >=1.17 {
         return e.addEffect(instance, source);
         //?} else {
-        /*return EffectOverloadApi.addDose(e, instance, source.getUUID(), source);
+        /*return EffectOverloadApi.addStack(e, instance, source.getUUID(), source);
         *///?}
     }
 
@@ -155,7 +155,7 @@ final class TestCompat {
         return server.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Cleansing.KEY);
     }
 
-    // Vanilla's Speed modifier: the ambient dose keeps it.
+    // Vanilla's Speed modifier: the ambient stack keeps it.
     static AttributeModifier speedModifier(AttributeInstance speed) {
         return speed.getModifier(Compat.id("minecraft", "effect.speed"));
     }
@@ -168,7 +168,7 @@ final class TestCompat {
         return Cleansing.instance;
     }
 
-    /** Vanilla's Speed modifier: the ambient dose keeps it. */
+    /** Vanilla's Speed modifier: the ambient stack keeps it. */
     static AttributeModifier speedModifier(AttributeInstance speed) {
         return speed.getModifier(UUID.fromString("91AEAA56-376B-4498-935B-2F7F68070635"));
     }

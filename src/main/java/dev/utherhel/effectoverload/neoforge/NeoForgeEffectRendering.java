@@ -6,7 +6,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.neoforged.neoforge.client.extensions.common.IClientMobEffectExtensions;
 
 // NeoForge effects can hide themselves from the HUD and the inventory; vanilla's lists (patched by NeoForge) skip them, so
-// the dose counts must too. Client only: never loaded on a dedicated server.
+// the stack counts must too. Client only: never loaded on a dedicated server.
 final class NeoForgeEffectRendering implements EffectRendering {
     static void install() {
         EffectRendering.Holder.current = new NeoForgeEffectRendering();

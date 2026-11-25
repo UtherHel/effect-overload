@@ -4,7 +4,7 @@ import dev.utherhel.effectoverload.Compat;
 import dev.utherhel.effectoverload.EffectOverloadApi;
 import dev.utherhel.effectoverload.attribute.EffectOverloadAttributes;
 import dev.utherhel.effectoverload.config.EffectOverloadSettings;
-import dev.utherhel.effectoverload.dose.Dose;
+import dev.utherhel.effectoverload.stack.EffectStack;
 import dev.utherhel.effectoverload.effect.EffectOverloadEffects;
 import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
@@ -22,7 +22,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /**
- * Server scenes of Effect Overload: pigs take doses from marker entities standing in for the sources. Each scene checks one
+ * Server scenes of Effect Overload: pigs take stacks from marker entities standing in for the sources. Each scene checks one
  * rule through the plain vanilla calls ({@code addEffect}, {@code getActiveEffects}, {@code removeEffect}) the rest of
  * the game uses. Several of them failed in Effects Overhaul 1.0.0 (absorption, beacons and wither roses piling up
  * instances, level II of a duration effect, the vanilla save format, milk on Forge).
@@ -54,7 +54,7 @@ final class Scenarios {
     private static String count(LivingEntity e, Object effect, int expected) {
         MobEffect m = TestCompat.effect(effect);
         int n = EffectOverloadApi.count(e, m);
-        return n == expected ? null : m.getDescriptionId() + ": " + n + " doses, expected " + expected;
+        return n == expected ? null : m.getDescriptionId() + ": " + n + " stacks, expected " + expected;
     }
 
     /** A vanilla effect by its id ("haste"): the MobEffects field names change between versions. */
@@ -62,7 +62,7 @@ final class Scenarios {
         return Compat.effect(Compat.id("minecraft", path));
     }
 
-    private static MobEffectInstance dose(String path, int ticks, int amplifier) {
+    private static MobEffectInstance stack(String path, int ticks, int amplifier) {
         return new MobEffectInstance(Compat.ref(byId(path)), ticks, amplifier);
     }
 
@@ -70,12 +70,12 @@ final class Scenarios {
         return count(e, (Object) byId(path), expected);
     }
 
-    /** The test data pack (dev/modtest.toml files_server) with Regeneration capped at {@code regeneration} doses. */
+    /** The test data pack (dev/modtest.toml files_server) with Regeneration capped at {@code regeneration} stacks. */
     static final String TEST_PACK_SETTINGS = "world/datapacks/eo_test/data/effect_overload/settings.json";
 
     private static void writeTestSettings(int regeneration) {
         try {
-            java.nio.file.Files.write(java.nio.file.Paths.get(TEST_PACK_SETTINGS), ("{\"max_doses_by_effect\": {\"minecraft:regeneration\": "
+            java.nio.file.Files.write(java.nio.file.Paths.get(TEST_PACK_SETTINGS), ("{\"max_stacks_by_effect\": {\"minecraft:regeneration\": "
                 + regeneration + "}, \"effect_strength\": {\"effect_overload:warding\": 0.5}}\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
         } catch (java.io.IOException e) {
             throw new IllegalStateException("could not write " + TEST_PACK_SETTINGS, e);
@@ -104,11 +104,11 @@ final class Scenarios {
                         && p.getAttribute(Compat.ref(EffectOverloadAttributes.duration(MobEffectCategory.HARMFUL))) != null ? null
                         : "a pig has no Effect Overload attributes";
                 })
-                .check("single_dose_tag", srv -> EffectOverloadSettings.of(srv).singleDose(TestCompat.effect(MobEffects.NIGHT_VISION)) ? null
-                    : "night vision is not in #effect_overload:single_dose (the mod's data not loaded?)");
+                .check("single_stack_tag", srv -> EffectOverloadSettings.of(srv).singleStack(TestCompat.effect(MobEffects.NIGHT_VISION)) ? null
+                    : "night vision is not in #effect_overload:single_stack (the mod's data not loaded?)");
         }
 
-        if (s.scene("doses")) {
+        if (s.scene("stacks")) {
             s.run(srv -> reset(srv, "pig", "src1", "src2"))
                 .waitTicks(2)
                 .run(srv -> {
@@ -116,7 +116,7 @@ final class Scenarios {
                     TestCompat.addEffect(p, speed(600), src(srv, "src1"));
                     TestCompat.addEffect(p, speed(600), src(srv, "src2"));
                 })
-                .check("two_sources_two_doses", srv -> {
+                .check("two_sources_two_stacks", srv -> {
                     LivingEntity p = pig(srv, "pig");
                     String c = count(p, MobEffects.MOVEMENT_SPEED, 2);
                     if (c != null) return c;
@@ -133,10 +133,10 @@ final class Scenarios {
                     LivingEntity p = pig(srv, "pig");
                     String c = count(p, MobEffects.MOVEMENT_SPEED, 2);
                     if (c != null) return c;
-                    for (Dose d : EffectOverloadApi.doses(p)) {
+                    for (EffectStack d : EffectOverloadApi.stacks(p)) {
                         if (src(srv, "src1").getUUID().equals(d.source()) && d.instance().getDuration() > 1000) return null;
                     }
-                    return "src1's dose was not extended to 1200 ticks";
+                    return "src1's stack was not extended to 1200 ticks";
                 })
                 .run(srv -> {
                     LivingEntity p = pig(srv, "pig");
@@ -144,11 +144,11 @@ final class Scenarios {
                     p.addEffect(speed(300));
                     p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 300, 0, true, true));
                 })
-                .check("ambient_is_one_dose", srv -> count(pig(srv, "pig"), MobEffects.MOVEMENT_SPEED, 3))
+                .check("ambient_is_one_stack", srv -> count(pig(srv, "pig"), MobEffects.MOVEMENT_SPEED, 3))
                 .check("ambient_keeps_vanilla_modifier", srv -> TestCompat.speedModifier(TestCompat.speed(pig(srv, "pig")))
-                    != null ? null : "the ambient Speed dose does not use vanilla's modifier UUID")
+                    != null ? null : "the ambient Speed stack does not use vanilla's modifier UUID")
                 .run(srv -> pig(srv, "pig").removeEffect(MobEffects.MOVEMENT_SPEED))
-                .check("remove_clears_every_dose", srv -> {
+                .check("remove_clears_every_stack", srv -> {
                     LivingEntity p = pig(srv, "pig");
                     String c = count(p, MobEffects.MOVEMENT_SPEED, 0);
                     if (c != null) return c;
@@ -157,7 +157,7 @@ final class Scenarios {
                 });
         }
 
-        if (s.scene("single_dose")) {
+        if (s.scene("single_stack")) {
             s.run(srv -> reset(srv, "pig", "src1", "src2"))
                 .waitTicks(2)
                 .run(srv -> {
@@ -165,22 +165,22 @@ final class Scenarios {
                     TestCompat.addEffect(p, new MobEffectInstance(MobEffects.NIGHT_VISION, 600), src(srv, "src1"));
                     TestCompat.addEffect(p, new MobEffectInstance(MobEffects.NIGHT_VISION, 600), src(srv, "src2"));
                 })
-                .check("night_vision_one_dose", srv -> count(pig(srv, "pig"), MobEffects.NIGHT_VISION, 1));
+                .check("night_vision_one_stack", srv -> count(pig(srv, "pig"), MobEffects.NIGHT_VISION, 1));
         }
 
-        if (s.scene("max_doses")) {
+        if (s.scene("max_stacks")) {
             s.run(srv -> reset(srv, "pig"))
                 .waitTicks(2)
                 .run(srv -> {
                     LivingEntity p = pig(srv, "pig");
-                    for (int i = 0; i < 12; i++) EffectOverloadApi.addDose(p, speed(200 + i * 20), UUID.randomUUID(), null);
+                    for (int i = 0; i < 12; i++) EffectOverloadApi.addStack(p, speed(200 + i * 20), UUID.randomUUID(), null);
                 })
                 .check("capped", srv -> count(pig(srv, "pig"), MobEffects.MOVEMENT_SPEED,
-                    EffectOverloadSettings.of(srv).maxDoses(TestCompat.effect(MobEffects.MOVEMENT_SPEED))))
+                    EffectOverloadSettings.of(srv).maxStacks(TestCompat.effect(MobEffects.MOVEMENT_SPEED))))
                 .check("full_set_refreshes_the_shortest", srv -> {
-                    // 200, 220 ... 340 fill the 8 doses; 360 ... 420 then refresh the four that end first (200 ... 260)
-                    for (Dose d : EffectOverloadApi.doses(pig(srv, "pig"))) {
-                        if (d.instance().getDuration() < 270) return "a dose of " + d.instance().getDuration() + " ticks is left";
+                    // 200, 220 ... 340 fill the 8 stacks; 360 ... 420 then refresh the four that end first (200 ... 260)
+                    for (EffectStack d : EffectOverloadApi.stacks(pig(srv, "pig"))) {
+                        if (d.instance().getDuration() < 270) return "a stack of " + d.instance().getDuration() + " ticks is left";
                     }
                     return null;
                 });
@@ -195,7 +195,7 @@ final class Scenarios {
                     TestCompat.addEffect(p, new MobEffectInstance(MobEffects.ABSORPTION, 600, 0), src(srv, "src2"));
                 })
                 //? if >=1.20.2 {
-                /*// from 1.20.2 Absorption raises the cap (max_absorption: one modifier per dose) and tops the hearts up
+                /*// from 1.20.2 Absorption raises the cap (max_absorption: one modifier per stack) and tops the hearts up
                 .check("absorption_cap", srv -> Probe.near("max absorption",
                     pig(srv, "pig").getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MAX_ABSORPTION), 8.0, 1.0E-4))
                 .check("absorption_hearts", srv -> pig(srv, "pig").getAbsorptionAmount() >= 4.0F ? null
@@ -207,7 +207,7 @@ final class Scenarios {
                 .check("absorption_removed", srv -> Probe.near("absorption", pig(srv, "pig").getAbsorptionAmount(), 0.0, 1.0E-4));
         }
 
-        if (s.scene("poison_doses_hurt")) {
+        if (s.scene("poison_stacks_hurt")) {
             s.run(srv -> reset(srv, "one", "three", "src1", "src2", "src3"))
                 .waitTicks(2)
                 .run(srv -> {
@@ -221,8 +221,8 @@ final class Scenarios {
                     hurtOne = pig(srv, "one").getMaxHealth() - pig(srv, "one").getHealth();
                     hurtThree = pig(srv, "three").getMaxHealth() - pig(srv, "three").getHealth();
                 })
-                .check("three_doses_hurt_more", srv -> hurtOne > 0 && hurtThree >= hurtOne * 2 ? null
-                    : "one dose took " + hurtOne + " health, three doses " + hurtThree);
+                .check("three_stacks_hurt_more", srv -> hurtOne > 0 && hurtThree >= hurtOne * 2 ? null
+                    : "one stack took " + hurtOne + " health, three stacks " + hurtThree);
         }
 
         if (s.scene("expiry")) {
@@ -234,7 +234,7 @@ final class Scenarios {
                     TestCompat.addEffect(p, speed(600), src(srv, "src2"));
                 })
                 .waitTicks(40)
-                .check("short_dose_ran_out", srv -> count(pig(srv, "pig"), MobEffects.MOVEMENT_SPEED, 1))
+                .check("short_stack_ran_out", srv -> count(pig(srv, "pig"), MobEffects.MOVEMENT_SPEED, 1))
                 .check("its_modifier_went_with_it", srv -> {
                     AttributeInstance a = TestCompat.speed(pig(srv, "pig"));
                     return Probe.near("pig speed", a.getValue(), a.getBaseValue() * 1.2, 1.0E-4);
@@ -256,17 +256,17 @@ final class Scenarios {
                     return vanilla == 2 ? null : "ActiveEffects has " + vanilla + " entries, expected the "
                         + "strongest Speed and Regeneration";
                 })
-                .check("doses_survive", srv -> {
+                .check("stacks_survive", srv -> {
                     LivingEntity copy = TestCompat.pig(srv);
                     TestCompat.load(copy, saved);
                     String c = count(copy, MobEffects.MOVEMENT_SPEED, 2);
                     if (c != null) return c;
                     MobEffectInstance strongest = copy.getEffect(MobEffects.MOVEMENT_SPEED);
-                    return strongest != null && strongest.getAmplifier() == 1 ? null : "getEffect is not the level II dose";
+                    return strongest != null && strongest.getAmplifier() == 1 ? null : "getEffect is not the level II stack";
                 })
                 .check("vanilla_save_imports", srv -> {
                     CompoundTag plain = saved.copy();
-                    plain.remove("effect_overload:doses");
+                    plain.remove("effect_overload:stacks");
                     LivingEntity copy = TestCompat.pig(srv);
                     TestCompat.load(copy, plain);
                     return count(copy, MobEffects.MOVEMENT_SPEED, 1) == null && copy.hasEffect(MobEffects.REGENERATION) ? null
@@ -327,9 +327,9 @@ final class Scenarios {
             s.run(srv -> reset(srv, "pig"))
                 .waitTicks(2)
                 .run(srv -> Probe.cmd(srv, "effect give @e[tag=mt_pig] minecraft:strength 30 0 true 3"))
-                .check("three_doses", srv -> count(pig(srv, "pig"), MobEffects.DAMAGE_BOOST, 3))
+                .check("three_stacks", srv -> count(pig(srv, "pig"), MobEffects.DAMAGE_BOOST, 3))
                 .run(srv -> Probe.cmd(srv, "effect give @e[tag=mt_pig] minecraft:strength 30 0"))
-                .check("console_dose_added", srv -> count(pig(srv, "pig"), MobEffects.DAMAGE_BOOST, 4))
+                .check("console_stack_added", srv -> count(pig(srv, "pig"), MobEffects.DAMAGE_BOOST, 4))
                 .run(srv -> Probe.cmd(srv, "effect clear @e[tag=mt_pig] minecraft:strength"))
                 .check("cleared", srv -> count(pig(srv, "pig"), MobEffects.DAMAGE_BOOST, 0));
         }
@@ -344,7 +344,7 @@ final class Scenarios {
                     p.addEffect(new MobEffectInstance(MobEffects.POISON, 600));
                     new ItemStack(Items.MILK_BUCKET).finishUsingItem(TestCompat.overworld(srv), p);
                 })
-                .check("milk_cures_every_dose", srv -> pig(srv, "pig").getActiveEffects().isEmpty() ? null
+                .check("milk_cures_every_stack", srv -> pig(srv, "pig").getActiveEffects().isEmpty() ? null
                     : "left after milk: " + pig(srv, "pig").getActiveEffects())
                 .run(srv -> Probe.cmd(srv, "kill @e[type=!minecraft:player]"));
         }
@@ -355,17 +355,17 @@ final class Scenarios {
                 .waitTicks(2)
                 .check("tags_merge", srv -> {
                     EffectOverloadSettings st = EffectOverloadSettings.of(srv);
-                    if (!st.singleDose(byId("haste"))) return "haste is not single dose (the test data pack is not loaded?)";
-                    return st.singleDose(TestCompat.effect(MobEffects.NIGHT_VISION)) ? null : "the pack replaced the mod's single_dose tag";
+                    if (!st.singleStack(byId("haste"))) return "haste is not single stack (the test data pack is not loaded?)";
+                    return st.singleStack(TestCompat.effect(MobEffects.NIGHT_VISION)) ? null : "the pack replaced the mod's single_stack tag";
                 })
                 .run(srv -> {
-                    for (String t : new String[]{"src1", "src2", "src3"}) TestCompat.addEffect(pig(srv, "pig"), dose("regeneration", 600, 0), src(srv, t));
+                    for (String t : new String[]{"src1", "src2", "src3"}) TestCompat.addEffect(pig(srv, "pig"), stack("regeneration", 600, 0), src(srv, t));
                 })
-                .check("max_doses_by_effect", srv -> count(pig(srv, "pig"), "regeneration", 2))
+                .check("max_stacks_by_effect", srv -> count(pig(srv, "pig"), "regeneration", 2))
                 .run(srv -> {
                     LivingEntity q = pig(srv, "pig2");
                     q.addEffect(new MobEffectInstance(Compat.ref(EffectOverloadEffects.immunity), 1000, 3)); // avoids any effect
-                    TestCompat.addEffect(q, dose("luck", 400, 0), src(srv, "src1"));
+                    TestCompat.addEffect(q, stack("luck", 400, 0), src(srv, "src1"));
                     TestCompat.addEffect(q, speed(400), src(srv, "src1"));
                 })
                 .check("unavoidable", srv -> {
@@ -375,8 +375,8 @@ final class Scenarios {
                 .run(srv -> {
                     LivingEntity p = pig(srv, "pig");
                     p.addEffect(new MobEffectInstance(Compat.ref(EffectOverloadEffects.vulnerability), 1000, 0)); // harmful x1.5
-                    TestCompat.addEffect(p, dose("unluck", 200, 0), src(srv, "src1"));
-                    TestCompat.addEffect(p, dose("weakness", 200, 0), src(srv, "src1"));
+                    TestCompat.addEffect(p, stack("unluck", 200, 0), src(srv, "src1"));
+                    TestCompat.addEffect(p, stack("weakness", 200, 0), src(srv, "src1"));
                 })
                 .check("fixed_duration", srv -> {
                     MobEffectInstance unluck = pig(srv, "pig").getEffect(Compat.ref(byId("unluck")));
@@ -400,7 +400,7 @@ final class Scenarios {
                 Probe.cmd(srv, "reload");
             })
                 .eventually("reload_rereads_packs", 200, srv -> {
-                    int n = EffectOverloadSettings.of(srv).maxDoses(byId("regeneration"));
+                    int n = EffectOverloadSettings.of(srv).maxStacks(byId("regeneration"));
                     return n == 3 ? null : "regeneration cap " + n + " after /reload, expected 3";
                 })
                 .run(srv -> writeTestSettings(2));
@@ -408,7 +408,7 @@ final class Scenarios {
     }
 
     static void player(Script<MinecraftServer> s) {
-        if (s.scene("player_doses")) {
+        if (s.scene("player_stacks")) {
             s.run(srv -> {
                 ServerPlayer p = SelfTest.player(srv);
                 String name = p.getScoreboardName();
@@ -421,7 +421,7 @@ final class Scenarios {
                     TestCompat.addEffect(p, new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 20 * 120, 0), src(srv, "src1"));
                     TestCompat.addEffect(p, new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 20 * 120, 0), src(srv, "src2"));
                 })
-                .check("server_two_doses", srv -> count(SelfTest.player(srv), MobEffects.MOVEMENT_SPEED, 2))
+                .check("server_two_stacks", srv -> count(SelfTest.player(srv), MobEffects.MOVEMENT_SPEED, 2))
                 .waitTicks(100)
                 .run(srv -> Probe.cmd(srv, "execute in minecraft:the_nether run tp " + SelfTest.player(srv).getScoreboardName() + " 0 128 0"))
                 .waitTicks(100)

@@ -1,4 +1,4 @@
-package dev.utherhel.effectoverload.dose;
+package dev.utherhel.effectoverload.stack;
 
 import java.util.AbstractCollection;
 import java.util.ArrayList;
@@ -17,26 +17,26 @@ import net.minecraft.world.effect.MobEffectInstance;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Every dose on one living entity, in the order they were added. The entity's vanilla {@code activeEffects} map is
- * kept as a mirror holding the strongest dose of each effect, so vanilla and other mods that read that map (or call
+ * Every stack on one living entity, in the order they were added. The entity's vanilla {@code activeEffects} map is
+ * kept as a mirror holding the strongest stack of each effect, so vanilla and other mods that read that map (or call
  * {@code getEffect}, {@code hasEffect}, {@code getActiveEffectsMap}) see sensible values, and vanilla's own save code
- * writes the strongest doses as plain {@code ActiveEffects} (a world stays readable without the mod).
+ * writes the strongest stacks as plain {@code ActiveEffects} (a world stays readable without the mod).
  */
-public final class Doses {
-    public static final String TAG = "effect_overload:doses";
+public final class EffectStacks {
+    public static final String TAG = "effect_overload:stacks";
 
-    private final List<Dose> doses = new ArrayList<>();
+    private final List<EffectStack> stacks = new ArrayList<>();
     /** Keyed by whatever {@code MobEffectInstance.getEffect()} returns in this version (the effect, or its holder). */
     @SuppressWarnings("rawtypes")
     private final Map mirror;
     /**
-     * What {@code getActiveEffects()} returns: a live view of every dose's instance. Like vanilla's
+     * What {@code getActiveEffects()} returns: a live view of every stack's instance. Like vanilla's
      * {@code activeEffects.values()} it supports removal through its iterator (without callbacks, as in vanilla).
      */
     private final Collection<MobEffectInstance> instances = new AbstractCollection<MobEffectInstance>() {
         @Override
         public Iterator<MobEffectInstance> iterator() {
-            Iterator<Dose> it = doses.iterator();
+            Iterator<EffectStack> it = stacks.iterator();
             return new Iterator<MobEffectInstance>() {
                 @Override
                 public boolean hasNext() {
@@ -58,25 +58,25 @@ public final class Doses {
 
         @Override
         public int size() {
-            return doses.size();
+            return stacks.size();
         }
     };
 
-    public Doses(Map<?, MobEffectInstance> mirror) {
+    public EffectStacks(Map<?, MobEffectInstance> mirror) {
         this.mirror = mirror;
     }
 
-    public List<Dose> all() {
-        return Collections.unmodifiableList(doses);
+    public List<EffectStack> all() {
+        return Collections.unmodifiableList(stacks);
     }
 
-    /** Every dose's effect instance (the live objects). */
+    /** Every stack's effect instance (the live objects). */
     public Collection<MobEffectInstance> instances() {
         return instances;
     }
 
     public boolean isEmpty() {
-        return doses.isEmpty();
+        return stacks.isEmpty();
     }
 
     public boolean has(MobEffect effect) {
@@ -85,33 +85,33 @@ public final class Doses {
 
     public int count(MobEffect effect) {
         int n = 0;
-        for (Dose d : doses) if (d.effect() == effect) n++;
+        for (EffectStack d : stacks) if (d.effect() == effect) n++;
         return n;
     }
 
-    public List<Dose> of(MobEffect effect) {
-        List<Dose> out = new ArrayList<>(2);
-        for (Dose d : doses) if (d.effect() == effect) out.add(d);
+    public List<EffectStack> of(MobEffect effect) {
+        List<EffectStack> out = new ArrayList<>(2);
+        for (EffectStack d : stacks) if (d.effect() == effect) out.add(d);
         return out;
     }
 
     @Nullable
-    public Dose find(MobEffect effect, @Nullable UUID source) {
-        for (Dose d : doses) if (d.effect() == effect && Objects.equals(d.source(), source)) return d;
+    public EffectStack find(MobEffect effect, @Nullable UUID source) {
+        for (EffectStack d : stacks) if (d.effect() == effect && Objects.equals(d.source(), source)) return d;
         return null;
     }
 
     @Nullable
-    public Dose byId(UUID id) {
-        for (Dose d : doses) if (d.id().equals(id)) return d;
+    public EffectStack byId(UUID id) {
+        for (EffectStack d : stacks) if (d.id().equals(id)) return d;
         return null;
     }
 
-    /** The dose of {@code effect} that ends first (infinite ones last): the one a full set of doses gives way. */
+    /** The stack of {@code effect} that ends first (infinite ones last): the one a full set of stacks gives way. */
     @Nullable
-    public Dose endingFirst(MobEffect effect) {
-        Dose best = null;
-        for (Dose d : doses) {
+    public EffectStack endingFirst(MobEffect effect) {
+        EffectStack best = null;
+        for (EffectStack d : stacks) {
             if (d.effect() != effect) continue;
             if (best == null || endsBefore(d.instance(), best.instance())) best = d;
         }
@@ -123,25 +123,25 @@ public final class Doses {
         return a.getDuration() < b.getDuration();
     }
 
-    public void add(Dose dose) {
-        doses.add(dose);
+    public void add(EffectStack stack) {
+        stacks.add(stack);
         changed();
     }
 
-    public void replace(Dose dose, MobEffectInstance with) {
-        dose.replace(with);
+    public void replace(EffectStack stack, MobEffectInstance with) {
+        stack.replace(with);
         changed();
     }
 
-    public boolean remove(Dose dose) {
-        boolean removed = doses.remove(dose);
+    public boolean remove(EffectStack stack) {
+        boolean removed = stacks.remove(stack);
         if (removed) changed();
         return removed;
     }
 
-    public List<Dose> removeIf(Predicate<Dose> filter) {
-        List<Dose> removed = new ArrayList<>();
-        doses.removeIf(d -> {
+    public List<EffectStack> removeIf(Predicate<EffectStack> filter) {
+        List<EffectStack> removed = new ArrayList<>();
+        stacks.removeIf(d -> {
             if (!filter.test(d)) return false;
             removed.add(d);
             return true;
@@ -151,43 +151,43 @@ public final class Doses {
     }
 
     public void clear() {
-        doses.clear();
+        stacks.clear();
         changed();
     }
 
-    /** Rebuilds the mirror; call after a dose changed in place (amplifier, duration). */
+    /** Rebuilds the mirror; call after a stack changed in place (amplifier, duration). */
     @SuppressWarnings("unchecked")
     public void changed() {
         mirror.clear();
-        for (Dose d : doses) {
+        for (EffectStack d : stacks) {
             MobEffectInstance i = d.instance();
             MobEffectInstance current = (MobEffectInstance) mirror.get(i.getEffect());
-            if (current == null || Dose.compareStrength(i, current) > 0) mirror.put(i.getEffect(), i);
+            if (current == null || EffectStack.compareStrength(i, current) > 0) mirror.put(i.getEffect(), i);
         }
     }
 
-    /** Every dose as NBT, for {@link #TAG} (vanilla saves the mirror as its own effect list). */
+    /** Every stack as NBT, for {@link #TAG} (vanilla saves the mirror as its own effect list). */
     public List<CompoundTag> save() {
-        List<CompoundTag> out = new ArrayList<>(doses.size());
-        for (Dose d : doses) out.add(d.save());
+        List<CompoundTag> out = new ArrayList<>(stacks.size());
+        for (EffectStack d : stacks) out.add(d.save());
         return out;
     }
 
     /**
-     * Reads the doses after vanilla filled the mirror from its own effect list. A world saved without Effect Overload
-     * ({@code saved} null) keeps its effects: each becomes an ambient dose.
+     * Reads the stacks after vanilla filled the mirror from its own effect list. A world saved without Effect Overload
+     * ({@code saved} null) keeps its effects: each becomes an ambient stack.
      */
     @SuppressWarnings("unchecked")
     public void load(@Nullable List<CompoundTag> saved) {
         List<MobEffectInstance> vanilla = new ArrayList<>((Collection<MobEffectInstance>) mirror.values());
-        doses.clear();
+        stacks.clear();
         if (saved != null) {
             for (CompoundTag t : saved) {
-                Dose d = Dose.load(t);
-                if (d != null) doses.add(d);
+                EffectStack d = EffectStack.load(t);
+                if (d != null) stacks.add(d);
             }
         } else {
-            for (MobEffectInstance i : vanilla) doses.add(new Dose(UUID.randomUUID(), null, i));
+            for (MobEffectInstance i : vanilla) stacks.add(new EffectStack(UUID.randomUUID(), null, i));
         }
         changed();
     }

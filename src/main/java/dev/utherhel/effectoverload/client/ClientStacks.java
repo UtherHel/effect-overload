@@ -1,8 +1,8 @@
 package dev.utherhel.effectoverload.client;
 
-import dev.utherhel.effectoverload.dose.Dose;
-import dev.utherhel.effectoverload.dose.DoseHolder;
-import dev.utherhel.effectoverload.network.DosePackets;
+import dev.utherhel.effectoverload.stack.EffectStack;
+import dev.utherhel.effectoverload.stack.StackHolder;
+import dev.utherhel.effectoverload.network.StackPackets;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
@@ -11,14 +11,14 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 
 /**
- * Applies the server's dose packets to the client's entities, on the client thread. The first packet also marks the
+ * Applies the server's stack packets to the client's entities, on the client thread. The first packet also marks the
  * connection as one to a server with Effect Overload: only then are vanilla's effect packets dropped (on a server
  * without the mod they are all the client gets).
  */
-public final class ClientDoses {
+public final class ClientStacks {
     private static volatile Object modConnection;
 
-    private ClientDoses() {
+    private ClientStacks() {
     }
 
     /** Is {@code connection} (the client's packet listener) a connection to a server with Effect Overload? */
@@ -27,10 +27,10 @@ public final class ClientDoses {
     }
 
     public static void handle(byte[] message) {
-        handle(DosePackets.Message.read(message));
+        handle(StackPackets.Message.read(message));
     }
 
-    public static void handle(DosePackets.Message m) {
+    public static void handle(StackPackets.Message m) {
         Minecraft mc = Minecraft.getInstance();
         modConnection = mc.getConnection();
         mc.execute(() -> {
@@ -38,20 +38,20 @@ public final class ClientDoses {
             Entity e = mc.level.getEntity(m.entityId());
             if (!(e instanceof LivingEntity)) return;
             LivingEntity living = (LivingEntity) e;
-            DoseHolder holder = DoseHolder.of(living);
+            StackHolder holder = StackHolder.of(living);
             if (m.removed() != null) {
                 holder.effectoverload$forget(m.removed());
                 return;
             }
-            List<Dose> doses = new ArrayList<>(m.doses().size());
-            for (CompoundTag t : m.doses()) {
-                Dose d = t == null ? null : Dose.load(t);
-                if (d != null) doses.add(d);
+            List<EffectStack> stacks = new ArrayList<>(m.stacks().size());
+            for (CompoundTag t : m.stacks()) {
+                EffectStack d = t == null ? null : EffectStack.load(t);
+                if (d != null) stacks.add(d);
             }
             if (m.all()) {
-                holder.effectoverload$receiveAll(doses);
+                holder.effectoverload$receiveAll(stacks);
             } else {
-                for (Dose d : doses) holder.effectoverload$receive(d);
+                for (EffectStack d : stacks) holder.effectoverload$receive(d);
             }
         });
     }

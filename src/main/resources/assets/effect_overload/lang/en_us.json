@@ -17,7 +17,7 @@
   "enchantment.effect_overload.cleansing": "Cleansing",
   "enchantment.effect_overload.cleansing.desc": "Harmful effects wear off sooner.",
 
-  "effect_overload.doses": "x%s",
-  "commands.effect_overload.effect.give.single": "Applied %s doses of %s to %s for %s seconds",
-  "commands.effect_overload.effect.give.multiple": "Applied %s doses of %s to %s targets for %s seconds"
+  "effect_overload.stacks": "x%s",
+  "commands.effect_overload.effect.give.single": "Applied %s stacks of %s to %s for %s seconds",
+  "commands.effect_overload.effect.give.multiple": "Applied %s stacks of %s to %s targets for %s seconds"
 }

@@ -4,7 +4,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 
 /**
  * Whether an effect shows in the HUD and the inventory. Forge and NeoForge let an effect hide itself
- * ({@code IClientMobEffectExtensions}); their modules plug that in, so the dose counts land on the icons vanilla
+ * ({@code IClientMobEffectExtensions}); their modules plug that in, so the stack counts land on the icons vanilla
  * actually drew. Elsewhere every effect shows.
  */
 public interface EffectRendering {

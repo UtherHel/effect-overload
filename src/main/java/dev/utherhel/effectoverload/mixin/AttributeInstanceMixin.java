@@ -1,6 +1,6 @@
 package dev.utherhel.effectoverload.mixin;
 
-import dev.utherhel.effectoverload.dose.DoseContext;
+import dev.utherhel.effectoverload.stack.StackContext;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -16,7 +16,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 /*import net.minecraft.world.entity.ai.attributes.ModifiableAttributeInstance;
 *///?}
 
-/** Per-dose attribute modifier ids, see {@link DoseContext}; outside a dose's callbacks it changes nothing. */
+/** Per-stack attribute modifier ids, see {@link StackContext}; outside a stack's callbacks it changes nothing. */
 //? if >=1.16 {
 @Mixin(AttributeInstance.class)
 //?} else {
@@ -28,26 +28,26 @@ public abstract class AttributeInstanceMixin {
     //?} else {
     /*@ModifyVariable(method = "addModifier", at = @At("HEAD"), argsOnly = true)
     *///?}
-    private AttributeModifier effectoverload$doseModifier(AttributeModifier modifier) {
-        return DoseContext.remap(modifier);
+    private AttributeModifier effectoverload$stackModifier(AttributeModifier modifier) {
+        return StackContext.remap(modifier);
     }
 
     //? if >=1.21 {
     /*@ModifyVariable(method = "removeModifier(Lnet/minecraft/resources/ResourceLocation;)Z", at = @At("HEAD"), argsOnly = true)
-    private ResourceLocation effectoverload$doseModifierId(ResourceLocation id) {
-        return DoseContext.modifierId(id);
+    private ResourceLocation effectoverload$stackModifierId(ResourceLocation id) {
+        return StackContext.modifierId(id);
     }
     *///?} else {
     @ModifyVariable(method = "removeModifier(Ljava/util/UUID;)V", at = @At("HEAD"), argsOnly = true)
-    private UUID effectoverload$doseModifierId(UUID id) {
-        return DoseContext.modifierId(id);
+    private UUID effectoverload$stackModifierId(UUID id) {
+        return StackContext.modifierId(id);
     }
     //?}
 
     //? if <1.20.2 {
     @ModifyVariable(method = "removeModifier(Lnet/minecraft/world/entity/ai/attributes/AttributeModifier;)V", at = @At("HEAD"), argsOnly = true)
-    private AttributeModifier effectoverload$doseModifierRemoved(AttributeModifier modifier) {
-        return DoseContext.remap(modifier);
+    private AttributeModifier effectoverload$stackModifierRemoved(AttributeModifier modifier) {
+        return StackContext.remap(modifier);
     }
     //?}
 }

@@ -14,21 +14,21 @@ public interface EffectOverloadPlatform {
     EffectOverloadPlatform NONE = new EffectOverloadPlatform() {
     };
 
-    /** A dose is about to be added or to refresh {@code old} (Forge: {@code MobEffectEvent.Added}). */
+    /** A stack is about to be added or to refresh {@code old} (Forge: {@code MobEffectEvent.Added}). */
     default void onAdded(LivingEntity entity, @Nullable MobEffectInstance old, MobEffectInstance added, @Nullable Entity source) {
     }
 
-    /** May every dose of {@code effect} be removed (Forge: cancelable {@code MobEffectEvent.Remove})? */
+    /** May every stack of {@code effect} be removed (Forge: cancelable {@code MobEffectEvent.Remove})? */
     default boolean mayRemove(LivingEntity entity, MobEffect effect) {
         return true;
     }
 
-    /** May this dose be removed (Forge: cancelable {@code MobEffectEvent.Remove})? */
+    /** May this stack be removed (Forge: cancelable {@code MobEffectEvent.Remove})? */
     default boolean mayRemove(LivingEntity entity, MobEffectInstance instance) {
         return true;
     }
 
-    /** A dose ran out (Forge: {@code MobEffectEvent.Expired}). */
+    /** A stack ran out (Forge: {@code MobEffectEvent.Expired}). */
     default void onExpired(LivingEntity entity, MobEffectInstance instance) {
     }
 }

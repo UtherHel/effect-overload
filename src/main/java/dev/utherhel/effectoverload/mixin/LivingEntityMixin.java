@@ -4,13 +4,13 @@ import dev.utherhel.effectoverload.Compat;
 import dev.utherhel.effectoverload.EffectOverload;
 import dev.utherhel.effectoverload.attribute.EffectOverloadAttributes;
 import dev.utherhel.effectoverload.config.EffectOverloadSettings;
-import dev.utherhel.effectoverload.dose.Dose;
-import dev.utherhel.effectoverload.dose.DoseContext;
-import dev.utherhel.effectoverload.dose.DoseHolder;
-import dev.utherhel.effectoverload.dose.DoseRules;
-import dev.utherhel.effectoverload.dose.DoseView;
-import dev.utherhel.effectoverload.dose.Doses;
-import dev.utherhel.effectoverload.network.DosePackets;
+import dev.utherhel.effectoverload.stack.EffectStack;
+import dev.utherhel.effectoverload.stack.StackContext;
+import dev.utherhel.effectoverload.stack.StackHolder;
+import dev.utherhel.effectoverload.stack.StackRules;
+import dev.utherhel.effectoverload.stack.StackView;
+import dev.utherhel.effectoverload.stack.EffectStacks;
+import dev.utherhel.effectoverload.network.StackPackets;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -44,13 +44,13 @@ import net.minecraft.world.level.storage.ValueOutput;
 *///?}
 
 /**
- * Doses on every living entity. The effect methods are taken over at their head (instead of {@code @Overwrite}, so
+ * Effect stacks on every living entity. The effect methods are taken over at their head (instead of {@code @Overwrite}, so
  * other mods' injections into them still apply); the {@code onEffectAdded / Updated / Removed} callbacks stay vanilla
- * and run once per dose, inside {@link DoseContext} so every dose keeps its own attribute modifiers.
+ * and run once per stack, inside {@link StackContext} so every stack keeps its own attribute modifiers.
  */
 @Mixin(LivingEntity.class)
-public abstract class LivingEntityMixin implements DoseHolder {
-    /** Keyed by the effect up to 1.20.4 and by its holder from 1.20.5; only {@link Doses} writes it. */
+public abstract class LivingEntityMixin implements StackHolder {
+    /** Keyed by the effect up to 1.20.4 and by its holder from 1.20.5; only {@link EffectStacks} writes it. */
     @Shadow @Final private Map<?, MobEffectInstance> activeEffects;
     @Shadow protected boolean effectsDirty;
 
@@ -68,12 +68,12 @@ public abstract class LivingEntityMixin implements DoseHolder {
     @Shadow protected abstract void onEffectRemoved(MobEffectInstance instance);
     //?}
 
-    @Unique private Doses effectoverload$doses;
+    @Unique private EffectStacks effectoverload$stacks;
 
     @Override
-    public Doses effectoverload$doses() {
-        if (effectoverload$doses == null) effectoverload$doses = new Doses(activeEffects);
-        return effectoverload$doses;
+    public EffectStacks effectoverload$stacks() {
+        if (effectoverload$stacks == null) effectoverload$stacks = new EffectStacks(activeEffects);
+        return effectoverload$stacks;
     }
 
     @Unique
@@ -117,12 +117,12 @@ public abstract class LivingEntityMixin implements DoseHolder {
     /* ---------------------------------------------------------------- reading */
 
     @Inject(method = "getActiveEffects", at = @At("HEAD"), cancellable = true)
-    private void effectoverload$allDoses(CallbackInfoReturnable<Collection<MobEffectInstance>> cir) {
-        Collection<MobEffectInstance> all = effectoverload$doses().instances();
-        cir.setReturnValue(DoseView.active() ? DoseView.grouped(all) : all);
+    private void effectoverload$allStacks(CallbackInfoReturnable<Collection<MobEffectInstance>> cir) {
+        Collection<MobEffectInstance> all = effectoverload$stacks().instances();
+        cir.setReturnValue(StackView.active() ? StackView.grouped(all) : all);
     }
 
-    // getActiveEffectsMap / hasEffect / getEffect stay vanilla: they read the mirror (strongest dose per effect)
+    // getActiveEffectsMap / hasEffect / getEffect stay vanilla: they read the mirror (strongest stack per effect)
 
     /* ---------------------------------------------------------------- adding */
 
@@ -131,7 +131,7 @@ public abstract class LivingEntityMixin implements DoseHolder {
         at = @At("HEAD"), cancellable = true)
     private void effectoverload$addEffect(MobEffectInstance instance, @Nullable Entity source, CallbackInfoReturnable<Boolean> cir) {
     //?} else {
-    /*// up to 1.16 vanilla passes no source: its own effects are ambient doses (the API and /effect still add sourced ones)
+    /*// up to 1.16 vanilla passes no source: its own effects are ambient stacks (the API and /effect still add sourced ones)
     @Inject(method = "addEffect(Lnet/minecraft/world/effect/MobEffectInstance;)Z", at = @At("HEAD"), cancellable = true)
     private void effectoverload$addEffect(MobEffectInstance instance, CallbackInfoReturnable<Boolean> cir) {
         Entity source = null;
@@ -140,14 +140,14 @@ public abstract class LivingEntityMixin implements DoseHolder {
             cir.setReturnValue(false);
             return;
         }
-        cir.setReturnValue(effectoverload$apply(instance, DoseRules.key(effectoverload$self(), Compat.effect(instance), source), source, false));
+        cir.setReturnValue(effectoverload$apply(instance, StackRules.key(effectoverload$self(), Compat.effect(instance), source), source, false));
     }
 
     //? if >=1.17 {
     @Inject(method = "forceAddEffect", at = @At("HEAD"), cancellable = true)
     private void effectoverload$forceAddEffect(MobEffectInstance instance, @Nullable Entity source, CallbackInfo ci) {
         ci.cancel();
-        if (canBeAffected(instance)) effectoverload$apply(instance, DoseRules.key(effectoverload$self(), Compat.effect(instance), source), source, true);
+        if (canBeAffected(instance)) effectoverload$apply(instance, StackRules.key(effectoverload$self(), Compat.effect(instance), source), source, true);
     }
     //?} else if >=1.16 {
     /*// client-only in 1.16 (the effect packets): absent from the dedicated server
@@ -161,35 +161,35 @@ public abstract class LivingEntityMixin implements DoseHolder {
     @Override
     public boolean effectoverload$apply(MobEffectInstance instance, @Nullable UUID key, @Nullable Entity source, boolean force) {
         LivingEntity self = effectoverload$self();
-        Doses doses = effectoverload$doses();
+        EffectStacks stacks = effectoverload$stacks();
         MobEffect effect = Compat.effect(instance);
-        Dose dose = doses.find(effect, key);
+        EffectStack stack = stacks.find(effect, key);
         if (!force && effectoverload$server()) {
-            if (dose == null && EffectOverloadAttributes.rollAvoid(self, effect)) return false;
+            if (stack == null && EffectOverloadAttributes.rollAvoid(self, effect)) return false;
             instance = effectoverload$scaled(self, instance);
             if (instance == null) return false;
         }
-        if (dose == null && doses.count(effect) >= EffectOverloadSettings.of(self).maxDoses(effect)) {
-            dose = doses.endingFirst(effect); // a full set: the new dose refreshes the one that ends first
+        if (stack == null && stacks.count(effect) >= EffectOverloadSettings.of(self).maxStacks(effect)) {
+            stack = stacks.endingFirst(effect); // a full set: the new stack refreshes the one that ends first
         }
-        if (effectoverload$server()) EffectOverload.platform().onAdded(self, dose == null ? null : dose.instance(), instance, source);
-        if (dose == null) {
-            Dose added = new Dose(UUID.randomUUID(), key, instance);
-            doses.add(added);
+        if (effectoverload$server()) EffectOverload.platform().onAdded(self, stack == null ? null : stack.instance(), instance, source);
+        if (stack == null) {
+            EffectStack added = new EffectStack(UUID.randomUUID(), key, instance);
+            stacks.add(added);
             MobEffectInstance i = instance;
-            DoseContext.run(added, () -> effectoverload$onAdded(i, source));
+            StackContext.run(added, () -> effectoverload$onAdded(i, source));
             effectoverload$send(added);
             if (!force) effectoverload$started(i);
             return true;
         }
-        Dose d = dose;
+        EffectStack d = stack;
         if (force) {
-            doses.replace(d, instance);
+            stacks.replace(d, instance);
             MobEffectInstance i = instance;
-            DoseContext.run(d, () -> effectoverload$onUpdated(i, true, source));
+            StackContext.run(d, () -> effectoverload$onUpdated(i, true, source));
         } else if (d.instance().update(instance)) {
-            doses.changed();
-            DoseContext.run(d, () -> effectoverload$onUpdated(d.instance(), true, source));
+            stacks.changed();
+            StackContext.run(d, () -> effectoverload$onUpdated(d.instance(), true, source));
         } else {
             effectoverload$started(instance);
             return false;
@@ -207,7 +207,7 @@ public abstract class LivingEntityMixin implements DoseHolder {
         *///?}
     }
 
-    /** The duration attributes; null when they drop the dose. */
+    /** The duration attributes; null when they drop the stack. */
     @Unique
     @Nullable
     private static MobEffectInstance effectoverload$scaled(LivingEntity self, MobEffectInstance instance) {
@@ -236,7 +236,7 @@ public abstract class LivingEntityMixin implements DoseHolder {
     @Nullable
     private MobEffectInstance effectoverload$removeNoUpdate(@Nullable MobEffect effect) {
         MobEffectInstance strongest = effect == null ? null : activeEffects.get(Compat.ref(effect));
-        for (Dose d : effectoverload$doses().removeIf(d -> d.effect() == effect)) effectoverload$sendRemoved(d);
+        for (EffectStack d : effectoverload$stacks().removeIf(d -> d.effect() == effect)) effectoverload$sendRemoved(d);
         return strongest;
     }
 
@@ -254,9 +254,9 @@ public abstract class LivingEntityMixin implements DoseHolder {
     @Unique
     private boolean effectoverload$remove(MobEffect effect) {
         if (effectoverload$server() && !EffectOverload.platform().mayRemove(effectoverload$self(), effect)) return false;
-        List<Dose> removed = effectoverload$doses().removeIf(d -> d.effect() == effect);
-        for (Dose d : removed) {
-            DoseContext.run(d, () -> effectoverload$onRemoved(d.instance()));
+        List<EffectStack> removed = effectoverload$stacks().removeIf(d -> d.effect() == effect);
+        for (EffectStack d : removed) {
+            StackContext.run(d, () -> effectoverload$onRemoved(d.instance()));
             effectoverload$sendRemoved(d);
         }
         return !removed.isEmpty();
@@ -268,7 +268,7 @@ public abstract class LivingEntityMixin implements DoseHolder {
             cir.setReturnValue(false);
             return;
         }
-        boolean any = !effectoverload$doses().isEmpty();
+        boolean any = !effectoverload$stacks().isEmpty();
         effectoverload$removeIf(i -> true);
         cir.setReturnValue(any);
     }
@@ -281,9 +281,9 @@ public abstract class LivingEntityMixin implements DoseHolder {
 
     @Override
     public boolean effectoverload$removeMatching(Predicate<MobEffectInstance> filter) {
-        List<Dose> removed = effectoverload$doses().removeIf(d -> filter.test(d.instance()));
-        for (Dose d : removed) {
-            DoseContext.run(d, () -> effectoverload$onRemoved(d.instance()));
+        List<EffectStack> removed = effectoverload$stacks().removeIf(d -> filter.test(d.instance()));
+        for (EffectStack d : removed) {
+            StackContext.run(d, () -> effectoverload$onRemoved(d.instance()));
             effectoverload$sendRemoved(d);
         }
         return !removed.isEmpty();
@@ -292,18 +292,18 @@ public abstract class LivingEntityMixin implements DoseHolder {
     /* ---------------------------------------------------------------- ticking */
 
     @Inject(method = "tickEffects", at = @At("HEAD"))
-    private void effectoverload$tickDoses(CallbackInfo ci) {
+    private void effectoverload$tickStacks(CallbackInfo ci) {
         LivingEntity self = effectoverload$self();
         boolean server = effectoverload$server();
-        Doses doses = effectoverload$doses();
-        if (!doses.isEmpty()) {
+        EffectStacks stacks = effectoverload$stacks();
+        if (!stacks.isEmpty()) {
             EffectOverloadSettings settings = server ? EffectOverloadSettings.of(self) : null;
             Set<MobEffect> ticked = new HashSet<>();
             boolean changed = false;
-            for (Dose d : new ArrayList<>(doses.all())) {
+            for (EffectStack d : new ArrayList<>(stacks.all())) {
                 MobEffectInstance i = d.instance();
                 int amplifier = i.getAmplifier();
-                Runnable onUpdate = () -> DoseContext.run(d, () -> effectoverload$onUpdated(i, true, null));
+                Runnable onUpdate = () -> StackContext.run(d, () -> effectoverload$onUpdated(i, true, null));
                 boolean alive = settings != null && settings.bypassHurtCooldown(d.effect()) && !ticked.add(d.effect())
                     ? effectoverload$tickBypassingCooldown(self, i, onUpdate)
                     : Compat.tick(i, self, onUpdate);
@@ -311,15 +311,15 @@ public abstract class LivingEntityMixin implements DoseHolder {
                 if (!alive) {
                     if (!server) continue; // the server's remove packet ends it
                     EffectOverload.platform().onExpired(self, i);
-                    doses.remove(d);
-                    DoseContext.run(d, () -> effectoverload$onRemoved(i));
+                    stacks.remove(d);
+                    StackContext.run(d, () -> effectoverload$onRemoved(i));
                     effectoverload$sendRemoved(d);
                 } else if (i.getDuration() % 600 == 0) {
-                    DoseContext.run(d, () -> effectoverload$onUpdated(i, false, null));
+                    StackContext.run(d, () -> effectoverload$onUpdated(i, false, null));
                     effectoverload$send(d);
                 }
             }
-            if (changed) doses.changed();
+            if (changed) stacks.changed();
         }
     }
 
@@ -330,7 +330,7 @@ public abstract class LivingEntityMixin implements DoseHolder {
     }
 
     //? if >=1.21.5 {
-    /*// from 1.21.5 the client ticks its effects in a second loop; the doses tick above
+    /*// from 1.21.5 the client ticks its effects in a second loop; the stacks tick above
     @Redirect(method = "tickEffects", at = @At(value = "INVOKE", target = "Ljava/util/Map;values()Ljava/util/Collection;"))
     private Collection<MobEffectInstance> effectoverload$skipVanillaClientLoop(Map<?, MobEffectInstance> map) {
         return Collections.emptyList();
@@ -338,8 +338,8 @@ public abstract class LivingEntityMixin implements DoseHolder {
     *///?}
 
     /**
-     * A second dose of Poison hurting in the same tick (or within the 10-tick hurt cooldown) as the first would do
-     * nothing in vanilla. The extra doses tick with the cooldown lifted; the entity's own cooldown state is put back
+     * A second stack of Poison hurting in the same tick (or within the 10-tick hurt cooldown) as the first would do
+     * nothing in vanilla. The extra stacks tick with the cooldown lifted; the entity's own cooldown state is put back
      * afterwards, so melee hits are not affected.
      */
     @Unique
@@ -355,41 +355,41 @@ public abstract class LivingEntityMixin implements DoseHolder {
         }
     }
 
-    /** Particle colour and ambience from every dose, not just the strongest of each effect. */
+    /** Particle colour and ambience from every stack, not just the strongest of each effect. */
     //? if >=1.20.5 {
     /*@Redirect(method = "updateSynchronizedMobEffectParticles", at = @At(value = "INVOKE", target = "Ljava/util/Map;values()Ljava/util/Collection;"))
     *///?} else {
     @Redirect(method = "updateInvisibilityStatus", at = @At(value = "INVOKE", target = "Ljava/util/Map;values()Ljava/util/Collection;"))
     //?}
-    private Collection<MobEffectInstance> effectoverload$particleDoses(Map<?, MobEffectInstance> map) {
-        return effectoverload$doses().instances();
+    private Collection<MobEffectInstance> effectoverload$particleStacks(Map<?, MobEffectInstance> map) {
+        return effectoverload$stacks().instances();
     }
 
     /* ---------------------------------------------------------------- saving */
 
-    // vanilla already wrote the strongest doses as its own effect list
+    // vanilla already wrote the strongest stacks as its own effect list
     //? if >=1.21.6 {
     /*@Inject(method = "addAdditionalSaveData", at = @At("TAIL"))
     private void effectoverload$save(ValueOutput out, CallbackInfo ci) {
-        List<CompoundTag> list = effectoverload$doses().save();
-        if (!list.isEmpty()) out.store(Doses.TAG, CompoundTag.CODEC.listOf(), list);
+        List<CompoundTag> list = effectoverload$stacks().save();
+        if (!list.isEmpty()) out.store(EffectStacks.TAG, CompoundTag.CODEC.listOf(), list);
     }
 
     @Inject(method = "readAdditionalSaveData", at = @At("TAIL"))
     private void effectoverload$load(ValueInput in, CallbackInfo ci) {
-        effectoverload$doses().load(in.read(Doses.TAG, CompoundTag.CODEC.listOf()).orElse(null));
+        effectoverload$stacks().load(in.read(EffectStacks.TAG, CompoundTag.CODEC.listOf()).orElse(null));
         effectsDirty = true;
     }
     *///?} else {
     @Inject(method = "addAdditionalSaveData", at = @At("TAIL"))
     private void effectoverload$save(CompoundTag tag, CallbackInfo ci) {
-        List<CompoundTag> list = effectoverload$doses().save();
-        if (!list.isEmpty()) Compat.putList(tag, Doses.TAG, list);
+        List<CompoundTag> list = effectoverload$stacks().save();
+        if (!list.isEmpty()) Compat.putList(tag, EffectStacks.TAG, list);
     }
 
     @Inject(method = "readAdditionalSaveData", at = @At("TAIL"))
     private void effectoverload$load(CompoundTag tag, CallbackInfo ci) {
-        effectoverload$doses().load(Compat.list(tag, Doses.TAG));
+        effectoverload$stacks().load(Compat.list(tag, EffectStacks.TAG));
         effectsDirty = true;
     }
     //?}
@@ -397,38 +397,38 @@ public abstract class LivingEntityMixin implements DoseHolder {
     /* ---------------------------------------------------------------- client side */
 
     @Override
-    public void effectoverload$receive(Dose dose) {
-        Doses doses = effectoverload$doses();
-        Dose known = doses.byId(dose.id());
-        if (known != null) doses.replace(known, dose.instance());
-        else doses.add(dose);
+    public void effectoverload$receive(EffectStack stack) {
+        EffectStacks stacks = effectoverload$stacks();
+        EffectStack known = stacks.byId(stack.id());
+        if (known != null) stacks.replace(known, stack.instance());
+        else stacks.add(stack);
         effectsDirty = true;
     }
 
     @Override
-    public void effectoverload$forget(UUID doseId) {
-        Dose known = effectoverload$doses().byId(doseId);
-        if (known != null) effectoverload$doses().remove(known);
+    public void effectoverload$forget(UUID stackId) {
+        EffectStack known = effectoverload$stacks().byId(stackId);
+        if (known != null) effectoverload$stacks().remove(known);
         effectsDirty = true;
     }
 
     @Override
-    public void effectoverload$receiveAll(Iterable<Dose> all) {
-        Doses doses = effectoverload$doses();
-        doses.clear();
-        for (Dose d : all) doses.add(d);
+    public void effectoverload$receiveAll(Iterable<EffectStack> all) {
+        EffectStacks stacks = effectoverload$stacks();
+        stacks.clear();
+        for (EffectStack d : all) stacks.add(d);
         effectsDirty = true;
     }
 
     /* ---------------------------------------------------------------- sync */
 
     @Unique
-    private void effectoverload$send(Dose dose) {
-        Compat.broadcast(effectoverload$self(), DosePackets.dose(effectoverload$self(), dose));
+    private void effectoverload$send(EffectStack stack) {
+        Compat.broadcast(effectoverload$self(), StackPackets.stack(effectoverload$self(), stack));
     }
 
     @Unique
-    private void effectoverload$sendRemoved(Dose dose) {
-        Compat.broadcast(effectoverload$self(), DosePackets.removed(effectoverload$self(), dose.id()));
+    private void effectoverload$sendRemoved(EffectStack stack) {
+        Compat.broadcast(effectoverload$self(), StackPackets.removed(effectoverload$self(), stack.id()));
     }
 }

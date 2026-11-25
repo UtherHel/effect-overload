@@ -10,7 +10,7 @@ import net.minecraftforge.client.extensions.common.IClientMobEffectExtensions;
 ^///?}
 
 // Forge effects can hide themselves from the HUD and the inventory; vanilla's lists (patched by Forge) skip them, so
-// the dose counts must too. Client only: never loaded on a dedicated server.
+// the stack counts must too. Client only: never loaded on a dedicated server.
 final class ForgeEffectRendering implements EffectRendering {
     static void install() {
         EffectRendering.Holder.current = new ForgeEffectRendering();

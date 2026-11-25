@@ -1,7 +1,7 @@
 package dev.utherhel.effectoverload.client;
 
 import dev.utherhel.effectoverload.Compat;
-import dev.utherhel.effectoverload.dose.DoseView;
+import dev.utherhel.effectoverload.stack.StackView;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -21,24 +21,24 @@ import net.minecraft.client.gui.screens.inventory.EffectRenderingInventoryScreen
 //?}
 
 /**
- * The dose counts in vanilla's effect lists. Vanilla (with the loader's patches, so effects that draw themselves or hide
- * still do) draws the HUD icons and the inventory list, one entry per dose group ({@link DoseView}); this adds the
+ * The stack counts in vanilla's effect lists. Vanilla (with the loader's patches, so effects that draw themselves or hide
+ * still do) draws the HUD icons and the inventory list, one entry per stack group ({@link StackView}); this adds the
  * {@code xN} on top of a HUD icon or a compact inventory icon, and to the effect's name in the inventory and its
  * tooltip. The positions follow vanilla's layout. {@code g} is what vanilla draws with: GuiGraphics from 1.20, the PoseStack
  * from 1.16, nothing before.
  */
-public final class DoseHud {
-    private DoseHud() {
+public final class StackHud {
+    private StackHud() {
     }
 
     /** Vanilla is about to draw an effect list. */
     public static void begin() {
-        DoseView.begin();
+        StackView.begin();
     }
 
     /** After vanilla drew the HUD icons. */
     public static void endHud(Object g) {
-        List<MobEffectInstance> shown = DoseView.end();
+        List<MobEffectInstance> shown = StackView.end();
         Minecraft mc = Minecraft.getInstance();
         if (shown == null || shown.isEmpty() || inventoryShowsEffects(mc)) return;
         List<MobEffectInstance> sorted = new ArrayList<>(shown);
@@ -61,7 +61,7 @@ public final class DoseHud {
                 x -= 25 * ++harmful;
                 y += 26;
             }
-            int n = DoseView.count(i);
+            int n = StackView.count(i);
             if (n > 1) label(g, mc.font, "x" + n, x + 24, y + 24);
         }
     }
@@ -71,7 +71,7 @@ public final class DoseHud {
      * list is always wide, on the left, and names have no hook: the counts go on the icons.
      */
     public static void endInventory(Object g, AbstractContainerScreen<?> screen, int leftPos, int imageWidth, int topPos) {
-        List<MobEffectInstance> shown = DoseView.end();
+        List<MobEffectInstance> shown = StackView.end();
         if (shown == null) return;
         //? if >=1.18 {
         int x = leftPos + imageWidth + 2;
@@ -93,17 +93,17 @@ public final class DoseHud {
         Font font = Minecraft.getInstance().font;
         int y = topPos;
         for (MobEffectInstance i : visible) {
-            int n = DoseView.count(i);
+            int n = StackView.count(i);
             if (n > 1) label(g, font, "x" + n, x + icon + 18, y + 7 + 18);
             y += step;
         }
     }
 
-    /** The effect's name in the inventory and its tooltip, with the dose count. */
+    /** The effect's name in the inventory and its tooltip, with the stack count. */
     public static Component withCount(MobEffectInstance instance, Component name) {
-        int n = DoseView.count(instance);
+        int n = StackView.count(instance);
         if (n <= 1) return name;
-        return name.copy().append(" ").append(Compat.text("effect_overload.doses", n));
+        return name.copy().append(" ").append(Compat.text("effect_overload.stacks", n));
     }
 
     private static boolean inventoryShowsEffects(Minecraft mc) {

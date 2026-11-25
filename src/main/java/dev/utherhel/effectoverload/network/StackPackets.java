@@ -1,7 +1,7 @@
 package dev.utherhel.effectoverload.network;
 
 import dev.utherhel.effectoverload.EffectOverload;
-import dev.utherhel.effectoverload.dose.Dose;
+import dev.utherhel.effectoverload.stack.EffectStack;
 import io.netty.buffer.Unpooled;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -23,38 +23,38 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 *///?}
 
 /**
- * Server to client: every living entity's doses (the client needs all of them, not just the strongest per effect, for
- * the HUD and for mods that read {@code getActiveEffects()}). One channel, {@code effect_overload:doses}; a message is a
- * type byte, the entity id and the dose NBT (so hidden effects, factor data and Forge's curative items arrive too).
+ * Server to client: every living entity's stacks (the client needs all of them, not just the strongest per effect, for
+ * the HUD and for mods that read {@code getActiveEffects()}). One channel, {@code effect_overload:stacks}; a message is a
+ * type byte, the entity id and the stack NBT (so hidden effects, factor data and Forge's curative items arrive too).
  *
  * <p>Up to 1.20.1 it is a plain vanilla custom payload the client mixin reads. From 1.20.2 it is a
- * {@code Payload} that the loader's networking API registers and hands to {@link ClientDoses}.
+ * {@code Payload} that the loader's networking API registers and hands to {@link ClientStacks}.
  */
-public final class DosePackets {
-    public static final ResourceLocation CHANNEL = EffectOverload.id("doses");
-    static final byte DOSE = 0;
+public final class StackPackets {
+    public static final ResourceLocation CHANNEL = EffectOverload.id("stacks");
+    static final byte STACK = 0;
     static final byte REMOVED = 1;
     static final byte ALL = 2;
 
-    private DosePackets() {
+    private StackPackets() {
     }
 
-    public static Packet<?> dose(LivingEntity entity, Dose dose) {
-        FriendlyByteBuf buf = start(DOSE, entity);
-        buf.writeNbt(dose.save());
+    public static Packet<?> stack(LivingEntity entity, EffectStack stack) {
+        FriendlyByteBuf buf = start(STACK, entity);
+        buf.writeNbt(stack.save());
         return packet(buf);
     }
 
-    public static Packet<?> removed(LivingEntity entity, UUID doseId) {
+    public static Packet<?> removed(LivingEntity entity, UUID stackId) {
         FriendlyByteBuf buf = start(REMOVED, entity);
-        buf.writeUUID(doseId);
+        buf.writeUUID(stackId);
         return packet(buf);
     }
 
-    public static Packet<?> all(LivingEntity entity, Collection<Dose> doses) {
+    public static Packet<?> all(LivingEntity entity, Collection<EffectStack> stacks) {
         FriendlyByteBuf buf = start(ALL, entity);
-        buf.writeVarInt(doses.size());
-        for (Dose d : doses) buf.writeNbt(d.save());
+        buf.writeVarInt(stacks.size());
+        for (EffectStack d : stacks) buf.writeNbt(d.save());
         return packet(buf);
     }
 
@@ -79,13 +79,13 @@ public final class DosePackets {
     public static final class Message {
         private final byte type;
         private final int entityId;
-        private final List<CompoundTag> doses;
+        private final List<CompoundTag> stacks;
         private final UUID removed;
 
-        Message(byte type, int entityId, List<CompoundTag> doses, UUID removed) {
+        Message(byte type, int entityId, List<CompoundTag> stacks, UUID removed) {
             this.type = type;
             this.entityId = entityId;
-            this.doses = doses;
+            this.stacks = stacks;
             this.removed = removed;
         }
 
@@ -93,8 +93,8 @@ public final class DosePackets {
             return entityId;
         }
 
-        public List<CompoundTag> doses() {
-            return doses;
+        public List<CompoundTag> stacks() {
+            return stacks;
         }
 
         public UUID removed() {
@@ -108,17 +108,17 @@ public final class DosePackets {
         public static Message read(FriendlyByteBuf buf) {
             byte type = buf.readByte();
             int entity = buf.readVarInt();
-            List<CompoundTag> doses = new ArrayList<>();
+            List<CompoundTag> stacks = new ArrayList<>();
             UUID removed = null;
             if (type == REMOVED) {
                 removed = buf.readUUID();
-            } else if (type == DOSE) {
-                doses.add(readNbt(buf));
+            } else if (type == STACK) {
+                stacks.add(readNbt(buf));
             } else {
                 int n = buf.readVarInt();
-                for (int i = 0; i < n; i++) doses.add(readNbt(buf));
+                for (int i = 0; i < n; i++) stacks.add(readNbt(buf));
             }
-            return new Message(type, entity, doses, removed);
+            return new Message(type, entity, stacks, removed);
         }
 
         public static Message read(byte[] bytes) {
