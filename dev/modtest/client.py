@@ -274,17 +274,14 @@ def command(t: Target, vid: str, game: Path, user: str, props: dict[str, str], j
         # 1.16.4-1.16.5 ask the services API whether the account may join servers and get "no" for the offline test
         # account; with unreachable hosts the game falls back to offline social interactions (servers allowed)
         extra += [f"-Dminecraft.api.{k}.host=http://127.0.0.1:1" for k in ("auth", "account", "session", "services")]
-    if join and version_tuple(t.mc) < (1, 17):
-        # --server connects while the resources still load there (1.14: the world renders without block models and
-        # crashes); the self-test connects from the title screen instead
+    if join and version_tuple(t.mc) < (1, 20):
+        # before Quick Play (1.20) --server connects while the resources still load (1.14: the world renders without
+        # block models, 1.18.2: without the chunk shader, and crashes); the self-test connects from the title screen
         extra.append(f"-Dmodtest.join={join}")
     cmd = [java, "-Xmx3G", "-Dfile.encoding=UTF-8", f"-Djava.io.tmpdir={game / 'tmp'}", *extra, *jvm, child["mainClass"],
            *game_args]
     if join and version_tuple(t.mc) >= (1, 20):
         cmd += ["--quickPlayMultiplayer", join]
-    elif join and version_tuple(t.mc) >= (1, 17):  # before Quick Play (1.20) the client joins via --server / --port
-        host, _, port = join.rpartition(":")
-        cmd += ["--server", host or join, "--port", port or "25565"]
     return cmd
 
 

@@ -10,8 +10,8 @@ import net.minecraft.client.Minecraft;
  * <ul>
  *   <li>boot: waits for the title screen, checks the mod is loaded and every client mixin applies, saves a screenshot
  *   (shots/title.png), runs {@link ClientScenarios#title} (screens reachable without a world), quits</li>
- *   <li>mp: the client was started with --quickPlayMultiplayer (--server before 1.20; before 1.17, where --server
- *   connects while the resources still load, -Dmodtest.join=host:port and it connects from the title screen); once
+ *   <li>mp: the client was started with --quickPlayMultiplayer (1.20+; before 1.20, where --server connects while
+ *   the resources still load, -Dmodtest.join=host:port and it connects from the title screen); once
  *   in the world it runs {@link ClientScenarios#client}, then waits for the server's director to end the session
  *   (or, with -Deffect_overload.selftest.serverMod=false, quits by itself)</li>
  * </ul>
@@ -140,8 +140,8 @@ public final class ClientSelfTest {
         }
     }
 
-    /** Opens a ConnectScreen(parent, minecraft, host, port) to "host:port", the constructor up to 1.16 (reflective:
-     * later versions connect through other signatures, and get --server / --quickPlayMultiplayer instead). */
+    /** Connects to "host:port" from the title screen, reflectively: ConnectScreen(parent, minecraft, host, port) up to
+     * 1.16, ConnectScreen.startConnecting up to 1.19.4 (1.20+ get --quickPlayMultiplayer instead). */
     private static void connect(Minecraft mc, String target) throws Exception {
         int colon = target.lastIndexOf(':');
         String host = colon < 0 ? target : target.substring(0, colon);
@@ -159,7 +159,27 @@ public final class ClientSelfTest {
                 return;
             }
         }
-        throw new IllegalStateException("no ConnectScreen(Screen, Minecraft, String, int) in this version");
+        // 1.17 - 1.19.4: static ConnectScreen.startConnecting(Screen, Minecraft, ServerAddress, ServerData), with
+        // ServerAddress.parseString(String) and new ServerData(name, ip, lan); matched by shape (names are remapped)
+        for (java.lang.reflect.Method m : net.minecraft.client.gui.screens.ConnectScreen.class.getMethods()) {
+            Class<?>[] p = m.getParameterTypes();
+            if (!java.lang.reflect.Modifier.isStatic(m.getModifiers()) || p.length != 4
+                    || p[0] != net.minecraft.client.gui.screens.Screen.class || p[1] != Minecraft.class) continue;
+            java.lang.reflect.Method parse = null;
+            for (java.lang.reflect.Method pm : p[2].getMethods())
+                if (java.lang.reflect.Modifier.isStatic(pm.getModifiers()) && pm.getReturnType() == p[2]
+                        && pm.getParameterCount() == 1 && pm.getParameterTypes()[0] == String.class) parse = pm;
+            java.lang.reflect.Constructor<?> data = null;
+            try {
+                data = p[3].getConstructor(String.class, String.class, boolean.class);
+            } catch (NoSuchMethodException ignored) {
+            }
+            if (parse == null || data == null) continue;
+            Object parent = net.minecraft.client.gui.screens.TitleScreen.class.getConstructor().newInstance();
+            m.invoke(null, parent, mc, parse.invoke(null, target), data.newInstance("modtest", target, false));
+            return;
+        }
+        throw new IllegalStateException("no way to open a ConnectScreen in this version");
     }
 
     /** The texts a screen holds (a disconnect reason, a restart prompt), read reflectively: no screen API differs. */
