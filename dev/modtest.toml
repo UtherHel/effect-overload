@@ -15,6 +15,15 @@ log_noise = [
   '(32|64)-bit version failed to load',
 ]
 
+# A world data pack for the data_pack and reload scenes: it adds to the mod's tags and settings (the reload scene
+# rewrites settings.json). Formats: pack_format for old versions, supported_formats from 1.20.2, min/max_format from 1.21.9.
+[files_server."*"]
+"world/datapacks/eo_test/pack.mcmeta" = '{"pack": {"description": "Effect Overload test", "pack_format": 15, "supported_formats": [4, 999], "min_format": 4, "max_format": 999}}'
+"world/datapacks/eo_test/data/effect_overload/settings.json" = '{"max_doses_by_effect": {"minecraft:regeneration": 2}, "effect_strength": {"effect_overload:warding": 0.5}}'
+"world/datapacks/eo_test/data/effect_overload/tags/mob_effect/single_dose.json" = '{"values": ["minecraft:haste"]}'
+"world/datapacks/eo_test/data/effect_overload/tags/mob_effect/unavoidable.json" = '{"values": ["minecraft:luck"]}'
+"world/datapacks/eo_test/data/effect_overload/tags/mob_effect/fixed_duration.json" = '{"values": ["minecraft:unluck"]}'
+
 # runtime mods besides the mod jar: Fabric API on Fabric (resource loading for the lang files, icons and tags)
 [runtime]
 fabric = ["modrinth:fabric-api:*"]  # Modrinth: the full jar for every version (the old maven jars hold no modules)
