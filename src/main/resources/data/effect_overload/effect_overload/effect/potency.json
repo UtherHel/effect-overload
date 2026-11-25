@@ -1,3 +1,6 @@
 {
+  "max_stacks": 8,
+  "avoidable": true,
+  "duration_scaling": true,
   "strength": 0.5
 }
