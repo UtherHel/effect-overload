@@ -11,6 +11,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
 import org.jetbrains.annotations.Nullable;
@@ -26,6 +27,11 @@ public final class EffectOverloadNeoForge {
 
     // Fires the MobEffectEvents that NeoForge fires from the LivingEntity methods Effect Overload takes over.
     static final class NeoForgePlatform implements EffectOverloadPlatform {
+        @Override
+        public java.nio.file.Path configDir() {
+            return FMLPaths.CONFIGDIR.get();
+        }
+
         @Override
         public void onAdded(LivingEntity entity, @Nullable MobEffectInstance old, MobEffectInstance added, @Nullable Entity source) {
             NeoForge.EVENT_BUS.post(new MobEffectEvent.Added(entity, old, added, source));

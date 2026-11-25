@@ -36,7 +36,7 @@ public class ModifierEffect extends MobEffect {
     *///?} else {
     private final UUID id;
     //?}
-    /** The default change per level; {@code effect_strength} in the settings overrides it. */
+    /** The default change per level; {@code strength} in the effect's data file overrides it. */
     private final double amount;
     private final String key;
     private final AttributeModifier.Operation operation;
