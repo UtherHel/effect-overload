@@ -15,11 +15,11 @@ spider biting again) refreshes its stack the way vanilla does, so nothing piles 
 - Stacks of the same effect add up: each carries its own attribute modifiers (Speed from two sources is x1.2 x1.2), its own
   Absorption hearts, its own ticks. Extra stacks of a damaging effect (Poison, Wither) hurt despite the 10-tick hurt
   cooldown that would otherwise swallow them (`stacks_bypass_hurt_cooldown`).
-- An entity carries at most `max_stacks` stacks of one effect (default 8, or the effect's own `max_stacks`). A new one
+- An entity carries at most `max_stacks` stacks of one effect (its file's `max_stacks`, 8 for the vanilla effects). A new one
   beyond that refreshes the stack that ends first.
-- Effects in the tag `#effect_overload:single_stack` never take more than one stack: Night Vision, Invisibility, Water Breathing,
-  Fire Resistance, Glowing, Slow Falling, Conduit Power, Dolphin's Grace, Bad Omen, Hero of the Village, Darkness,
-  Levitation, Saturation.
+- Effects whose file sets `single_stack` never take more than one stack (Night Vision, Invisibility, Water
+  Breathing and the other effects whose level is all that matters, the omens and Hero of the Village); effects
+  without a file stay vanilla.
 - The HUD and the inventory show one icon per effect and level with a count: `Poison x3` next to `Poison II`.
 - `/effect give <targets> <effect> <seconds|infinite> <amplifier> <hideParticles> <stacks>` gives several separate stacks
   at once (1-256). Without `<stacks>` the command behaves as in vanilla.
@@ -70,7 +70,6 @@ read again on every `/reload`:
 
 ```json
 {
-  "max_stacks": 8,
   "stacks_bypass_hurt_cooldown": true,
   "cleansing_per_level": -0.03125
 }
@@ -78,50 +77,36 @@ read again on every `/reload`:
 
 | Field | Default | Meaning |
 |---|---|---|
-| `max_stacks` | 8 | stacks of one effect an entity can carry; 1 = vanilla stacking, the rest of the mod stays |
-| `stacks_bypass_hurt_cooldown` | true | extra stacks of damaging effects hurt despite the 10-tick hurt cooldown |
+| `stacks_bypass_hurt_cooldown` | true | extra stacks of damaging effects hurt despite the 10-tick hurt cooldown (for effects whose file does not set `bypass_hurt_cooldown`) |
 | `cleansing_per_level` | -0.03125 | Cleansing up to 1.20.6: harmful duration change per level per piece (from 1.21 the enchantment is data, `data/effect_overload/enchantment/cleansing.json`) |
 
-**Each effect on its own**: a data pack (`world/datapacks/<pack>/`) with one file per effect,
-`data/<effect namespace>/effect_overload/effect/<effect path>.json`, e.g.
-`data/minecraft/effect_overload/effect/poison.json` for Poison. Every field is optional; one that is set beats the
-general parameters and the tags:
+**Each effect**: one data file per effect, `data/<effect namespace>/effect_overload/effect/<effect path>.json`, e.g.
+`data/minecraft/effect_overload/effect/poison.json` for Poison. The mod ships one for every vanilla effect (all
+versions' effects, up to 26.x) and for its own five; a data pack (`world/datapacks/<pack>/`) overrides them field by
+field. **An effect without a file behaves as in vanilla**: one stack per effect, no avoidance, no duration change, the
+hurt cooldown applies. That is where effects of other mods start; a data pack gives them a file to opt in.
 
 ```json
 {
-  "max_stacks": 3,
-  "single_stack": false,
+  "max_stacks": 8,
   "avoidable": true,
-  "duration_scaling": true,
-  "bypass_hurt_cooldown": true
+  "duration_scaling": true
 }
 ```
 
-| Field | Meaning |
-|---|---|
-| `max_stacks` | this effect's own cap instead of the general `max_stacks` |
-| `single_stack` | true: one stack only, every source refreshes it |
-| `avoidable` | false: the avoidance attributes never stop it |
-| `duration_scaling` | false: the duration attributes never change how long it lasts |
-| `bypass_hurt_cooldown` | this effect's own `stacks_bypass_hurt_cooldown` |
-| `strength` | the mod's five effects only: the change per level (the mod's files: Warding and Immunity 0.25, Vulnerability and Potency 0.5, Dissipation -0.5) |
+| Field | Left out | Meaning |
+|---|---|---|
+| `max_stacks` | 1 (vanilla) | stacks of this effect an entity can carry |
+| `single_stack` | from `max_stacks` | true: one stack only, every source refreshes it (the mod's files: Night Vision, Invisibility, Water Breathing, Fire Resistance, Glowing, Slow Falling, Conduit Power, Dolphin's Grace, Bad Omen, Trial Omen, Raid Omen, Hero of the Village, Darkness, Levitation, Saturation, Breath of the Nautilus) |
+| `avoidable` | false (vanilla) | the avoidance attributes can stop it |
+| `duration_scaling` | false (vanilla) | the duration attributes change how long it lasts |
+| `bypass_hurt_cooldown` | the general parameter | extra stacks hurt despite the hurt cooldown |
+| `strength` | the mod's value | the mod's five effects only: the change per level (Warding and Immunity 0.25, Vulnerability and Potency 0.5, Dissipation -0.5) |
 
 The mod's own file comes first, then every pack's copy, lowest pack first (the mod's copy always counts first, whichever
-order a loader puts the packs in): a field a pack sets wins, `"replace": true` goes back to the mod's file.
-
-**Groups of effects**: data pack tags (`data/<namespace>/tags/mob_effect/<name>.json`, with `replace`, nested
-`#tags` and `{"id": ..., "required": false}` as usual), for effects whose own file does not set the field:
-
-| Tag | Default | Effects in it |
-|---|---|---|
-| `#effect_overload:single_stack` | Night Vision, Invisibility, ... (above) | take one stack only |
-| `#effect_overload:unavoidable` | empty | are never stopped by the avoidance attributes |
-| `#effect_overload:fixed_duration` | empty | keep their duration under the duration attributes |
-| `#effect_overload:respects_hurt_cooldown` | empty | extra stacks obey the hurt cooldown even with `stacks_bypass_hurt_cooldown` |
-
-The mod reads the effect files and tags itself, the same way in every Minecraft version (also before 1.18.2, which has
-no effect tags of its own). Changed numbers apply to new and refreshed stacks; stacks already running keep theirs until
-then. The server decides; clients only show what it sends.
+order a loader puts the packs in): a field a pack sets wins, `"replace": true` goes back to the mod's file. The mod
+reads the files itself, the same way in every Minecraft version. Changed values apply to new and refreshed stacks;
+stacks already running keep theirs until then. The server decides; clients only show what it sends.
 
 ## Building and testing
 

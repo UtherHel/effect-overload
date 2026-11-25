@@ -14,7 +14,7 @@ public final class StackRules {
 
     /**
      * The stack key for {@code effect} applied to {@code target} by {@code source}: the source's UUID, or null for the
-     * ambient stack (no source, or an effect in {@code #effect_overload:single_stack}).
+     * ambient stack (no source, or a single-stack effect: set so in its data file, or without a file at all).
      */
     @Nullable
     public static UUID key(LivingEntity target, MobEffect effect, @Nullable Entity source) {

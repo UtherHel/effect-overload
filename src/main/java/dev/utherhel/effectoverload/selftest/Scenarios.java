@@ -104,8 +104,12 @@ final class Scenarios {
                         && p.getAttribute(Compat.ref(EffectOverloadAttributes.duration(MobEffectCategory.HARMFUL))) != null ? null
                         : "a pig has no Effect Overload attributes";
                 })
-                .check("single_stack_tag", srv -> EffectOverloadSettings.of(srv).singleStack(TestCompat.effect(MobEffects.NIGHT_VISION)) ? null
-                    : "night vision is not in #effect_overload:single_stack (the mod's data not loaded?)");
+                .check("effect_files", srv -> {
+                    EffectOverloadSettings st = EffectOverloadSettings.of(srv);
+                    if (!st.singleStack(TestCompat.effect(MobEffects.NIGHT_VISION))) return "night vision is not single stack (the mod's effect files not read?)";
+                    return st.maxStacks(TestCompat.effect(MobEffects.MOVEMENT_SPEED)) == 8 ? null
+                        : "speed takes " + st.maxStacks(TestCompat.effect(MobEffects.MOVEMENT_SPEED)) + " stacks, its file says 8";
+                });
         }
 
         if (s.scene("stacks")) {
@@ -178,7 +182,7 @@ final class Scenarios {
                 .check("capped", srv -> count(pig(srv, "pig"), MobEffects.MOVEMENT_SPEED,
                     EffectOverloadSettings.of(srv).maxStacks(TestCompat.effect(MobEffects.MOVEMENT_SPEED))))
                 .check("full_set_refreshes_the_shortest", srv -> {
-                    // with the test config's 7: 200 ... 320 fill them; 340 ... 420 then refresh the five that end first (200 ... 280)
+                    // 200, 220 ... 340 fill the 8 stacks; 360 ... 420 then refresh the four that end first (200 ... 260)
                     for (EffectStack d : EffectOverloadApi.stacks(pig(srv, "pig"))) {
                         if (d.instance().getDuration() < 270) return "a stack of " + d.instance().getDuration() + " ticks is left";
                     }
@@ -315,8 +319,15 @@ final class Scenarios {
                     pig(srv, "pig").setItemSlot(EquipmentSlot.HEAD, helmet);
                 })
                 .waitTicks(12) // up to 1.15 the armour is checked every 10 ticks
-                .check("helmet_iv", srv -> Probe.near("harmful duration",
-                    TestCompat.value(pig(srv, "pig"), EffectOverloadAttributes.duration(MobEffectCategory.HARMFUL)), 0.875, 1.0E-6))
+                .check("helmet_iv", srv -> {
+                    //? if >=1.21 {
+                    /*double perLevel = -0.03125; // the enchantment's own data file
+                    *///?} else {
+                    double perLevel = EffectOverloadSettings.of(srv).cleansingPerLevel; // the test config: -0.0625
+                    //?}
+                    return Probe.near("harmful duration",
+                        TestCompat.value(pig(srv, "pig"), EffectOverloadAttributes.duration(MobEffectCategory.HARMFUL)), 1.0 + 4 * perLevel, 1.0E-6);
+                })
                 .run(srv -> pig(srv, "pig").setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY))
                 .waitTicks(12) // up to 1.15 the armour is checked every 10 ticks
                 .check("helmet_off", srv -> Probe.near("harmful duration",
@@ -349,16 +360,16 @@ final class Scenarios {
                 .run(srv -> Probe.cmd(srv, "kill @e[type=!minecraft:player]"));
         }
 
-        // the rules come from data packs: the test pack (dev/modtest.toml) adds to the mod's tags and settings
+        // the test config and data pack (dev/modtest.toml) override the mod's general parameters and effect files
         if (s.scene("data_pack")) {
             s.run(srv -> reset(srv, "pig", "pig2", "src1", "src2", "src3"))
                 .waitTicks(2)
-                .check("config_file", srv -> EffectOverloadSettings.of(srv).maxStacks == 7 ? null
-                    : "max_stacks " + EffectOverloadSettings.of(srv).maxStacks + ", config/effect_overload.json says 7")
-                .check("tags_merge", srv -> {
+                .check("config_file", srv -> EffectOverloadSettings.of(srv).cleansingPerLevel == -0.0625 ? null
+                    : "cleansing_per_level " + EffectOverloadSettings.of(srv).cleansingPerLevel + ", config/effect_overload.json says -0.0625")
+                .check("pack_overrides_effect_file", srv -> {
                     EffectOverloadSettings st = EffectOverloadSettings.of(srv);
                     if (!st.singleStack(byId("haste"))) return "haste is not single stack (the test data pack is not loaded?)";
-                    return st.singleStack(TestCompat.effect(MobEffects.NIGHT_VISION)) ? null : "the pack replaced the mod's single_stack tag";
+                    return !st.unavoidable(byId("haste")) ? null : "the pack's haste.json dropped the mod's other fields";
                 })
                 .run(srv -> {
                     for (String t : new String[]{"src1", "src2", "src3"}) TestCompat.addEffect(pig(srv, "pig"), stack("regeneration", 600, 0), src(srv, t));
@@ -370,7 +381,7 @@ final class Scenarios {
                     TestCompat.addEffect(q, stack("luck", 400, 0), src(srv, "src1"));
                     TestCompat.addEffect(q, speed(400), src(srv, "src1"));
                 })
-                .check("unavoidable", srv -> {
+                .check("effect_not_avoidable", srv -> {
                     String c = count(pig(srv, "pig2"), "luck", 1);
                     return c != null ? c : count(pig(srv, "pig2"), MobEffects.MOVEMENT_SPEED, 0);
                 })

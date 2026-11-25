@@ -32,7 +32,7 @@ import net.minecraft.world.entity.ai.attributes.RangedAttribute;
  *   <li>{@code effect_overload:effect_duration} and {@code effect_overload:<category>_effect_duration}: duration multipliers (0..64,
  *   default 1) applied to every stack when it is added or refreshed, multiplied together. 0 drops the stack.</li>
  * </ul>
- * The mob effect tags {@code #effect_overload:unavoidable} and {@code #effect_overload:fixed_duration} exempt effects.
+ * Only effects whose data file sets {@code avoidable} / {@code duration_scaling} are touched (see EffectOverloadSettings).
  */
 public final class EffectOverloadAttributes {
     public static Attribute effectAvoidance;
@@ -102,14 +102,14 @@ public final class EffectOverloadAttributes {
         return 1.0D - (1.0D - general) * (1.0D - category);
     }
 
-    /** Effects in {@code #effect_overload:unavoidable} are never avoided. */
+    /** Effects not set as {@code avoidable} in their data file are never avoided. */
     public static boolean rollAvoid(LivingEntity entity, MobEffect effect) {
         if (EffectOverloadSettings.of(entity).unavoidable(effect)) return false;
         double chance = avoidChance(entity, effect);
         return chance > 0.0D && (chance >= 1.0D || entity.getRandom().nextDouble() < chance);
     }
 
-    /** 1 for effects in {@code #effect_overload:fixed_duration}. */
+    /** 1 for effects without {@code duration_scaling} in their data file. */
     public static double durationMultiplier(LivingEntity entity, MobEffect effect) {
         if (EffectOverloadSettings.of(entity).fixedDuration(effect)) return 1.0D;
         return Math.max(0.0D, value(entity, effectDuration, 1.0D) * value(entity, duration(Compat.category(effect)), 1.0D));

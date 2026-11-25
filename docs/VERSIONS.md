@@ -43,8 +43,8 @@ test account may join servers.
 
 - **Up to 1.16** vanilla passes no source to `addEffect`: every effect vanilla applies is the ambient stack there.
   `EffectOverloadApi.addStack` and `/effect give ... <stacks>` still give separate stacks.
-- The per-effect data files and the mod's effect tags are read from the server's data by the mod itself in every version (up to
-  1.18.1 the game has no effect tags; Forge 1.18.2 and 1.19.3 do not load them). Up to 1.15 `/reload` refills the same
+- The per-effect data files are read from the server's data by the mod itself in every version. Effects that only some
+  versions have (Darkness from 1.19, the trial and omen effects from 1.20.5/1.21) simply find no file elsewhere. Up to 1.15 `/reload` refills the same
   resource manager, so a hook on `reloadResources` marks the settings stale; from 1.16 every reload makes a new one.
 - **Up to 1.20.6** Cleansing is a code enchantment that keeps one modifier per armour slot; **from 1.21** it is data
   (`data/effect_overload/enchantment/cleansing.json`, an attribute effect vanilla applies).

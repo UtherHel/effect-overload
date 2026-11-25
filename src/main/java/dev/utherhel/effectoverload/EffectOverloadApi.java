@@ -31,7 +31,7 @@ public final class EffectOverloadApi {
 
     /**
      * Adds a stack under an explicit key, e.g. one stack per spell cast instead of one per caster. Two calls with the
-     * same key refresh one stack; a null key is the ambient stack. Effects tagged {@code #effect_overload:single_stack} always use the
+     * same key refresh one stack; a null key is the ambient stack. Single-stack effects (and effects without a data file) always use the
      * ambient stack. Server side only.
      */
     public static boolean addStack(LivingEntity entity, MobEffectInstance instance, @Nullable UUID key,
