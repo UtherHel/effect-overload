@@ -7,7 +7,7 @@ import dev.utherhel.effectoverload.network.StackPackets;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlerEvent;
 
-// NeoForge 20.4: the stack channel, optional so vanilla clients and servers still connect.
+// NeoForge 20.4: the stack channel, optional (a missing mod shows up as a registry mismatch instead).
 final class NeoForgeNetwork {
     private NeoForgeNetwork() {
     }
@@ -26,7 +26,7 @@ import dev.utherhel.effectoverload.network.StackPackets;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
-// NeoForge 20.5+: the stack channel, optional so vanilla clients and servers still connect.
+// NeoForge 20.5+: the stack channel, optional (a missing mod shows up as a registry mismatch instead).
 final class NeoForgeNetwork {
     private NeoForgeNetwork() {
     }
