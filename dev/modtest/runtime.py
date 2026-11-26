@@ -95,7 +95,24 @@ def _install(t: Target, lv: str, d: Path) -> None:
     (d / LOCK_NOTE).write_text(lv)
 
 
+def _shim_args(line: str, install: Path) -> list[str]:
+    """Forge 1.20.6+ servers start from a shim jar (`-jar forge-<v>-shim.jar`) that looks for `libraries/` in the
+    working directory; a run has its own directory, so the shim's class path is put together here instead."""
+    import zipfile
+    tokens = line.split()
+    shim = install / tokens[tokens.index("-jar") + 1]
+    with zipfile.ZipFile(shim) as z:
+        listing = z.read("bootstrap-shim.list").decode("utf-8")
+        props = dict(l.split("=", 1) for l in z.read("bootstrap-shim.properties").decode("utf-8").splitlines() if "=" in l)
+    cp = [str(shim)] + [str(install / "libraries" / l.split("\t")[2]) for l in listing.splitlines() if l.strip()]
+    jvm = [t for t in tokens[:tokens.index("-jar")]] + [f"-DlibraryDirectory={install / 'libraries'}"]
+    return jvm + ["-cp", os.pathsep.join(cp), props["Main-Class"], *props.get("Arguments", "").split()]
+
+
 def _abs_args(args_file: Path, install: Path) -> list[str]:
+    shim = next((l for l in args_file.read_text(encoding="utf-8").splitlines() if " -jar " in f" {l} "), None)
+    if shim:
+        return _shim_args(shim, install)
     lib = (install / "libraries").as_posix()
     text = args_file.read_text(encoding="utf-8")
     text = re.sub(r"(^|[;= \n])libraries(?=[/\s;]|$)", lambda m: m.group(1) + lib, text, flags=re.M)
@@ -126,6 +143,9 @@ def server_command(t: Target, work: Path, xmx: str = "2G", jvm: list[str] | None
     args = inst / "libraries" / group / v / "win_args.txt"
     if not args.is_file():
         hits = list((inst / "libraries" / group).glob("*/win_args.txt"))
+        shims = sorted(inst.glob("*-shim.jar"))
+        if not hits and shims:  # Forge 1.20.3+: only the shim jar, no argument file
+            return head + _shim_args(f"-jar {shims[0].name}", inst) + ["nogui"]
         if not hits:
             raise SystemExit(f"{t.name}: no win_args.txt in {inst}")
         args = hits[0]

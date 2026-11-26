@@ -4,6 +4,10 @@
 # The everyday set; `python dev/mt.py smoke "*"` runs every target.
 default_targets = ["1.20.1-fabric", "1.20.1-forge"]
 
+# Forge 1.21.9 keeps an idle thread pool alive after /stop, also without any mod (checked on a bare 59.0.5 server):
+# the JVM does not exit by itself
+known_exit_hangs = ['^pool-\d+-thread-\d+$']
+
 # known-harmless log lines (regexes)
 log_noise = [
   # NeoForge 1.21.11+ on Windows: netty's native transports log their failed init into the debug appender

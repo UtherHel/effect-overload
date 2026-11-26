@@ -1,6 +1,8 @@
 package dev.utherhel.effectoverload.platform;
 
 import java.nio.file.Path;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.protocol.Packet;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
@@ -36,5 +38,14 @@ public interface EffectOverloadPlatform {
 
     /** A stack ran out (Forge: {@code MobEffectEvent.Expired}). */
     default void onExpired(LivingEntity entity, MobEffectInstance instance) {
+    }
+
+    /**
+     * From 1.20.2: the packet that carries a stack message ({@code buf}, unread), or null for the vanilla custom payload
+     * packet (Forge sends it through its own network channel instead).
+     */
+    @Nullable
+    default Packet<?> stackPacket(FriendlyByteBuf buf) {
+        return null;
     }
 }

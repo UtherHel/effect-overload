@@ -3,6 +3,8 @@ import me.modmuss50.mpp.ReleaseType
 plugins {
     id("net.neoforged.moddev") version "2.0.148" apply false
     id("net.neoforged.moddev.legacyforge") version "2.0.148" apply false
+    id("net.minecraftforge.gradle") version "7.0.40" apply false
+    id("net.minecraftforge.renamer") version "1.1.8" apply false
     id("me.modmuss50.mod-publish-plugin") version "2.2.1"
     id("co.uzzu.dotenv.gradle") version "4.0.0"
 }

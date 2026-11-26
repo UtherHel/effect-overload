@@ -119,7 +119,8 @@ class Server:
         except (OSError, subprocess.TimeoutExpired):
             return []
         (self.work / "threads.txt").write_text(dump, encoding="utf-8")
-        names = re.findall(r'^"([^"]+)" #\d+ (?!daemon)', dump, flags=re.M)
+        # JDK 19+ writes the native thread id before "daemon": "name" #61 [15340] daemon prio=5 ...
+        names = re.findall(r'^"([^"]+)" #\d+ (?:\[\d+\] )?(?!daemon|\[)', dump, flags=re.M)
         return [n for n in names if n not in ("DestroyJavaVM",)]
 
     def stop(self, timeout: float = 90) -> None:

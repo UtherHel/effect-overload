@@ -1,6 +1,6 @@
 ![Effect Overload](https://raw.githubusercontent.com/UtherHel/effect-overload/main/docs/banner.webp)
 
-**Two spiders, two poisons.** Every source of a mob effect can be its own stack. Two cave spiders poison you twice, two allies' Strength adds up, and each stack wears off on its own. How each effect behaves is up to you: every effect has its own settings file. Minecraft Java 1.14.3 to 26.3: Fabric 1.14.3 - 26.3, Forge 1.17.1 - 1.20.1, NeoForge 1.20.4 - 26.3. Put it on the server; players can join with an unmodified game.
+**Two spiders, two poisons.** Every source of a mob effect can be its own stack. Two cave spiders poison you twice, two allies' Strength adds up, and each stack wears off on its own. How each effect behaves is up to you: every effect has its own settings file. Minecraft Java 1.14.3 to 26.3: Fabric 1.14.3 - 26.3, Forge 1.17.1 - 26.3, NeoForge 1.20.4 - 26.3. Install it on both the server and every client.
 
 ![Features](https://raw.githubusercontent.com/UtherHel/effect-overload/main/docs/desc/title-features.webp)
 

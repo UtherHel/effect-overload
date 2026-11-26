@@ -8,4 +8,4 @@ First release (formerly Effects Overhaul).
 - Effect avoidance and duration attributes, the effects Warding, Immunity, Vulnerability, Potency and Dissipation, and the Cleansing armour enchantment.
 - `/effect give ... <stacks>` gives several stacks at once; the HUD and the inventory show a stack count.
 - Worlds stay safe without the mod: the strongest stack of each effect is also saved the vanilla way.
-- Minecraft 1.14.3 - 26.3: Fabric 1.14.3 - 26.3, Forge 1.17.1 - 1.20.1, NeoForge 1.20.4 - 26.3. Server side; players can join with an unmodified game.
+- Minecraft 1.14.3 - 26.3: Fabric 1.14.3 - 26.3, Forge 1.17.1 - 26.3, NeoForge 1.20.4 - 26.3. Required on both the server and the client.

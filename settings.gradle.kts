@@ -4,6 +4,7 @@ pluginManagement {
         gradlePluginPortal()
         maven("https://maven.fabricmc.net/") { name = "FabricMC" }
         maven("https://maven.neoforged.net/releases/") { name = "NeoForged" }
+        maven("https://maven.minecraftforge.net/") { name = "MinecraftForge" }
         maven("https://maven.kikugie.dev/releases/") { name = "KikuGie Releases" }
         maven("https://maven.kikugie.dev/snapshots/") { name = "KikuGie Snapshots" }
     }
@@ -34,33 +35,39 @@ dependencyResolutionManagement {
 
 stonecutter {
     create(rootProject) {
+        // Forge up to 1.20.1 builds with ModDevGradle's legacyforge (build.forge.gradle.kts), Forge 1.20.2+ with
+        // ForgeGradle 7 (build.forgegradle.gradle.kts): legacyforge does not support the newer Forge
+        val mdgForge = setOf("1.17.1", "1.18", "1.18.1", "1.18.2", "1.19", "1.19.1", "1.19.2", "1.19.3", "1.19.4", "1.20", "1.20.1")
         fun match(project: String, vararg loaders: String, version: String = project) {
-            for (loader in loaders) version("$project-$loader", version).buildscript("build.$loader.gradle.kts")
+            for (loader in loaders) {
+                val script = if (loader == "forge" && version !in mdgForge) "forgegradle" else loader
+                version("$project-$loader", version).buildscript("build.$script.gradle.kts")
+            }
         }
 
         // See https://stonecutter.kikugie.dev/wiki/v2/guides/tools/minecraft-changes
-        match("26.3", "fabric", "neoforge")
-        match("26.2", "fabric", "neoforge")
-        match("26.1.2", "fabric", "neoforge")
-        match("26.1.1", "fabric", "neoforge")
-        match("26.1", "fabric", "neoforge")
-        match("1.21.11", "fabric", "neoforge")
-        match("1.21.10", "fabric", "neoforge")
-        match("1.21.9", "fabric", "neoforge")
-        match("1.21.8", "fabric", "neoforge")
-        match("1.21.7", "fabric", "neoforge")
-        match("1.21.6", "fabric", "neoforge")
-        match("1.21.5", "fabric", "neoforge")
-        match("1.21.4", "fabric", "neoforge")
-        match("1.21.3", "fabric", "neoforge")
+        match("26.3", "fabric", "neoforge", "forge")
+        match("26.2", "fabric", "neoforge", "forge")
+        match("26.1.2", "fabric", "neoforge", "forge")
+        match("26.1.1", "fabric", "neoforge", "forge")
+        match("26.1", "fabric", "neoforge", "forge")
+        match("1.21.11", "fabric", "neoforge", "forge")
+        match("1.21.10", "fabric", "neoforge", "forge")
+        match("1.21.9", "fabric", "neoforge", "forge")
+        match("1.21.8", "fabric", "neoforge", "forge")
+        match("1.21.7", "fabric", "neoforge", "forge")
+        match("1.21.6", "fabric", "neoforge", "forge")
+        match("1.21.5", "fabric", "neoforge", "forge")
+        match("1.21.4", "fabric", "neoforge", "forge")
+        match("1.21.3", "fabric", "neoforge", "forge")
         match("1.21.2", "fabric", "neoforge")
-        match("1.21.1", "fabric", "neoforge")
-        match("1.21", "fabric", "neoforge")
-        match("1.20.6", "fabric", "neoforge")
+        match("1.21.1", "fabric", "neoforge", "forge")
+        match("1.21", "fabric", "neoforge", "forge")
+        match("1.20.6", "fabric", "neoforge", "forge")
         match("1.20.5", "fabric")
-        match("1.20.4", "fabric", "neoforge")
-        match("1.20.3", "fabric")
-        match("1.20.2", "fabric")
+        match("1.20.4", "fabric", "neoforge", "forge")
+        match("1.20.3", "fabric", "forge")
+        match("1.20.2", "fabric", "forge")
         match("1.20.1", "fabric", "forge")
         match("1.20", "fabric", "forge")
         match("1.19.4", "fabric", "forge")

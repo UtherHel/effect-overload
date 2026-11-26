@@ -69,7 +69,9 @@ public final class StackPackets {
         //? if <1.20.2 {
         return new ClientboundCustomPayloadPacket(CHANNEL, buf);
         //?} else {
-        /*byte[] bytes = new byte[buf.readableBytes()];
+        /*Packet<?> loader = EffectOverload.platform().stackPacket(buf);
+        if (loader != null) return loader;
+        byte[] bytes = new byte[buf.readableBytes()];
         buf.readBytes(bytes);
         return new ClientboundCustomPayloadPacket(new Payload(bytes));
         *///?}
