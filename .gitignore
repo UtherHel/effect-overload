@@ -90,8 +90,8 @@ local.properties
 !/AGENTS.md
 # END MC private-repository preparation
 
-# dev/modtest: run work dirs and Python caches
-/dev/.work/
+# dev/: local test tooling, not published
+/dev/
 __pycache__/
 
 # Stonecutter: per-variant build dirs and the shared run dir
