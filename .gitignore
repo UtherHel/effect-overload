@@ -93,3 +93,9 @@ local.properties
 # dev/modtest: run work dirs and Python caches
 /dev/.work/
 __pycache__/
+
+# Stonecutter: per-variant build dirs and the shared run dir
+/versions/*/build/
+/versions/*/.gradle/
+/versions/*/run/
+/.kotlin/

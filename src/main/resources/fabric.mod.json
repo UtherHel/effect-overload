@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "id": "${id}",
+  "version": "${version}",
+  "name": "${name}",
+  "description": "Every source of a mob effect is its own stack: two spiders poison you twice, and each stack wears off on its own. Plus effect avoidance and duration attributes, five effects that move them and the Cleansing enchantment.",
+  "authors": [
+    "UtherHel"
+  ],
+  "contact": {
+    "homepage": "https://github.com/UtherHel/effect-overload",
+    "sources": "https://github.com/UtherHel/effect-overload",
+    "issues": "https://github.com/UtherHel/effect-overload/issues"
+  },
+  "license": "MIT",
+  "icon": "assets/${id}/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "dev.utherhel.effectoverload.fabric.EffectOverloadFabric"
+    ],
+    "client": [
+      "dev.utherhel.effectoverload.fabric.EffectOverloadFabricClient"
+    ]
+  },
+  "mixins": [
+    "effect_overload.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.12.0",
+    "minecraft": "${minecraft}",
+    "fabric-api-base": "*",
+    "fabric-resource-loader-v0": "*"
+  }
+}

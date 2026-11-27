@@ -1,0 +1,5 @@
+{
+  "max_stacks": "unlimited",
+  "avoidable": true,
+  "duration_scaling": true
+}
