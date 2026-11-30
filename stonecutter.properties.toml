@@ -7,10 +7,10 @@ mod.version = "1.0.0"
 
 publish.status = "stable"
 publish.dry_run = true
-publish.modrinth = false
-publish.modrinth_id = ""
-publish.curseforge = false
-publish.curseforge_id = ""
+publish.modrinth = true
+publish.modrinth_id = "zUtyHvL2"
+publish.curseforge = true
+publish.curseforge_id = "1842070"
 publish.github = false
 
 deps.fabric_loader = "0.20.1"

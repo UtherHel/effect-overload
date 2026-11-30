@@ -1,5 +1,11 @@
 ![Effect Overload](https://raw.githubusercontent.com/UtherHel/effect-overload/main/docs/banner.webp)
 
+<p align="center">
+<a href="https://www.curseforge.com/minecraft/mc-mods/effect-overload"><img src="https://raw.githubusercontent.com/UtherHel/effect-overload/main/docs/desc/button-curseforge.webp" alt="CurseForge" height="40"></a>
+<a href="https://modrinth.com/mod/effect-overload"><img src="https://raw.githubusercontent.com/UtherHel/effect-overload/main/docs/desc/button-modrinth.webp" alt="Modrinth" height="40"></a>
+<a href="https://github.com/UtherHel/effect-overload"><img src="https://raw.githubusercontent.com/UtherHel/effect-overload/main/docs/desc/button-github.webp" alt="GitHub" height="40"></a>
+</p>
+
 **Two spiders, two poisons.** Every source of a mob effect gets its own stack: two cave spiders poison you twice, two allies' Strength adds up, and each stack wears off on its own. How each effect stacks is set per effect, in data-pack files.
 
 Minecraft 1.14.3 - 26.3: Fabric 1.14.3 - 26.3, Forge 1.17.1 - 26.3, NeoForge 1.20.4 - 26.3. Install it on the server and on every client. On Fabric before 1.17 Minecraft does not tell who applied an effect, so there effects only stack through `/effect give` and other mods.
