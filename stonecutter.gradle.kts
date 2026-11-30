@@ -74,7 +74,9 @@ publishMods {
     }
 }
 
-stonecutter tasks {
+// -Ppublish.single: one variant per Gradle call, called in version order by the caller. The ordering would configure
+// the variants before it, and a mix of their build scripts breaks Fletching Table (class loader clash)
+if (!providers.gradleProperty("publish.single").isPresent) stonecutter tasks {
     order("publishModrinth")
     order("publishCurseforge")
 }
