@@ -56,4 +56,4 @@ MIT License: free to use, modify, share and include in modpacks, as long as the 
 
 Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.
 
-![](https://raw.githubusercontent.com/UtherHel/effect-overload/main/docs/desc/divider.webp)
+![Divider](https://raw.githubusercontent.com/UtherHel/effect-overload/main/docs/desc/divider.webp)
