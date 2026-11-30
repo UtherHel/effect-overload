@@ -1,9 +1,9 @@
 ![Effect Overload](https://raw.githubusercontent.com/UtherHel/effect-overload/main/docs/banner.webp)
 
 <p align="center">
-<a href="https://www.curseforge.com/minecraft/mc-mods/effect-overload"><img src="https://raw.githubusercontent.com/UtherHel/effect-overload/main/docs/desc/button-curseforge.webp" alt="CurseForge" height="40"></a>
-<a href="https://modrinth.com/mod/effect-overload"><img src="https://raw.githubusercontent.com/UtherHel/effect-overload/main/docs/desc/button-modrinth.webp" alt="Modrinth" height="40"></a>
-<a href="https://github.com/UtherHel/effect-overload"><img src="https://raw.githubusercontent.com/UtherHel/effect-overload/main/docs/desc/button-github.webp" alt="GitHub" height="40"></a>
+<a href="https://www.curseforge.com/minecraft/mc-mods/effect-overload"><img src="https://raw.githubusercontent.com/UtherHel/assets/main/buttons/curseforge.webp" alt="CurseForge" height="40"></a>
+<a href="https://modrinth.com/mod/effect-overload"><img src="https://raw.githubusercontent.com/UtherHel/assets/main/buttons/modrinth.webp" alt="Modrinth" height="40"></a>
+<a href="https://github.com/UtherHel/effect-overload"><img src="https://raw.githubusercontent.com/UtherHel/assets/main/buttons/github.webp" alt="GitHub" height="40"></a>
 </p>
 
 **Two spiders, two poisons.** Every source of a mob effect gets its own stack: two cave spiders poison you twice, two allies' Strength adds up, and each stack wears off on its own.
@@ -52,9 +52,9 @@ On Fabric before 1.17 Minecraft does not tell who applied an effect, so there ef
 
 ![Support](https://raw.githubusercontent.com/UtherHel/effect-overload/main/docs/desc/title-support.webp)
 
-Want your own server to play on with friends? BisectHosting runs Minecraft servers, and renting one through my link supports my mods: I get a small commission.
+Want your own server to play on with friends? BisectHosting gives you 25% off your first purchase through my link, and I get a small commission.
 
-[![BisectHosting: recommended by UtherHel](https://raw.githubusercontent.com/UtherHel/effect-overload/main/docs/desc/bisecthosting-banner.webp)](https://url-shortener.curseforge.com/E6jmh)
+[![BisectHosting: 25% off your first purchase](https://raw.githubusercontent.com/UtherHel/assets/main/hosting/bisecthosting.gif)](https://url-shortener.curseforge.com/E6jmh)
 
 ![License](https://raw.githubusercontent.com/UtherHel/effect-overload/main/docs/desc/title-license.webp)
 
