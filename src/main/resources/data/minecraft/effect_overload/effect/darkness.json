@@ -1,0 +1,5 @@
+{
+  "single_stack": true,
+  "avoidable": true,
+  "duration_scaling": true
+}

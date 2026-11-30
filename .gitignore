@@ -20,7 +20,7 @@ crash-reports/
 *.jfr
 *.stackdump
 
-# Local editor / assistant installations; AGENTS.md itself is shared documentation
+# Local editor / assistant installations
 .idea/
 .vscode/
 .settings/
@@ -87,5 +87,19 @@ local.properties
 !/gradle/wrapper/gradle-wrapper.properties
 !/gradlew
 !/gradlew.bat
-!/AGENTS.md
 # END MC private-repository preparation
+
+# dev/: local test tooling, not published (fastbuild.bat runs dev/fastbuild.py)
+/dev/
+/fastbuild.bat
+
+# Agent notes and local helper scripts (icon generator), not published
+AGENTS.md
+*.ps1
+__pycache__/
+
+# Stonecutter: per-variant build dirs and the shared run dir
+/versions/*/build/
+/versions/*/.gradle/
+/versions/*/run/
+/.kotlin/

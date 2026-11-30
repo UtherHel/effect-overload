@@ -1,0 +1,23 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "MIT"
+
+[[mods]]
+logoFile = "assets/${id}/icon.png"
+modId = "${id}"
+version = "${version}"
+displayName = "${name}"
+authors = "UtherHel"
+description = '''
+Every source of a mob effect is its own stack: two spiders poison you twice, and each stack wears off on its own. Plus effect avoidance and duration attributes, five effects that move them and the Cleansing enchantment.
+'''
+
+[[mixins]]
+config = "effect_overload.mixins.json"
+
+[[dependencies.${id}]]
+modId = "minecraft"
+type = "required"
+versionRange = "${minecraft}"
+ordering = "NONE"
+side = "BOTH"
