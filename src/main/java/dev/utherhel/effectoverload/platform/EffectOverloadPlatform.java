@@ -3,6 +3,7 @@ package dev.utherhel.effectoverload.platform;
 import java.nio.file.Path;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.Packet;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
@@ -47,5 +48,13 @@ public interface EffectOverloadPlatform {
     @Nullable
     default Packet<?> stackPacket(FriendlyByteBuf buf) {
         return null;
+    }
+
+    /**
+     * Has the player's client the stack channel? From 1.20.2 the loaders know which channels the client registered; up
+     * to 1.20.1 the packets are plain vanilla payloads and every player gets them.
+     */
+    default boolean canReceiveStacks(ServerPlayer player) {
+        return true;
     }
 }

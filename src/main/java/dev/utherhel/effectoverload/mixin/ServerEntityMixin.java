@@ -1,6 +1,5 @@
 package dev.utherhel.effectoverload.mixin;
 
-import dev.utherhel.effectoverload.stack.StackHolder;
 import dev.utherhel.effectoverload.network.StackPackets;
 import net.minecraft.server.level.ServerEntity;
 import net.minecraft.server.level.ServerPlayer;
@@ -13,16 +12,16 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** A player starting to track a living entity gets all of its stacks (vanilla sends only its effect packets). */
+/**
+ * A player starting to track a living entity gets all of its stacks (vanilla sends only its effect packets); nothing
+ * when it has none, the client starts tracking it without stacks.
+ */
 @Mixin(ServerEntity.class)
 public abstract class ServerEntityMixin {
     @Shadow @Final private Entity entity;
 
     @Inject(method = "addPairing", at = @At("RETURN"))
     private void effectoverload$paired(ServerPlayer player, CallbackInfo ci) {
-        if (entity instanceof LivingEntity) {
-            LivingEntity living = (LivingEntity) entity;
-            player.connection.send(StackPackets.all(living, StackHolder.of(living).effectoverload$stacks().all()));
-        }
+        if (entity instanceof LivingEntity) StackPackets.sendAll(player, (LivingEntity) entity, false);
     }
 }

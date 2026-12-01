@@ -100,6 +100,11 @@ public final class EffectOverloadForge {
         public Packet<?> stackPacket(FriendlyByteBuf buf) {
             return ForgeNetwork.packet(buf);
         }
+
+        @Override
+        public boolean canReceiveStacks(net.minecraft.server.level.ServerPlayer player) {
+            return ForgeNetwork.canSend(player);
+        }
         ^///?}
     }
 }
