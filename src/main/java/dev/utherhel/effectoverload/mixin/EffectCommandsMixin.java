@@ -9,20 +9,23 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** {@code /effect} with the extra {@code <stacks>} argument, see {@link EffectCommand}. */
+/**
+ * Adds the {@code <stacks>} branch to the {@code /effect} vanilla has just registered, see {@link EffectCommand}.
+ * Vanilla's command itself stays (it already works on the stacks through {@code addEffect} / {@code removeEffect}).
+ * The tail of {@code EffectCommands.register} rather than the loaders' command events: it is the same hook in every
+ * version and loader, including Fabric 1.14 - 1.15, and it always runs right after vanilla's tree exists.
+ */
 @Mixin(EffectCommands.class)
 public abstract class EffectCommandsMixin {
-    @Inject(method = "register", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "register", at = @At("TAIL"))
     //? if >=1.19.3 {
     private static void effectoverload$register(CommandDispatcher<CommandSourceStack> dispatcher,
                                                 net.minecraft.commands.CommandBuildContext context, CallbackInfo ci) {
         EffectCommand.register(dispatcher, context);
-        ci.cancel();
     }
     //?} else {
     /*private static void effectoverload$register(CommandDispatcher<CommandSourceStack> dispatcher, CallbackInfo ci) {
         EffectCommand.register(dispatcher, null);
-        ci.cancel();
     }
     *///?}
 }

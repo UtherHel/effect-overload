@@ -5,9 +5,6 @@ import dev.utherhel.effectoverload.EffectOverload;
 import dev.utherhel.effectoverload.config.EffectOverloadSettings;
 import java.util.EnumMap;
 import java.util.Map;
-//? if >=1.16 {
-import net.minecraft.core.Registry;
-//?}
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
@@ -98,7 +95,7 @@ public final class EffectOverloadAttributes {
 
     public static double avoidChance(LivingEntity entity, MobEffect effect) {
         double general = Mth.clamp(value(entity, effectAvoidance, 0.0D), 0.0D, 1.0D);
-        double category = Mth.clamp(value(entity, avoidance(Compat.category(effect)), 0.0D), 0.0D, 1.0D);
+        double category = Mth.clamp(value(entity, avoidance(category(effect)), 0.0D), 0.0D, 1.0D);
         return 1.0D - (1.0D - general) * (1.0D - category);
     }
 
@@ -112,11 +109,18 @@ public final class EffectOverloadAttributes {
     /** 1 for effects without {@code duration_scaling} in their data file. */
     public static double durationMultiplier(LivingEntity entity, MobEffect effect) {
         if (EffectOverloadSettings.of(entity).fixedDuration(effect)) return 1.0D;
-        return Math.max(0.0D, value(entity, effectDuration, 1.0D) * value(entity, duration(Compat.category(effect)), 1.0D));
+        return Math.max(0.0D, value(entity, effectDuration, 1.0D) * value(entity, duration(category(effect)), 1.0D));
+    }
+
+    /** A mod's effect may have no category: it counts as neutral. */
+    private static MobEffectCategory category(MobEffect effect) {
+        MobEffectCategory c = Compat.category(effect);
+        return c == null ? MobEffectCategory.NEUTRAL : c;
     }
 
     /** The attribute value, or {@code fallback} for an entity built without it (a mod's own attribute supplier). */
     private static double value(LivingEntity entity, Attribute attribute, double fallback) {
+        if (attribute == null) return fallback;
         AttributeInstance instance = entity.getAttribute(Compat.ref(attribute));
         return instance == null ? fallback : instance.getValue();
     }

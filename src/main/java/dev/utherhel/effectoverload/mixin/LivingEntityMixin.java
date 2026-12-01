@@ -35,6 +35,10 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+//? if neoforge {
+/*import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+*///?}
 //? if >=1.20.5 {
 /*import net.minecraft.core.Holder;
 *///?}
@@ -44,11 +48,17 @@ import net.minecraft.world.level.storage.ValueOutput;
 *///?}
 
 /**
- * Effect stacks on every living entity. The effect methods are taken over at their head (instead of {@code @Overwrite}, so
- * other mods' injections into them still apply); the {@code onEffectAdded / Updated / Removed} callbacks stay vanilla
- * and run once per stack, inside {@link StackContext} so every stack keeps its own attribute modifiers.
+ * Effect stacks on every living entity. {@code getActiveEffects}, {@code addEffect}, {@code forceAddEffect},
+ * {@code removeEffectNoUpdate}, {@code removeEffect} and {@code removeAllEffects} are taken over by a cancelling
+ * {@code @Inject} at their HEAD: in effect an {@code @Overwrite}. Vanilla's body (and every other mod's injection into
+ * it: {@code @Redirect}, {@code @ModifyArg}, injections at a later point, {@code @Inject} at TAIL / RETURN) never runs.
+ * What still runs is any other {@code @Inject} at the HEAD of these methods that sits before ours: the mixin's priority
+ * (1100, above the default 1000) applies it after the default-priority mixins, so their HEAD callbacks (which may
+ * also cancel) come first. Mods that need to see or veto an effect should use the loader's events, which fire per
+ * stack, or {@code onEffectAdded / Updated / Removed}: those callbacks stay vanilla and run once per stack, inside
+ * {@link StackContext} so every stack keeps its own attribute modifiers.
  */
-@Mixin(LivingEntity.class)
+@Mixin(value = LivingEntity.class, priority = 1100)
 public abstract class LivingEntityMixin implements StackHolder {
     /** Keyed by the effect up to 1.20.4 and by its holder from 1.20.5; only {@link EffectStacks} writes it. */
     @Shadow @Final private Map<?, MobEffectInstance> activeEffects;
@@ -172,7 +182,8 @@ public abstract class LivingEntityMixin implements StackHolder {
         if (stack == null && stacks.count(effect) >= EffectOverloadSettings.of(self).maxStacks(effect)) {
             stack = stacks.endingFirst(effect); // a full set: the new stack refreshes the one that ends first
         }
-        if (effectoverload$server()) EffectOverload.platform().onAdded(self, stack == null ? null : stack.instance(), instance, source);
+        // vanilla's forceAddEffect (the client's effect packets) posts no Added event on Forge / NeoForge either
+        if (!force && effectoverload$server()) EffectOverload.platform().onAdded(self, stack == null ? null : stack.instance(), instance, source);
         if (stack == null) {
             EffectStack added = new EffectStack(UUID.randomUUID(), key, instance);
             stacks.add(added);
@@ -298,15 +309,18 @@ public abstract class LivingEntityMixin implements StackHolder {
         EffectStacks stacks = effectoverload$stacks();
         if (!stacks.isEmpty()) {
             EffectOverloadSettings settings = server ? EffectOverloadSettings.of(self) : null;
-            Set<MobEffect> ticked = new HashSet<>();
+            Set<MobEffect> ticked = null; // effects that already ticked a stack with the cooldown on; only for bypassing ones
             boolean changed = false;
             for (EffectStack d : new ArrayList<>(stacks.all())) {
                 MobEffectInstance i = d.instance();
                 int amplifier = i.getAmplifier();
                 Runnable onUpdate = () -> StackContext.run(d, () -> effectoverload$onUpdated(i, true, null));
-                boolean alive = settings != null && settings.bypassHurtCooldown(d.effect()) && !ticked.add(d.effect())
-                    ? effectoverload$tickBypassingCooldown(self, i, onUpdate)
-                    : Compat.tick(i, self, onUpdate);
+                boolean bypass = false;
+                if (settings != null && settings.bypassHurtCooldown(d.effect())) {
+                    if (ticked == null) ticked = new HashSet<>();
+                    bypass = !ticked.add(d.effect());
+                }
+                boolean alive = bypass ? effectoverload$tickBypassingCooldown(self, i, onUpdate) : Compat.tick(i, self, onUpdate);
                 changed |= i.getAmplifier() != amplifier;
                 if (!alive) {
                     if (!server) continue; // the server's remove packet ends it
@@ -323,15 +337,38 @@ public abstract class LivingEntityMixin implements StackHolder {
         }
     }
 
+    /*
+     * The map calls below: NeoForge ships MixinExtras in every version built here (20.4 - 26.x), so there they are
+     * @WrapOperation, which chains with other mods' wrappers of the same call. Fabric (the mod accepts Fabric Loader
+     * 0.12+, MixinExtras comes with 0.15+) and Forge (no MixinExtras guaranteed) keep @Redirect, limited by ordinal to
+     * the one call vanilla and the loaders make there (checked against the patched sources of Forge 1.20.6 - 26.3 and
+     * NeoForge 20.4 - 26.3). The particle redirect has no ordinal: from 1.20.5 vanilla reads values() twice there
+     * (ambience and colours), and both are meant to see every stack.
+     */
+
     /** Vanilla's own effect loop sees no effects; the rest of tickEffects (invisibility, particles) runs as usual. */
-    @Redirect(method = "tickEffects", at = @At(value = "INVOKE", target = "Ljava/util/Map;keySet()Ljava/util/Set;"))
+    //? if neoforge {
+    /*@WrapOperation(method = "tickEffects", at = @At(value = "INVOKE", target = "Ljava/util/Map;keySet()Ljava/util/Set;"))
+    private Set<?> effectoverload$skipVanillaLoop(Map<?, MobEffectInstance> map, Operation<Set<?>> original) {
+        return Collections.emptySet();
+    }
+    *///?} else {
+    @Redirect(method = "tickEffects", at = @At(value = "INVOKE", target = "Ljava/util/Map;keySet()Ljava/util/Set;", ordinal = 0))
     private Set<?> effectoverload$skipVanillaLoop(Map<?, MobEffectInstance> map) {
         return Collections.emptySet();
     }
+    //?}
 
-    //? if >=1.21.5 {
-    /*// from 1.21.5 the client ticks its effects in a second loop; the stacks tick above
-    @Redirect(method = "tickEffects", at = @At(value = "INVOKE", target = "Ljava/util/Map;values()Ljava/util/Collection;"))
+    // from 1.21.5 the client ticks its effects in a second loop; the stacks tick above
+    //? if >=1.21.5 && neoforge {
+    /*@WrapOperation(method = "tickEffects", at = @At(value = "INVOKE", target = "Ljava/util/Map;values()Ljava/util/Collection;"))
+    private Collection<MobEffectInstance> effectoverload$skipVanillaClientLoop(Map<?, MobEffectInstance> map,
+                                                                               Operation<Collection<MobEffectInstance>> original) {
+        return Collections.emptyList();
+    }
+    *///?}
+    //? if >=1.21.5 && !neoforge {
+    /*@Redirect(method = "tickEffects", at = @At(value = "INVOKE", target = "Ljava/util/Map;values()Ljava/util/Collection;", ordinal = 0))
     private Collection<MobEffectInstance> effectoverload$skipVanillaClientLoop(Map<?, MobEffectInstance> map) {
         return Collections.emptyList();
     }
@@ -340,7 +377,9 @@ public abstract class LivingEntityMixin implements StackHolder {
     /**
      * A second stack of Poison hurting in the same tick (or within the 10-tick hurt cooldown) as the first would do
      * nothing in vanilla. The extra stacks tick with the cooldown lifted; the entity's own cooldown state is put back
-     * afterwards, so melee hits are not affected.
+     * afterwards, so melee hits are not affected. The last damage source and the last attacker are not put back: the
+     * effect damage has no attacker (vanilla's magic / wither sources), so the attacker fields do not change, and the
+     * damage the extra stack did is the entity's real last damage (its death message when it kills).
      */
     @Unique
     private static boolean effectoverload$tickBypassingCooldown(LivingEntity self, MobEffectInstance i, Runnable onUpdate) {
@@ -356,14 +395,29 @@ public abstract class LivingEntityMixin implements StackHolder {
     }
 
     /** Particle colour and ambience from every stack, not just the strongest of each effect. */
-    //? if >=1.20.5 {
+    //? if neoforge && >=1.20.5 {
+    /*@WrapOperation(method = "updateSynchronizedMobEffectParticles", at = @At(value = "INVOKE", target = "Ljava/util/Map;values()Ljava/util/Collection;"))
+    *///?}
+    //? if neoforge && <1.20.5 {
+    /*@WrapOperation(method = "updateInvisibilityStatus", at = @At(value = "INVOKE", target = "Ljava/util/Map;values()Ljava/util/Collection;"))
+    *///?}
+    //? if neoforge {
+    /*private Collection<MobEffectInstance> effectoverload$particleStacks(Map<?, MobEffectInstance> map,
+                                                                        Operation<Collection<MobEffectInstance>> original) {
+        return effectoverload$stacks().instances();
+    }
+    *///?}
+    //? if !neoforge && >=1.20.5 {
     /*@Redirect(method = "updateSynchronizedMobEffectParticles", at = @At(value = "INVOKE", target = "Ljava/util/Map;values()Ljava/util/Collection;"))
-    *///?} else {
+    *///?}
+    //? if !neoforge && <1.20.5 {
     @Redirect(method = "updateInvisibilityStatus", at = @At(value = "INVOKE", target = "Ljava/util/Map;values()Ljava/util/Collection;"))
     //?}
+    //? if !neoforge {
     private Collection<MobEffectInstance> effectoverload$particleStacks(Map<?, MobEffectInstance> map) {
         return effectoverload$stacks().instances();
     }
+    //?}
 
     /* ---------------------------------------------------------------- saving */
 

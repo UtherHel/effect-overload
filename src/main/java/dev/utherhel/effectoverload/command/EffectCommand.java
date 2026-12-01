@@ -1,6 +1,5 @@
 package dev.utherhel.effectoverload.command;
 
-import com.google.common.collect.ImmutableList;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -30,45 +29,36 @@ import net.minecraft.core.registries.Registries;
 *///?}
 
 /**
- * Vanilla's {@code /effect} with one addition: {@code /effect give <targets> <effect> <seconds|infinite> <amplifier>
- * <hideParticles> <stacks>} gives that many separate stacks (1-256). Without it the command gives (or refreshes) the stack
- * of whoever runs it, like vanilla. ({@code infinite} exists from 1.19.4, like in vanilla.)
+ * Adds one branch to vanilla's {@code /effect}: {@code /effect give <targets> <effect> <seconds|infinite> <amplifier>
+ * <hideParticles> <stacks>} gives that many separate stacks (1-256). ({@code infinite} exists from 1.19.4, like in
+ * vanilla.)
+ *
+ * <p>The rest of {@code /effect} stays vanilla's own command: its {@code give} goes through {@code addEffect} and its
+ * {@code clear} through {@code removeEffect} / {@code removeAllEffects}, which the mod takes over, so they already work
+ * on the stacks. The branch is merged into the tree vanilla just registered (Brigadier merges nodes of the same name
+ * and keeps their commands), from the tail of {@code EffectCommands.register}: that runs in every version and loader
+ * the mod supports, also where no command registration event exists (Fabric 1.14 - 1.15 without the v1 API module),
+ * and other mods' changes to {@code /effect} stay in place.
  */
 public final class EffectCommand {
     private static final SimpleCommandExceptionType GIVE_FAILED =
         new SimpleCommandExceptionType(Compat.text("commands.effect.give.failed"));
-    private static final SimpleCommandExceptionType CLEAR_EVERYTHING_FAILED =
-        new SimpleCommandExceptionType(Compat.text("commands.effect.clear.everything.failed"));
-    private static final SimpleCommandExceptionType CLEAR_SPECIFIC_FAILED =
-        new SimpleCommandExceptionType(Compat.text("commands.effect.clear.specific.failed"));
 
     private EffectCommand() {
     }
 
     /** {@code context}: the command build context from 1.19.3, null before. */
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher, Object context) {
+        // only the path down to <hideParticles> is repeated (without commands: vanilla's stay); <stacks> is new
+        ArgumentBuilder<CommandSourceStack, ?> effect = Commands.argument("effect", effectArgument(context))
+            .then(stacks(Commands.argument("seconds", IntegerArgumentType.integer(1, 1000000)), false));
+        //? if >=1.19.4 {
+        effect.then(stacks(Commands.literal("infinite"), true));
+        //?}
         dispatcher.register(Commands.literal("effect")
-            //? if >=1.21.11 {
-            /*.requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
-            *///?} else {
-            .requires(s -> s.hasPermission(2))
-            //?}
-            .then(Commands.literal("clear")
-                .executes(c -> clear(c.getSource(), ImmutableList.of(c.getSource().getEntityOrException()), null))
-                .then(Commands.argument("targets", EntityArgument.entities())
-                    .executes(c -> clear(c.getSource(), EntityArgument.getEntities(c, "targets"), null))
-                    .then(Commands.argument("effect", effectArgument(context))
-                        .executes(c -> clear(c.getSource(), EntityArgument.getEntities(c, "targets"), effect(c))))))
             .then(Commands.literal("give")
                 .then(Commands.argument("targets", EntityArgument.entities())
-                    .then(Commands.argument("effect", effectArgument(context))
-                        .executes(c -> give(c, null, 0, true, 1))
-                        .then(levels(Commands.argument("seconds", IntegerArgumentType.integer(1, 1000000))
-                            .executes(c -> give(c, IntegerArgumentType.getInteger(c, "seconds"), 0, true, 1)), false))
-                        //? if >=1.19.4 {
-                        .then(levels(Commands.literal("infinite").executes(c -> give(c, -1, 0, true, 1)), true))
-                        //?}
-                    ))));
+                    .then(effect))));
     }
 
     //? if >=1.19.3 {
@@ -89,23 +79,14 @@ public final class EffectCommand {
     }
     *///?}
 
-    /** {@code <amplifier> [<hideParticles> [<stacks>]]} under a seconds / infinite node. */
-    private static ArgumentBuilder<CommandSourceStack, ?> levels(ArgumentBuilder<CommandSourceStack, ?> duration, boolean infinite) {
+    /** {@code <amplifier> <hideParticles> <stacks>} under a seconds / infinite node. */
+    private static ArgumentBuilder<CommandSourceStack, ?> stacks(ArgumentBuilder<CommandSourceStack, ?> duration, boolean infinite) {
         return duration.then(Commands.argument("amplifier", IntegerArgumentType.integer(0, 255))
-            .executes(c -> give(c, seconds(c, infinite), amp(c), true, 1))
             .then(Commands.argument("hideParticles", BoolArgumentType.bool())
-                .executes(c -> give(c, seconds(c, infinite), amp(c), !BoolArgumentType.getBool(c, "hideParticles"), 1))
                 .then(Commands.argument("stacks", IntegerArgumentType.integer(1, 256))
-                    .executes(c -> give(c, seconds(c, infinite), amp(c), !BoolArgumentType.getBool(c, "hideParticles"),
+                    .executes(c -> give(c, infinite ? -1 : IntegerArgumentType.getInteger(c, "seconds"),
+                        IntegerArgumentType.getInteger(c, "amplifier"), !BoolArgumentType.getBool(c, "hideParticles"),
                         IntegerArgumentType.getInteger(c, "stacks"))))));
-    }
-
-    private static int seconds(CommandContext<CommandSourceStack> c, boolean infinite) {
-        return infinite ? -1 : IntegerArgumentType.getInteger(c, "seconds");
-    }
-
-    private static int amp(CommandContext<CommandSourceStack> c) {
-        return IntegerArgumentType.getInteger(c, "amplifier");
     }
 
     /** Vanilla's infinite duration (1.19.4+); -1 seconds asks for it. */
@@ -125,66 +106,52 @@ public final class EffectCommand {
         *///?}
     }
 
-    private static int give(CommandContext<CommandSourceStack> c, Integer seconds, int amplifier, boolean visible, int stacks)
+    /** The mod's own messages, with the English text as the fallback (1.19.4+) for a client without the mod's lang. */
+    private static Component message(String key, String english, Object... args) {
+        //? if >=1.19.4 {
+        return Component.translatableWithFallback(key, english, args);
+        //?} else {
+        /*return Compat.text(key, args);
+        *///?}
+    }
+
+    private static int give(CommandContext<CommandSourceStack> c, int seconds, int amplifier, boolean visible, int stacks)
             throws CommandSyntaxException {
         CommandSourceStack source = c.getSource();
         Collection<? extends Entity> targets = EntityArgument.getEntities(c, "targets");
         MobEffect effect = effect(c);
         int duration;
-        if (seconds == null) duration = effect.isInstantenous() ? 1 : 600;
-        else if (effect.isInstantenous()) duration = seconds;
+        if (effect.isInstantenous()) duration = seconds;
         else duration = seconds == -1 ? infiniteTicks() : seconds * 20;
 
         int affected = 0;
+        int added = 0; // new stacks: a single-stack effect or a full max_stacks set refreshes instead of adding
         for (Entity target : targets) {
             if (!(target instanceof LivingEntity)) continue;
             LivingEntity living = (LivingEntity) target;
+            int before = EffectOverloadApi.count(living, effect);
             boolean any = false;
             for (int i = 0; i < stacks; i++) {
                 MobEffectInstance instance = new MobEffectInstance(Compat.ref(effect), duration, amplifier, false, visible);
-                any |= stacks == 1 ? Compat.addEffect(living, instance, source.getEntity())
-                    : EffectOverloadApi.addStack(living, instance, UUID.randomUUID(), source.getEntity());
+                any |= EffectOverloadApi.addStack(living, instance, UUID.randomUUID(), source.getEntity());
             }
             if (any) affected++;
+            added += Math.max(0, EffectOverloadApi.count(living, effect) - before);
         }
         if (affected == 0) throw GIVE_FAILED.create();
 
         int secs = duration == infiniteTicks() ? -1 : duration / 20;
         Component name = effect.getDisplayName();
+        int n = added;
         if (targets.size() == 1) {
             Component who = targets.iterator().next().getDisplayName();
-            success(source, () -> stacks > 1
-                ? Compat.text("commands.effect_overload.effect.give.single", stacks, name, who, secs)
-                : Compat.text("commands.effect.give.success.single", name, who, secs));
+            success(source, () -> message("commands.effect_overload.effect.give.single",
+                "Applied %s stacks of %s to %s for %s seconds", n, name, who, secs));
         } else {
-            int n = targets.size();
-            success(source, () -> stacks > 1
-                ? Compat.text("commands.effect_overload.effect.give.multiple", stacks, name, n, secs)
-                : Compat.text("commands.effect.give.success.multiple", name, n, secs));
+            int count = targets.size();
+            success(source, () -> message("commands.effect_overload.effect.give.multiple",
+                "Applied %s stacks of %s to %s targets for %s seconds", n, name, count, secs));
         }
         return affected;
-    }
-
-    private static int clear(CommandSourceStack source, Collection<? extends Entity> targets, MobEffect effect)
-            throws CommandSyntaxException {
-        int cleared = 0;
-        for (Entity e : targets) {
-            if (!(e instanceof LivingEntity)) continue;
-            LivingEntity l = (LivingEntity) e;
-            if (effect == null ? l.removeAllEffects() : l.removeEffect(Compat.ref(effect))) cleared++;
-        }
-        if (cleared == 0) throw (effect == null ? CLEAR_EVERYTHING_FAILED : CLEAR_SPECIFIC_FAILED).create();
-        if (targets.size() == 1) {
-            Component who = targets.iterator().next().getDisplayName();
-            success(source, () -> effect == null
-                ? Compat.text("commands.effect.clear.everything.success.single", who)
-                : Compat.text("commands.effect.clear.specific.success.single", effect.getDisplayName(), who));
-        } else {
-            int n = targets.size();
-            success(source, () -> effect == null
-                ? Compat.text("commands.effect.clear.everything.success.multiple", n)
-                : Compat.text("commands.effect.clear.specific.success.multiple", effect.getDisplayName(), n));
-        }
-        return cleared;
     }
 }

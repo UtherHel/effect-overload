@@ -28,7 +28,6 @@ import dev.utherhel.effectoverload.EffectOverload;
 import dev.utherhel.effectoverload.attribute.EffectOverloadAttributes;
 import dev.utherhel.effectoverload.config.EffectOverloadSettings;
 import java.util.UUID;
-import net.minecraft.core.Registry;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
