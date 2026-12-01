@@ -42,6 +42,25 @@ Before 1.0.0 (historical, tag `legacy-pre-1.20`; `--release` 8 / 16 there):
 `python dev/mt.py <stage> <targets>`: `test` = dedicated server with every server scene, `client` = headless client
 to the title screen (mixin audit), `mp` = server + client over the network with the client scenes.
 
+### Release run 2026-12-02, commit `27e6dcd` (the 65-variant matrix of 1.0.0)
+
+All 65 jars rebuilt by `dev/fastbuild.py all` on that commit (local logs `v2-*.log`, summary `v2-status.txt`). The next
+commit `2700036` changed only the README, the changelogs and the CurseForge description, none of which go into the jars.
+
+| Stage | Variants | Result |
+|---|---|---|
+| jar check (before and after the dry publish) | all 65 | PASS |
+| `publishMods`, dry run | all 65 | 65/65 OK |
+| `test` | all 65 (Fabric 24, Forge 22, NeoForge 19) | 65/65 PASS (43 checks on 1.20.2+, 42 on 1.20 - 1.20.1) |
+| `client` (title screen, mixin audit) | Fabric 1.20.6, 1.21.11; Forge 1.20.1; NeoForge 1.20.4, 26.3 | 5/5 PASS (4 checks each) |
+| `mp --case both` (server + client) | Fabric 1.20.4; Forge 26.3; NeoForge 1.20.6, 1.21.1 | 4/4 PASS (17 checks each) |
+| `dev/cross.py test` | NeoForge 1.20.5 (the 1.20.6 jar on 20.5.21-beta) | PASS (43 checks) |
+| `dev/cross.py mp` | NeoForge 1.20.5 (the 1.20.6 jar; the 20.5.21-beta client was downloaded) | PASS (17 checks) |
+
+Forge 1.21.9 (59.0.5, a bare server too) and once Forge 1.21 (51.0.33) did not exit the JVM after `stop`: an idle
+non-daemon `pool-N-thread-1` stays, not created by the mod (it has no thread pools); `known_exit_hangs` matches it and
+the harness ends the process, the world is saved.
+
 ### Release run 2026-12-01, commit `2653cd6` (the 94-variant matrix, before the variants below 1.20 were dropped)
 
 All 94 jars rebuilt by `dev/fastbuild.py all` on that commit and checked to be newer than it before the runs
@@ -54,9 +73,6 @@ All 94 jars rebuilt by `dev/fastbuild.py all` on that commit and checked to be n
 | `mp --case both` (server + client) | Fabric 1.20.4; Forge 26.3; NeoForge 1.20.6, 1.21.1 | 4/4 PASS (17 checks each) |
 | `dev/cross.py test` | 1.14.3 (the 1.14.4 Fabric jar), NeoForge 1.20.5 (the 1.20.6 jar on 20.5.21-beta) | 2/2 PASS (42 and 43 checks) |
 | `dev/cross.py mp` | - | not run: no cached 1.14.3 / 1.20.5 client, it would have to download |
-
-The current 65-variant matrix has not had a `test` run of its own after the removal; the build scripts changed only
-for the publishing setup and the dropped versions (see `git log`).
 
 ### Earlier runs (historical: older commits, including the variants dropped in 1.0.0)
 
