@@ -13,7 +13,7 @@ Minecraft versions:
 - Forge: 1.20 - 1.20.4, 1.20.6 - 1.21.1 and 1.21.3 - 26.3
 - NeoForge: 1.20.4 - 26.3
 
-Install it on the server and on every client: on Forge and NeoForge, and on Fabric from Minecraft 1.21, a player without the mod can't join. Fabric needs Fabric API. For single player, just install it.
+Install it on the server and on every client. Players without the mod are not supported: on Forge, NeoForge and Fabric 1.21+ they can't join at all. On Fabric you also need Fabric API. In single player, just install it.
 
 ![Features](https://raw.githubusercontent.com/UtherHel/effect-overload/main/docs/desc/title-features.webp)
 
@@ -59,7 +59,7 @@ This gives you three stacks of Poison for 30 seconds. Without the number the com
 | `effect_overload:effect_duration` | 1 | multiplies the duration of every new or refreshed stack, from 0 to 64; at 0 the stack is not added |
 | `effect_overload:harmful_effect_duration`, `beneficial_effect_duration`, `neutral_effect_duration` | 1 | the same for one kind of effect; multiplied with the general one |
 
-A refresh of a stack you already have is never avoided, so a beacon's effect does not flicker. The attributes only work on effects whose effect settings file allows it (`avoidable`, `duration_scaling`); every vanilla effect does.
+Refreshing a stack you already have is never avoided, so a beacon's effect does not flicker. The attributes only work on effects whose effect settings file allows it (`avoidable`, `duration_scaling`); every vanilla effect does.
 
 ![Settings](https://raw.githubusercontent.com/UtherHel/effect-overload/main/docs/desc/title-settings.webp)
 
@@ -73,7 +73,7 @@ A refresh of a stack you already have is never avoided, so a beacon's effect doe
 
 | Field | If left out | What it does |
 | --- | --- | --- |
-| `max_stacks` | 1 | the most stacks at once: a whole number, 1 or more, or `"unlimited"` (a negative number also means unlimited) |
+| `max_stacks` | 1 | how many stacks it can have at once: a whole number, 1 or more, or `"unlimited"` (a negative number also means unlimited) |
 | `single_stack` | `false` | `true`: one stack only, every source refreshes it |
 | `avoidable` | `false` | `true`: the avoidance attributes, Warding and Immunity can block the effect |
 | `duration_scaling` | `false` | `true`: the duration attributes, Vulnerability, Potency, Dissipation and Cleansing change how long it lasts |

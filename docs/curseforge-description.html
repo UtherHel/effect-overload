@@ -7,7 +7,7 @@
 <li>Forge: 1.20 - 1.20.4, 1.20.6 - 1.21.1 and 1.21.3 - 26.3</li>
 <li>NeoForge: 1.20.4 - 26.3</li>
 </ul>
-<p>Install it on the server and on every client: on Forge and NeoForge, and on Fabric from Minecraft 1.21, a player without the mod can't join. Fabric needs Fabric API. For single player, just install it.</p>
+<p>Install it on the server and on every client. Players without the mod are not supported: on Forge, NeoForge and Fabric 1.21+ they can't join at all. On Fabric you also need Fabric API. In single player, just install it.</p>
 <p><img src="https://raw.githubusercontent.com/UtherHel/effect-overload/main/docs/desc/title-features.webp" alt="Features" width="1536" height="88"></p>
 <ul>
 <li><strong>One stack per source.</strong> The source is whoever applied the effect: a cave spider, a witch's potion, a friend's arrow. When the same source applies the effect again, it refreshes its own stack, as in vanilla. A different source adds a new stack. Effects without a source, such as a potion you drink or a beacon, share one stack.</li>
@@ -70,7 +70,7 @@
 </tr>
 </tbody>
 </table>
-<p>A refresh of a stack you already have is never avoided, so a beacon's effect does not flicker. The attributes only work on effects whose effect settings file allows it (<code>avoidable</code>, <code>duration_scaling</code>); every vanilla effect does.</p>
+<p>Refreshing a stack you already have is never avoided, so a beacon's effect does not flicker. The attributes only work on effects whose effect settings file allows it (<code>avoidable</code>, <code>duration_scaling</code>); every vanilla effect does.</p>
 <p><img src="https://raw.githubusercontent.com/UtherHel/effect-overload/main/docs/desc/title-settings.webp" alt="Settings" width="1536" height="88"></p>
 <p><strong>Effect settings files.</strong> Each effect has one in the mod's data: <code>data/&lt;namespace&gt;/effect_overload/effect/&lt;effect&gt;.json</code>. To change an effect, put a file with the same path into a data pack and write only the fields you want to change. For example, <code>data/minecraft/effect_overload/effect/poison.json</code> that limits Poison to 3 stacks:</p>
 <pre>{
@@ -89,7 +89,7 @@
 <tr>
 <td><code>max_stacks</code></td>
 <td>1</td>
-<td>the most stacks at once: a whole number, 1 or more, or <code>"unlimited"</code> (a negative number also means unlimited)</td>
+<td>how many stacks it can have at once: a whole number, 1 or more, or <code>"unlimited"</code> (a negative number also means unlimited)</td>
 </tr>
 <tr>
 <td><code>single_stack</code></td>
