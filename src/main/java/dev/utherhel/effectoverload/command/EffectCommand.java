@@ -142,11 +142,11 @@ public final class EffectCommand {
             if (targets.size() == 1) {
                 Component who = targets.iterator().next().getDisplayName();
                 success(source, () -> Compat.textWithFallback("commands.effect_overload.effect.give.refreshed.single",
-                    "Refreshed %s on %s, no new stacks: the effect does not stack or has reached max_stacks", name, who));
+                    "Refreshed %s on %s. No new stack: this effect has one stack or has reached its stack limit", name, who));
             } else {
                 int count = targets.size();
                 success(source, () -> Compat.textWithFallback("commands.effect_overload.effect.give.refreshed.multiple",
-                    "Refreshed %s on %s targets, no new stacks: the effect does not stack or has reached max_stacks", name, count));
+                    "Refreshed %s on %s targets. No new stack: this effect has one stack or has reached its stack limit", name, count));
             }
         } else if (targets.size() == 1) {
             Component who = targets.iterator().next().getDisplayName();

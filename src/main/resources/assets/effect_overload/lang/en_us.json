@@ -24,6 +24,6 @@
   "commands.effect_overload.effect.give.multiple.infinite": "Applied %2$s to %3$s targets for an infinite duration (new stacks: %1$s)",
   "commands.effect_overload.effect.give.single.instant": "Applied %2$s to %3$s (new stacks: %1$s)",
   "commands.effect_overload.effect.give.multiple.instant": "Applied %2$s to %3$s targets (new stacks: %1$s)",
-  "commands.effect_overload.effect.give.refreshed.single": "Refreshed %s on %s, no new stacks: the effect does not stack or has reached max_stacks",
-  "commands.effect_overload.effect.give.refreshed.multiple": "Refreshed %s on %s targets, no new stacks: the effect does not stack or has reached max_stacks"
+  "commands.effect_overload.effect.give.refreshed.single": "Refreshed %s on %s. No new stack: this effect has one stack or has reached its stack limit",
+  "commands.effect_overload.effect.give.refreshed.multiple": "Refreshed %s on %s targets. No new stack: this effect has one stack or has reached its stack limit"
 }
