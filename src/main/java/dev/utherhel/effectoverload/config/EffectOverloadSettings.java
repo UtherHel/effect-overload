@@ -4,10 +4,12 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
 import dev.utherhel.effectoverload.Compat;
 import dev.utherhel.effectoverload.EffectOverload;
+import dev.utherhel.effectoverload.LogText;
 import dev.utherhel.effectoverload.effect.EffectOverloadEffects;
 import dev.utherhel.effectoverload.enchantment.Cleansing;
 import java.io.ByteArrayOutputStream;
@@ -67,10 +69,14 @@ public final class EffectOverloadSettings {
     private static final double DEFAULT_CLEANSING = -0.5D / 16.0D;
     /** {@code cleansing_per_level} beyond this (per level per piece; a full set of IV is 16 levels) makes no sense. */
     private static final double MAX_CLEANSING = 1.0D;
+    private static final String CONFIG_DEFAULTS = "stacks_bypass_hurt_cooldown true, cleansing_per_level " + DEFAULT_CLEANSING;
 
     private static volatile EffectOverloadSettings current = new EffectOverloadSettings();
     private static volatile WeakReference<Object> loadedFrom = new WeakReference<>(null);
     private static volatile boolean dirty;
+    // what the current load skipped, for its summary line (load runs under the class lock)
+    private static int skippedFiles;
+    private static int ignoredFields;
 
     /** Whether the extra stacks of a damaging effect (Poison, Wither, ...) hurt despite the 10-tick hurt cooldown. */
     public final boolean stacksBypassHurtCooldown;
@@ -116,9 +122,10 @@ public final class EffectOverloadSettings {
             if (o.has("strength")) {
                 Double s = number(o.get("strength"));
                 if (s == null || !Double.isFinite(s)) {
-                    warnField(file, "strength", "is not a number", o.get("strength"));
+                    warnField(file, "strength", "must be a number", o.get("strength"));
                 } else if (multiplicative && s <= -1.0D) {
-                    warnField(file, "strength", "must be above -1 for a multiplying effect", o.get("strength"));
+                    warnField(file, "strength", "must be greater than -1 for this effect (its strength multiplies the value)",
+                        o.get("strength"));
                 } else {
                     strength = s;
                 }
@@ -129,16 +136,16 @@ public final class EffectOverloadSettings {
         private static Integer maxStacks(JsonElement v, ResourceLocation file) {
             if (v.isJsonPrimitive() && v.getAsJsonPrimitive().isString()) {
                 if ("unlimited".equalsIgnoreCase(v.getAsString())) return UNLIMITED;
-                warnField(file, "max_stacks", "must be a whole number or \"unlimited\"", v);
+                warnField(file, "max_stacks", "must be a whole number of at least 1, or \"unlimited\"", v);
                 return null;
             }
             Double d = number(v);
             if (d == null || !Double.isFinite(d)) {
-                warnField(file, "max_stacks", "must be a whole number or \"unlimited\"", v);
+                warnField(file, "max_stacks", "must be a whole number of at least 1, or \"unlimited\"", v);
                 return null;
             }
             if (d != Math.rint(d)) {
-                warnField(file, "max_stacks", "is not a whole number", v);
+                warnField(file, "max_stacks", "must be a whole number (or \"unlimited\")", v);
                 return null;
             }
             if (d < 0) return UNLIMITED;
@@ -261,19 +268,30 @@ public final class EffectOverloadSettings {
     /* ---------------------------------------------------------------- loading */
 
     static EffectOverloadSettings load(ResourceManager resources, Path config) {
+        LogText.forgetWarnings();
+        skippedFiles = 0;
+        ignoredFields = 0;
         boolean bypass = true;
         double cleansing = DEFAULT_CLEANSING;
+        boolean existed = Files.isRegularFile(config);
         try {
-            if (Files.isRegularFile(config)) {
+            if (existed) {
                 // read into locals first: a broken file changes nothing, a bad field only itself
-                JsonObject o = parse(new String(Files.readAllBytes(config), StandardCharsets.UTF_8)).getAsJsonObject();
-                ResourceLocation name = EffectOverload.id(CONFIG_FILE);
-                Boolean b = bool(o, "stacks_bypass_hurt_cooldown", name);
+                JsonElement root = parse(new String(Files.readAllBytes(config), StandardCharsets.UTF_8));
+                if (!root.isJsonObject()) {
+                    skippedFiles++;
+                    LogText.warnOnce("Config file {} is not a JSON object: write it as {\"stacks_bypass_hurt_cooldown\": true, "
+                        + "\"cleansing_per_level\": {}}. The general settings use their defaults ({}). Fix the file and run "
+                        + "/reload.", config, DEFAULT_CLEANSING, CONFIG_DEFAULTS);
+                    return loadEffects(resources, true, DEFAULT_CLEANSING);
+                }
+                JsonObject o = root.getAsJsonObject();
+                Boolean b = bool(o, "stacks_bypass_hurt_cooldown", null);
                 if (b != null) bypass = b;
                 if (o.has("cleansing_per_level")) {
                     Double c = number(o.get("cleansing_per_level"));
                     if (c == null || !Double.isFinite(c) || Math.abs(c) > MAX_CLEANSING) {
-                        warnField(name, "cleansing_per_level", "must be a number from -" + MAX_CLEANSING + " to " + MAX_CLEANSING,
+                        warnField(null, "cleansing_per_level", "must be a number from -" + MAX_CLEANSING + " to " + MAX_CLEANSING,
                             o.get("cleansing_per_level"));
                     } else {
                         cleansing = c;
@@ -289,22 +307,35 @@ public final class EffectOverloadSettings {
         } catch (IOException | RuntimeException e) {
             bypass = true;
             cleansing = DEFAULT_CLEANSING;
-            EffectOverload.LOGGER.warn("Could not read {}, using the defaults: {}", config, e.toString());
+            if (!existed) {
+                LogText.warnOnce("Config file {} is missing and could not be created: {}. The general settings use their "
+                    + "defaults ({}). Check that the game can write to the config folder.", config, LogText.reason(e), CONFIG_DEFAULTS);
+            } else {
+                skippedFiles++;
+                LogText.warnOnce("Config file {} {}: {}. The general settings use their defaults ({}). Fix the file and run "
+                    + "/reload.", config, e instanceof JsonParseException ? "is not valid JSON" : "could not be read",
+                    LogText.reason(e), CONFIG_DEFAULTS);
+            }
+            if (!(e instanceof JsonParseException)) LogText.debug("the problem with " + config, e);
         }
+        return loadEffects(resources, bypass, cleansing);
+    }
 
+    /** The effect files, then the summary line; {@code bypass} and {@code cleansing} come from the config file. */
+    private static EffectOverloadSettings loadEffects(ResourceManager resources, boolean bypass, double cleansing) {
         Set<String> multiplicative = multiplicativeEffects();
         Map<String, EffectRules> effects = new HashMap<>();
         for (ResourceLocation id : Compat.EFFECTS.keySet()) {
             ResourceLocation file = Compat.id(id.getNamespace(), EFFECT_DIR + id.getPath() + ".json");
             boolean multiplies = multiplicative.contains(id.toString());
             String own = own(file);
-            JsonObject defaults = own == null ? null : json(own, file);
+            JsonObject defaults = own == null ? null : json(own, file, true);
             EffectRules base = new EffectRules();
             if (defaults != null) base = applied(base, defaults, file, multiplies);
             EffectRules r = base;
             boolean any = defaults != null;
             for (String text : packs(resources, file, own)) {
-                JsonObject o = json(text, file);
+                JsonObject o = json(text, file, false);
                 if (o == null) continue;
                 any = true;
                 EffectRules from = r;
@@ -320,8 +351,13 @@ public final class EffectOverloadSettings {
             }
             if (any) effects.put(id.toString(), r);
         }
-        EffectOverload.LOGGER.info("Effect Overload settings: {} of {} effects configured, the rest vanilla",
-            effects.size(), Compat.EFFECTS.keySet().size());
+        List<String> problems = new ArrayList<>();
+        if (skippedFiles > 0) problems.add(skippedFiles + (skippedFiles == 1 ? " file" : " files") + " skipped");
+        if (ignoredFields > 0) problems.add(ignoredFields + (ignoredFields == 1 ? " field" : " fields") + " ignored");
+        int total = Compat.EFFECTS.keySet().size();
+        EffectOverload.LOGGER.info("Effect Overload settings loaded: {} of {} effects configured{}{}", effects.size(), total,
+            effects.size() < total ? ", the others behave as in vanilla" : "",
+            problems.isEmpty() ? "" : "; " + String.join(", ", problems) + " - see the warnings above");
         return new EffectOverloadSettings(bypass, cleansing, effects);
     }
 
@@ -332,7 +368,10 @@ public final class EffectOverloadSettings {
             next.apply(o, file, multiplies);
             return next;
         } catch (RuntimeException e) {
-            EffectOverload.LOGGER.warn("Skipping a broken {}: {}", file, e.toString());
+            skippedFiles++;
+            LogText.warnOnce("Effect settings file {} could not be applied: {}. This copy is skipped and {} keeps the settings "
+                + "of the copies before it. Fix the file and run /reload.", shown(file), LogText.reason(e), effectOf(file));
+            LogText.debug("the problem with " + shown(file), e);
             return from;
         }
     }
@@ -371,17 +410,47 @@ public final class EffectOverloadSettings {
         return out;
     }
 
+    /** {@code text} as a JSON object, or null (with a warning) if it is none; {@code own}: the mod's own copy. */
     @Nullable
-    private static JsonObject json(String text, ResourceLocation file) {
+    private static JsonObject json(String text, ResourceLocation file, boolean own) {
+        String where = shown(file) + (own ? " (the mod's own copy)" : " (in a data pack)");
+        String skipped = own ? "This copy is skipped and " + effectOf(file) + " uses only the data packs' copies. Please report "
+            + "this to the mod's author." : "This copy is skipped and " + effectOf(file) + " keeps the settings of the mod's own "
+            + "file and the other data packs. Fix the file and run /reload.";
         try {
             JsonElement e = parse(text);
             if (e.isJsonObject()) return e.getAsJsonObject();
-            EffectOverload.LOGGER.warn("Skipping {}: not a JSON object", file);
+            skippedFiles++;
+            LogText.warnOnce("Effect settings file {} is not a JSON object: write it as {\"field\": value, ...}. {}", where, skipped);
             return null;
         } catch (RuntimeException e) {
-            EffectOverload.LOGGER.warn("Skipping a broken {}: {}", file, e.toString());
+            skippedFiles++;
+            LogText.warnOnce("Effect settings file {} {}: {}. {}", where,
+                e instanceof JsonParseException ? "is not valid JSON" : "could not be read", LogText.reason(e), skipped);
+            if (!(e instanceof JsonParseException)) LogText.debug("the problem with " + where, e);
             return null;
         }
+    }
+
+    /** A copy of {@code file} in a data pack could not be read at all ({@link Compat#readAll}). */
+    public static void unreadable(ResourceLocation file, Exception e) {
+        skippedFiles++;
+        LogText.warnOnce("Effect settings file {} (in a data pack) could not be read: {}. This copy is skipped and {} keeps "
+            + "the settings of its other copies. Check the pack and run /reload.", shown(file), LogText.reason(e), effectOf(file));
+        LogText.debug("the problem with " + shown(file), e);
+    }
+
+    /** {@code file} as it is written in a data pack: data/minecraft/effect_overload/effect/poison.json. */
+    private static String shown(ResourceLocation file) {
+        return "data/" + file.getNamespace() + "/" + file.getPath();
+    }
+
+    /** The effect a settings file is for: minecraft:poison for .../effect/poison.json. */
+    private static String effectOf(ResourceLocation file) {
+        String path = file.getPath();
+        if (path.startsWith(EFFECT_DIR)) path = path.substring(EFFECT_DIR.length());
+        if (path.endsWith(".json")) path = path.substring(0, path.length() - ".json".length());
+        return "the effect " + file.getNamespace() + ":" + path;
     }
 
     /** Gson 2.8.6 brought the static parser; up to 1.17 Minecraft ships Gson 2.8.0. */
@@ -397,7 +466,7 @@ public final class EffectOverloadSettings {
 
     /** A JSON boolean field; null (with a warning) when it is there but not a boolean, null when absent. */
     @Nullable
-    private static Boolean bool(JsonObject o, String field, ResourceLocation file) {
+    private static Boolean bool(JsonObject o, String field, @Nullable ResourceLocation file) {
         JsonElement v = o.get(field);
         if (v == null) return null;
         if (v.isJsonPrimitive() && v.getAsJsonPrimitive().isBoolean()) return v.getAsBoolean();
@@ -413,7 +482,23 @@ public final class EffectOverloadSettings {
         return p.isNumber() ? p.getAsDouble() : null;
     }
 
-    private static void warnField(ResourceLocation file, String field, String problem, JsonElement value) {
-        EffectOverload.LOGGER.warn("{}: \"{}\" {} (got {}), ignoring the field", file, field, problem, value);
+    /** A field of a settings file that is skipped; {@code file} null: the config file. */
+    private static void warnField(@Nullable ResourceLocation file, String field, String problem, JsonElement value) {
+        ignoredFields++;
+        String shownValue = String.valueOf(value);
+        if (shownValue.length() > 60) shownValue = shownValue.substring(0, 57) + "...";
+        if (file == null) {
+            LogText.warnOnce("Config file config/{}: \"{}\" is {}, but it {}. The field is skipped and its default ({}) is "
+                + "used. Fix the file and run /reload.", CONFIG_FILE, field, shownValue, problem,
+                "cleansing_per_level".equals(field) ? String.valueOf(DEFAULT_CLEANSING) : "true");
+        } else if ("replace".equals(field)) {
+            LogText.warnOnce("Effect settings file {}: \"replace\" is {}, but it {}. The field is skipped: the file is applied "
+                + "on top of the copies before it, as without \"replace\". Fix the file and run /reload.", shown(file), shownValue,
+                problem);
+        } else {
+            LogText.warnOnce("Effect settings file {}: \"{}\" is {}, but it {}. The field is skipped (the rest of the file "
+                + "still applies) and {} keeps the value of the copies before it, or the vanilla behaviour. Fix the file and "
+                + "run /reload.", shown(file), field, shownValue, problem, effectOf(file));
+        }
     }
 }

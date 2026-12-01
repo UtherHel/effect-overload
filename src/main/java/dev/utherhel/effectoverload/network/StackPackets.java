@@ -1,6 +1,7 @@
 package dev.utherhel.effectoverload.network;
 
 import dev.utherhel.effectoverload.EffectOverload;
+import dev.utherhel.effectoverload.LogText;
 import dev.utherhel.effectoverload.stack.EffectStack;
 import dev.utherhel.effectoverload.stack.StackHolder;
 import io.netty.buffer.Unpooled;
@@ -133,7 +134,9 @@ public final class StackPackets {
             FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
             buf.writeNbt(stack.save());
             if (buf.readableBytes() > MAX_BYTES - HEADER_BYTES) {
-                warn("Not sending a stack of {} on entity {}: {} bytes is too large for a packet", stack.effect(),
+                warn("A stack of {} on entity {} is not sent to the players: its data ({} bytes) is too large for one "
+                    + "packet. The effect still works on the server, but clients do not show this stack.",
+                    dev.utherhel.effectoverload.Compat.key(stack.effect()),
                     entity.getId(), buf.readableBytes());
                 return null;
             }
@@ -141,7 +144,9 @@ public final class StackPackets {
             buf.readBytes(bytes);
             return bytes;
         } catch (RuntimeException e) {
-            warn("Not sending a stack on entity {}: {}", entity.getId(), e.toString());
+            warn("A stack on entity {} could not be prepared for sending and is not sent to the players: {}. The effect "
+                + "still works on the server, but clients do not show this stack.", entity.getId(), LogText.reason(e));
+            LogText.debug("the stack that could not be sent", e);
             return null;
         }
     }
@@ -175,7 +180,8 @@ public final class StackPackets {
         }
         nextWarn = now + WARN_INTERVAL_MS;
         if (suppressedWarnings > 0) {
-            EffectOverload.LOGGER.warn("({} more stack packet warnings were not logged)", suppressedWarnings);
+            EffectOverload.LOGGER.warn("({} more warnings about stack updates were not logged, at most one is logged every "
+                + "10 seconds)", suppressedWarnings);
             suppressedWarnings = 0;
         }
         EffectOverload.LOGGER.warn(message, args);
@@ -239,7 +245,10 @@ public final class StackPackets {
             try {
                 return read(buf);
             } catch (Exception e) {
-                warn("Ignoring a broken stack packet: {}", e.toString());
+                warn("A stack update from the server could not be read and was ignored: {}. This usually means that the "
+                    + "client and the server have different versions of Effect Overload: install the same version on both.",
+                    LogText.reason(e));
+                LogText.debug("the stack update that could not be read", e);
                 return null;
             }
         }

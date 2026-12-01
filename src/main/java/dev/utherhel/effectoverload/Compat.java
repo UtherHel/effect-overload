@@ -273,7 +273,7 @@ public final class Compat {
             try (InputStream in = r.open()) {
                 out.add(text(in));
             } catch (IOException e) {
-                EffectOverload.LOGGER.warn("Could not read {}: {}", id, e.toString());
+                dev.utherhel.effectoverload.config.EffectOverloadSettings.unreadable(id, e);
             }
         }
         //?} else {
@@ -287,7 +287,7 @@ public final class Compat {
             try (Resource res = r; InputStream in = res.getInputStream()) {
                 out.add(text(in));
             } catch (IOException e) {
-                EffectOverload.LOGGER.warn("Could not read {}: {}", id, e.toString());
+                dev.utherhel.effectoverload.config.EffectOverloadSettings.unreadable(id, e);
             }
         }
         *///?}

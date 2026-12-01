@@ -1,5 +1,6 @@
 package dev.utherhel.effectoverload.client;
 
+import dev.utherhel.effectoverload.LogText;
 import dev.utherhel.effectoverload.network.StackPackets;
 import dev.utherhel.effectoverload.stack.EffectStack;
 import dev.utherhel.effectoverload.stack.StackHolder;
@@ -46,7 +47,10 @@ public final class ClientStacks {
             try {
                 apply(mc, m);
             } catch (RuntimeException e) {
-                StackPackets.warn("Ignoring a stack packet for entity {}: {}", m.entityId(), e.toString());
+                StackPackets.warn("A stack update from the server for entity {} could not be applied and was ignored: {}. "
+                    + "Its effects may show wrong on this client until the server sends them again.", m.entityId(),
+                    LogText.reason(e));
+                LogText.debug("the stack update that could not be applied", e);
             }
         });
     }
@@ -67,7 +71,10 @@ public final class ClientStacks {
                 EffectStack d = EffectStack.load(t);
                 if (d != null) stacks.add(d);
             } catch (RuntimeException ex) {
-                StackPackets.warn("Ignoring a broken stack for entity {}: {}", m.entityId(), ex.toString());
+                StackPackets.warn("A stack from the server for entity {} could not be read and was ignored: {}. This usually "
+                    + "means that the client and the server have different versions of Effect Overload: install the same "
+                    + "version on both.", m.entityId(), LogText.reason(ex));
+                LogText.debug("the stack that could not be read", ex);
             }
         }
         if (m.all()) {
