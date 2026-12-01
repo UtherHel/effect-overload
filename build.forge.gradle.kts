@@ -11,10 +11,8 @@ plugins {
 version = "${sc.properties["mod.version"]}+${sc.current.version}"
 base.archivesName = "${sc.properties["mod.id"]}-forge"
 
-val requiredJava: JavaVersion = when {
-    sc.current.parsed >= "1.18" -> JavaVersion.VERSION_17
-    else -> JavaVersion.VERSION_16
-}
+// Forge 1.20 / 1.20.1 only (settings.gradle.kts): Java 17
+val requiredJava: JavaVersion = JavaVersion.VERSION_17
 
 // This can be used for publishing on Modrinth and Curseforge
 val compatibleVersions: List<String> = sc.properties.rawOrNull("mod", "mc_releases")
@@ -22,7 +20,7 @@ val compatibleVersions: List<String> = sc.properties.rawOrNull("mod", "mc_releas
 
 dependencies {
     annotationProcessor("org.spongepowered:mixin:${sc.properties["deps.mixin"]}:processor")
-    // @Nullable: Forge 1.17.1 does not bring the JetBrains annotations
+    // @Nullable, the same on every loader
     compileOnly("org.jetbrains:annotations:24.1.0")
 
 }
@@ -136,11 +134,12 @@ tasks {
 }
 
 publishMods {
-    val modrinthToken: String? = env.fetchOrNull("MODRINTH_TOKEN")
+    // The tokens are read only when a publish task asks for them, never while configuring a build
+    val modrinthToken = providers.provider { env.fetchOrNull("MODRINTH_TOKEN") }
     val publishMr: Boolean = sc.properties.getAs("publish.modrinth")
-    val curseforgeToken: String? = env.fetchOrNull("CURSEFORGE_TOKEN")
+    val curseforgeToken = providers.provider { env.fetchOrNull("CURSEFORGE_TOKEN") }
     val publishCf: Boolean = sc.properties.getAs("publish.curseforge")
-    val releaseToken: String? = env.fetchOrNull("GITHUB_TOKEN")
+    val releaseToken = providers.provider { env.fetchOrNull("GITHUB_TOKEN") }
     val publishRelease: Boolean = sc.properties.getAs("publish.github")
 
     // Only publish.dry_run decides; a live run with a missing token fails in checkPublishTokens (stonecutter.gradle.kts)
@@ -173,8 +172,12 @@ publishMods {
     }
 }
 
-// Logs the publishing mode and stops a live run with a missing token before anything is uploaded
-tasks.withType<me.modmuss50.mpp.PublishModTask>().configureEach { dependsOn(rootProject.tasks.named("checkPublishTokens")) }
+// Logs the publishing mode and stops a live run with a missing token before anything is uploaded. The publish tasks
+// hold the access tokens: keep them out of the configuration cache
+tasks.withType<me.modmuss50.mpp.PublishModTask>().configureEach {
+    notCompatibleWithConfigurationCache("holds access tokens")
+    dependsOn(rootProject.tasks.named("checkPublishTokens"))
+}
 
 // Every error of a version in one compile (javac otherwise stops at 100, or before attribution after a missing import)
 tasks.withType<JavaCompile>().configureEach {

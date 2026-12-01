@@ -140,11 +140,12 @@ tasks {
 }
 
 publishMods {
-    val modrinthToken: String? = env.fetchOrNull("MODRINTH_TOKEN")
+    // The tokens are read only when a publish task asks for them, never while configuring a build
+    val modrinthToken = providers.provider { env.fetchOrNull("MODRINTH_TOKEN") }
     val publishMr: Boolean = sc.properties.getAs("publish.modrinth")
-    val curseforgeToken: String? = env.fetchOrNull("CURSEFORGE_TOKEN")
+    val curseforgeToken = providers.provider { env.fetchOrNull("CURSEFORGE_TOKEN") }
     val publishCf: Boolean = sc.properties.getAs("publish.curseforge")
-    val releaseToken: String? = env.fetchOrNull("GITHUB_TOKEN")
+    val releaseToken = providers.provider { env.fetchOrNull("GITHUB_TOKEN") }
     val publishRelease: Boolean = sc.properties.getAs("publish.github")
 
     // Only publish.dry_run decides; a live run with a missing token fails in checkPublishTokens (stonecutter.gradle.kts)
@@ -177,8 +178,12 @@ publishMods {
     }
 }
 
-// Logs the publishing mode and stops a live run with a missing token before anything is uploaded
-tasks.withType<me.modmuss50.mpp.PublishModTask>().configureEach { dependsOn(rootProject.tasks.named("checkPublishTokens")) }
+// Logs the publishing mode and stops a live run with a missing token before anything is uploaded. The publish tasks
+// hold the access tokens: keep them out of the configuration cache
+tasks.withType<me.modmuss50.mpp.PublishModTask>().configureEach {
+    notCompatibleWithConfigurationCache("holds access tokens")
+    dependsOn(rootProject.tasks.named("checkPublishTokens"))
+}
 
 // Every error of a version in one compile (javac otherwise stops at 100, or before attribution after a missing import)
 tasks.withType<JavaCompile>().configureEach {

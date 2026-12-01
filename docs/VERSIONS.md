@@ -6,7 +6,29 @@ variant list and the dependency versions come from the Stonecutter template matr
 blocks; most of it is gathered in `Compat` (common) and `selftest/TestCompat` / `selftest/ClientCompat` (self-test), so
 the rest of the mod works with plain `MobEffect` / `Attribute` values in every version.
 
-## What can be built at all
+## Variants (65)
+
+**From 1.0.0 only Minecraft 1.20+ is built and published.** The variants for 1.14.3 - 1.19.4 (Fabric 1.14.4 - 1.19.4,
+which also covered 1.14.3, and Forge 1.17.1 - 1.19.4; 29 jars) were removed from the matrix. The last tree that builds
+them is the local tag `legacy-pre-1.20` (`2653cd6`); their `//? if` branches are still in the code but are no longer
+compiled.
+
+| Loader | Minecraft | Count |
+|---|---|---|
+| Fabric | 1.20, 1.20.1, 1.20.2, 1.20.3, 1.20.4, 1.20.5, 1.20.6, 1.21 - 1.21.11, 26.1, 26.1.1, 26.1.2, 26.2, 26.3 | 24 |
+| Forge | the Fabric list without 1.20.5 and 1.21.2 (Forge has no release for them) | 22 |
+| NeoForge | 1.20.4, 1.20.6 (its jar is also declared for 1.20.5), 1.21 - 1.21.11, 26.1, 26.1.1, 26.1.2, 26.2, 26.3 | 19 |
+
+## What can be built
+
+| Range | Fabric | Forge | NeoForge | Why |
+|---|---|---|---|---|
+| 1.20 - 1.20.1 | yes | yes (ModDevGradle `legacyforge`, `build.forge.gradle.kts`) | no | NeoForge starts at 1.20.2 |
+| 1.20.2 - 26.x | yes | yes (ForgeGradle 7), except 1.20.5 and 1.21.2, for which Forge has no release | yes, except 1.20.2 / 1.20.3; 1.20.5 runs the 1.20.6 jar | ModDevGradle's `legacyforge` stops at Forge 1.20.1, so Forge 1.20.2+ builds with ForgeGradle 7 (`build.forgegradle.gradle.kts`; up to 1.20.4 reobfuscated to SRG by Renamer Gradle, with a Mixin refmap). NeoForge's 1.20.2 / 1.20.3 / 1.20.5 builds publish no ModDevGradle bundle. The 1.20.6 NeoForge jar passes the self-test on 1.20.5 (20.5.21-beta); the 1.20.4 jar does not load on 1.20.2 / 1.20.3 (their mods.toml needs `mandatory`, and they have no `EffectCure`) |
+
+Every variant compiles with JDK 17+ (`--release` 17 / 21 / 25 by Minecraft version).
+
+Before 1.0.0 (historical, tag `legacy-pre-1.20`; `--release` 8 / 16 there):
 
 | Range | Fabric | Forge | NeoForge | Why |
 |---|---|---|---|---|
@@ -14,21 +36,31 @@ the rest of the mod works with plain `MobEffect` / `Attribute` values in every v
 | 1.14.3 | yes (the 1.14.4 jar) | no | no | No variant of its own; the 1.14.4 jar passes the self-test there |
 | 1.14.4 - 1.16.5 | yes | no | no | Forge before 1.17 needs ForgeGradle + MixinBootstrap, outside this toolchain |
 | 1.17.1 - 1.20.1 | yes | yes (ModDevGradle `legacyforge`) | no | |
-| 1.20.2 - 26.x | yes | yes (ForgeGradle 7), except 1.20.5 and 1.21.2, for which Forge has no release | yes, except 1.20.2 / 1.20.3; 1.20.5 runs the 1.20.6 jar | ModDevGradle's `legacyforge` stops at Forge 1.20.1, so Forge 1.20.2+ builds with ForgeGradle 7 (`build.forgegradle.gradle.kts`; up to 1.20.4 reobfuscated to SRG by Renamer Gradle, with a Mixin refmap). NeoForge's 1.20.2 / 1.20.3 / 1.20.5 builds publish no ModDevGradle bundle. The 1.20.6 NeoForge jar passes the self-test on 1.20.5 (20.5.21-beta); the 1.20.4 jar does not load on 1.20.2 / 1.20.3 (their mods.toml needs `mandatory`, and they have no `EffectCure`) |
-
-Every variant compiles with JDK 17+ (`--release` 8 / 16 / 17 / 21 / 25 by Minecraft version), so no JDK 8 or 16 has
-to be installed.
 
 ## Tested variants
 
 `python dev/mt.py <stage> <targets>`: `test` = dedicated server with every server scene, `client` = headless client
 to the title screen (mixin audit), `mp` = server + client over the network with the client scenes.
 
-Latest run (all 74 variants build):
+### Release run 2026-12-01, commit `2653cd6` (the 94-variant matrix, before the variants below 1.20 were dropped)
 
-**Before a release:** these results come from earlier commits, and no single run covered all 94 variants of the
-current tree. Run the whole matrix once on the release commit: `test` on every variant (`python dev/mt.py all --build`)
-and `python dev/cross.py test` for 1.14.3 / NeoForge 1.20.5, and record the result here.
+All 94 jars rebuilt by `dev/fastbuild.py all` on that commit and checked to be newer than it before the runs
+(local logs `rc-*.log`, summary `rc-status.txt`).
+
+| Stage | Variants | Result |
+|---|---|---|
+| `test` | all 94 (65 of them are the current matrix: Fabric 24, Forge 22, NeoForge 19) | 94/94 PASS (42-43 checks each) |
+| `client` (title screen, mixin audit) | Fabric 1.16.5, 1.21.11; Forge 1.20.1; NeoForge 1.20.4, 26.3 | 5/5 PASS (4 checks each) |
+| `mp --case both` (server + client) | Fabric 1.20.4; Forge 26.3; NeoForge 1.20.6, 1.21.1 | 4/4 PASS (17 checks each) |
+| `dev/cross.py test` | 1.14.3 (the 1.14.4 Fabric jar), NeoForge 1.20.5 (the 1.20.6 jar on 20.5.21-beta) | 2/2 PASS (42 and 43 checks) |
+| `dev/cross.py mp` | - | not run: no cached 1.14.3 / 1.20.5 client, it would have to download |
+
+The current 65-variant matrix has not had a `test` run of its own after the removal; the build scripts changed only
+for the publishing setup and the dropped versions (see `git log`).
+
+### Earlier runs (historical: older commits, including the variants dropped in 1.0.0)
+
+Latest run then (all 74 variants build):
 
 | Stage | Variants | Result |
 |---|---|---|
@@ -42,11 +74,13 @@ The HUD and inventory stack count was checked by eye on the `mp --visible` scree
 `inventory_two_stacks.png`): Fabric 1.16.5 (xN on the icon), 1.18.2, 26.3; Forge 1.20.1; NeoForge 1.21.11 ("Speed x2" in the
 name, xN on the HUD icon).
 
-Harness notes for the old clients: before 1.20 the client connects from the title screen (`-Dmodtest.join`), since
+Harness notes for the old clients (historical, variants dropped in 1.0.0): before 1.20 the client connects from the title screen (`-Dmodtest.join`), since
 `--server` connects while the resources still load (1.14.4 and 1.18.2 crashed in the world renderer); 1.16.4-1.16.5 get unreachable Mojang API hosts, so the offline
 test account may join servers.
 
 ## Behaviour that differs by version
+
+Notes about versions before 1.20 describe the legacy variants (tag `legacy-pre-1.20`); their code is kept but not built.
 
 - **Up to 1.16** vanilla passes no source to `addEffect`: every effect vanilla applies is the ambient stack there.
   `EffectOverloadApi.addStack` and `/effect give ... <stacks>` still give separate stacks.
@@ -62,6 +96,9 @@ test account may join servers.
   of these lists is drawn, `getActiveEffects()` returns one instance per stack group (`StackView`).
 
 ## API changes the code follows
+
+Rows before 1.20 are the code paths of the legacy variants (tag `legacy-pre-1.20`), kept in `//? if` blocks but no
+longer compiled.
 
 | Since | What | Where |
 |---|---|---|
