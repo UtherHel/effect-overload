@@ -18,8 +18,8 @@
   "enchantment.effect_overload.cleansing.desc": "Harmful effects wear off sooner.",
 
   "effect_overload.stacks": "x%s",
-  "commands.effect_overload.effect.give.single": "Applied %s stacks of %s to %s for %s seconds",
-  "commands.effect_overload.effect.give.multiple": "Applied %s stacks of %s to %s targets for %s seconds",
-  "commands.effect_overload.effect.give.refreshed.single": "Refreshed %s on %s: no new stacks (single-stack effect or max_stacks reached)",
-  "commands.effect_overload.effect.give.refreshed.multiple": "Refreshed %s on %s targets: no new stacks (single-stack effect or max_stacks reached)"
+  "commands.effect_overload.effect.give.single": "Applied %2$s to %3$s for %4$s seconds (new stacks: %1$s)",
+  "commands.effect_overload.effect.give.multiple": "Applied %2$s to %3$s targets for %4$s seconds (new stacks: %1$s)",
+  "commands.effect_overload.effect.give.refreshed.single": "Refreshed %s on %s, no new stacks: the effect does not stack or has reached max_stacks",
+  "commands.effect_overload.effect.give.refreshed.multiple": "Refreshed %s on %s targets, no new stacks: the effect does not stack or has reached max_stacks"
 }

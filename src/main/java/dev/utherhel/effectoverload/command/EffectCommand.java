@@ -138,20 +138,20 @@ public final class EffectCommand {
             if (targets.size() == 1) {
                 Component who = targets.iterator().next().getDisplayName();
                 success(source, () -> Compat.textWithFallback("commands.effect_overload.effect.give.refreshed.single",
-                    "Refreshed %s on %s: no new stacks (single-stack effect or max_stacks reached)", name, who));
+                    "Refreshed %s on %s, no new stacks: the effect does not stack or has reached max_stacks", name, who));
             } else {
                 int count = targets.size();
                 success(source, () -> Compat.textWithFallback("commands.effect_overload.effect.give.refreshed.multiple",
-                    "Refreshed %s on %s targets: no new stacks (single-stack effect or max_stacks reached)", name, count));
+                    "Refreshed %s on %s targets, no new stacks: the effect does not stack or has reached max_stacks", name, count));
             }
         } else if (targets.size() == 1) {
             Component who = targets.iterator().next().getDisplayName();
             success(source, () -> Compat.textWithFallback("commands.effect_overload.effect.give.single",
-                "Applied %s stacks of %s to %s for %s seconds", n, name, who, secs));
+                "Applied %2$s to %3$s for %4$s seconds (new stacks: %1$s)", n, name, who, secs));
         } else {
             int count = targets.size();
             success(source, () -> Compat.textWithFallback("commands.effect_overload.effect.give.multiple",
-                "Applied %s stacks of %s to %s targets for %s seconds", n, name, count, secs));
+                "Applied %2$s to %3$s targets for %4$s seconds (new stacks: %1$s)", n, name, count, secs));
         }
         return affected;
     }

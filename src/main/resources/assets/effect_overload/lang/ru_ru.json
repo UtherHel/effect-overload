@@ -9,17 +9,17 @@
   "attribute.name.effect_overload.neutral_effect_duration": "Длительность нейтральных эффектов",
 
   "effect.effect_overload.warding": "Оберег",
-  "effect.effect_overload.immunity": "Невосприимчивость",
+  "effect.effect_overload.immunity": "Иммунитет",
   "effect.effect_overload.vulnerability": "Уязвимость",
-  "effect.effect_overload.potency": "Насыщенность",
+  "effect.effect_overload.potency": "Стойкость",
   "effect.effect_overload.dissipation": "Рассеивание",
 
   "enchantment.effect_overload.cleansing": "Очищение",
   "enchantment.effect_overload.cleansing.desc": "Вредные эффекты проходят быстрее.",
 
   "effect_overload.stacks": "x%s",
-  "commands.effect_overload.effect.give.single": "Эффект «%2$s» наложен на %3$s, стаков: %1$s, длительность: %4$s с",
-  "commands.effect_overload.effect.give.multiple": "Эффект «%2$s» наложен на несколько целей (%3$s), стаков: %1$s, длительность: %4$s с",
-  "commands.effect_overload.effect.give.refreshed.single": "Эффект «%s» на %s обновлён, новых стаков нет (эффект не складывается или достигнут max_stacks)",
-  "commands.effect_overload.effect.give.refreshed.multiple": "Эффект «%s» обновлён у нескольких целей (%s), новых стаков нет (эффект не складывается или достигнут max_stacks)"
+  "commands.effect_overload.effect.give.single": "Эффект «%2$s» наложен на %3$s, длительность: %4$s с, новых стаков: %1$s",
+  "commands.effect_overload.effect.give.multiple": "Эффект «%2$s» наложен, целей: %3$s, длительность: %4$s с, новых стаков: %1$s",
+  "commands.effect_overload.effect.give.refreshed.single": "Эффект «%s» у %s обновлён, новых стаков нет: эффект не складывается или достиг max_stacks",
+  "commands.effect_overload.effect.give.refreshed.multiple": "Эффект «%s» обновлён, целей: %s; новых стаков нет: эффект не складывается или достиг max_stacks"
 }

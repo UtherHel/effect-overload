@@ -9,7 +9,7 @@ version = "${version}"
 displayName = "${name}"
 authors = "UtherHel"
 description = '''
-Every source of a mob effect is its own stack: two spiders poison you twice, and each stack wears off on its own. Plus effect avoidance and duration attributes, five effects that move them and the Cleansing enchantment.
+Every source of a mob effect gets its own stack: two cave spiders poison you twice. Also adds effects and attributes that change how often effects land and how long they last, and the Cleansing armour enchantment.
 '''
 
 [[dependencies.${id}]]
