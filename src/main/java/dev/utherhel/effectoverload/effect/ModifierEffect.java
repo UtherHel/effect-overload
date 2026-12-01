@@ -56,9 +56,18 @@ public class ModifierEffect extends MobEffect {
         this.operation = operation;
     }
 
+    /** The factor a {@code MULTIPLY_TOTAL} effect may reach at most: the duration attributes stop at 64 anyway. */
+    private static final double MAX_FACTOR = 64.0D;
+
     public double value(int amplifier) {
         double amount = EffectOverloadSettings.get().effectStrength(key, this.amount);
-        if (operation == AttributeModifier.Operation.MULTIPLY_TOTAL) return Math.pow(1.0D + amount, amplifier + 1) - 1.0D;
+        if (!Double.isFinite(amount)) return 0.0D;
+        if (operation == AttributeModifier.Operation.MULTIPLY_TOTAL) {
+            // (1 + s)^(level) grows exponentially (/effect ... 255): keep the factor in [0, MAX_FACTOR], never negative or NaN
+            double factor = Math.pow(Math.max(0.0D, 1.0D + amount), amplifier + 1);
+            if (!(factor <= MAX_FACTOR)) factor = MAX_FACTOR; // also catches NaN and infinity
+            return factor - 1.0D;
+        }
         return amount * (amplifier + 1);
     }
 
