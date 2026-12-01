@@ -3,9 +3,9 @@ package dev.utherhel.effectoverload.client;
 import net.minecraft.world.effect.MobEffectInstance;
 
 /**
- * Whether an effect shows in the HUD and the inventory. Forge and NeoForge let an effect hide itself
- * ({@code IClientMobEffectExtensions}); their modules plug that in, so the stack counts land on the icons vanilla
- * actually drew. Elsewhere every effect shows.
+ * Whether an effect shows in the HUD. Forge and NeoForge let an effect hide itself ({@code IClientMobEffectExtensions});
+ * their modules plug that in, so the stack counts land on the icons vanilla actually drew. Elsewhere every effect shows.
+ * The inventory needs no such check: its counts follow the list vanilla (with the loader's patches) drew.
  */
 public interface EffectRendering {
     EffectRendering VANILLA = new EffectRendering() {
@@ -15,14 +15,19 @@ public interface EffectRendering {
         return true;
     }
 
-    default boolean visibleInInventory(MobEffectInstance instance) {
-        return true;
-    }
-
     final class Holder {
-        public static EffectRendering current = VANILLA;
+        private static volatile EffectRendering current = VANILLA;
 
         private Holder() {
+        }
+
+        public static EffectRendering current() {
+            return current;
+        }
+
+        /** The loader's client module, once at startup. */
+        public static void install(EffectRendering rendering) {
+            current = rendering;
         }
     }
 }
