@@ -8,7 +8,6 @@ import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.effect.MobEffectInstance;
 //? if >=1.20 {
@@ -24,8 +23,10 @@ import net.minecraft.client.gui.screens.inventory.EffectRenderingInventoryScreen
  * The stack counts in vanilla's effect lists. Vanilla (with the loader's patches, so effects that draw themselves or hide
  * still do) draws the HUD icons and the inventory list, one entry per stack group ({@link StackView}); this adds the
  * {@code xN} on top of a HUD icon or a compact inventory icon, and to the effect's name in the inventory and its
- * tooltip. The positions follow vanilla's layout. {@code g} is what vanilla draws with: GuiGraphics from 1.20, the PoseStack
- * from 1.16, nothing before.
+ * tooltip. The inventory counts use the position, spacing and list vanilla's icon pass was given (after Forge's /
+ * NeoForge's {@code RenderInventoryMobEffects} event, which JEI and others move, shrink or cancel the list with); the HUD
+ * positions follow vanilla's layout. {@code g} is what vanilla draws with: GuiGraphics from 1.20, the PoseStack from 1.16,
+ * nothing before.
  */
 public final class StackHud {
     private StackHud() {
@@ -43,7 +44,7 @@ public final class StackHud {
         if (shown == null || shown.isEmpty() || inventoryShowsEffects(mc)) return;
         List<MobEffectInstance> sorted = new ArrayList<>(shown);
         sorted.sort(Comparator.reverseOrder());
-        EffectRendering rendering = EffectRendering.Holder.current;
+        EffectRendering rendering = EffectRendering.Holder.current();
         //? if >=1.15 {
         int width = mc.getWindow().getGuiScaledWidth();
         //?} else {
@@ -67,34 +68,16 @@ public final class StackHud {
     }
 
     /**
-     * After vanilla drew the inventory's effect list: counts on compact icons (the wide rows name them). Up to 1.17 the
-     * list is always wide, on the left, and names have no hook: the counts go on the icons.
+     * The counts on the inventory's effect icons, for a list vanilla drew without names (compact icons; up to 1.17 every
+     * list, whose names have no hook): {@code drawn} in the order vanilla drew it, the first icon's left edge at
+     * {@code iconX}, its row at {@code top}, one row every {@code step} pixels, the 18 px icon 7 px into its row.
      */
-    public static void endInventory(Object g, AbstractContainerScreen<?> screen, int leftPos, int imageWidth, int topPos) {
-        List<MobEffectInstance> shown = StackView.end();
-        if (shown == null) return;
-        //? if >=1.18 {
-        int x = leftPos + imageWidth + 2;
-        int space = screen.width - x;
-        if (space < 32 || space >= 120) return;
-        int icon = 7;
-        //?} else {
-        /*int x = leftPos - 124;
-        int icon = 6;
-        *///?}
-        EffectRendering rendering = EffectRendering.Holder.current;
-        List<MobEffectInstance> visible = new ArrayList<>();
-        for (MobEffectInstance i : shown) {
-            if (rendering.visibleInInventory(i)) visible.add(i);
-        }
-        if (visible.isEmpty()) return;
-        visible.sort(Comparator.naturalOrder());
-        int step = visible.size() > 5 ? 132 / (visible.size() - 1) : 33;
+    public static void inventoryIcons(Object g, Iterable<MobEffectInstance> drawn, int iconX, int top, int step) {
         Font font = Minecraft.getInstance().font;
-        int y = topPos;
-        for (MobEffectInstance i : visible) {
+        int y = top;
+        for (MobEffectInstance i : drawn) {
             int n = StackView.count(i);
-            if (n > 1) label(g, font, "x" + n, x + icon + 18, y + 7 + 18);
+            if (n > 1) label(g, font, "x" + n, iconX + 18, y + 7 + 18);
             y += step;
         }
     }
@@ -123,7 +106,11 @@ public final class StackHud {
         //?}
     }
 
-    /** {@code text} right-aligned, its bottom at {@code bottom}, above the icons. */
+    /**
+     * {@code text} right-aligned, its bottom at {@code bottom}, above the icons. Up to 1.21.5 it is lifted to z 200, over
+     * the icons and a mod's own icon rendering; the carried item (z 232+ from 1.20, 200 + the item's own offset before)
+     * and the tooltips (z 400) still draw over it. From 1.21.6 the GUI is deferred: later draws are on top.
+     */
     private static void label(Object graphics, Font font, String text, int right, int bottom) {
         int x = right - font.width(text);
         int y = bottom - font.lineHeight + 1;
