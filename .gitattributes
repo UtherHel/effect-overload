@@ -1,0 +1,16 @@
+# Text files are stored with LF in the repository; the working copy follows core.autocrlf (CRLF on Windows)
+* text=auto
+
+# Windows scripts stay CRLF, the Unix wrapper stays LF on every checkout
+*.bat text eol=crlf
+*.cmd text eol=crlf
+gradlew text eol=lf
+*.sh text eol=lf
+
+*.png binary
+*.webp binary
+*.gif binary
+*.jpg binary
+*.ico binary
+*.jar binary
+*.zip binary
