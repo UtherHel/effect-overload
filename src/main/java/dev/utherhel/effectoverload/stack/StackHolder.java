@@ -13,7 +13,15 @@ public interface StackHolder {
 
     /**
      * Adds a stack keyed by {@code source} (null = the ambient stack): a new stack, or a vanilla-style refresh of the stack
-     * this source already has. Runs the avoidance roll and the duration attributes unless {@code force}.
+     * this source already has. When the effect already has {@code max_stacks} stacks, a new key refreshes the stack that
+     * ends first instead (that stack keeps its own key).
+     *
+     * @param sourceEntity the entity passed to the effect callbacks and loader events, may be null
+     * @param force {@code false} for {@code addEffect}: on the server the avoidance roll (new stacks only) and the
+     *     duration attributes apply, and an existing stack is only refreshed if vanilla's {@code update} accepts the new
+     *     instance (stronger or longer); {@code true} for {@code forceAddEffect}: no roll, no scaling, an existing stack
+     *     is replaced as it is
+     * @return whether a stack was added or changed
      */
     boolean effectoverload$apply(MobEffectInstance instance, @Nullable UUID source, @Nullable Entity sourceEntity, boolean force);
 
