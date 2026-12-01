@@ -26,7 +26,7 @@ Minecraft 1.14.3–26.3: Fabric 1.14.3–26.3, Forge 1.17.1–26.3, NeoForge 1.2
   The mod adds no potions for them: give them with `/effect`, data packs or other mods.
 - **Cleansing**, an armour enchantment (I–IV) from the enchanting table. Each level on each armour piece makes harmful effects about 3% shorter; a full set of Cleansing IV halves them.
 - **Attributes** for avoiding effects and changing their duration, for gear, mobs and other mods (see below).
-- **Your world stays safe.** If you remove the mod, the world keeps the strongest stack of each effect.
+- **Safe to remove.** If you remove the mod, the world keeps the strongest stack of each effect.
 
 ![How to use](https://raw.githubusercontent.com/UtherHel/effect-overload/main/docs/desc/title-how-to-use.webp)
 
@@ -69,7 +69,7 @@ Each effect has a settings file in the data: `data/<namespace>/effect_overload/e
 
 | Field | What it does |
 | --- | --- |
-| `max_stacks` | the most stacks at once: a whole number, 1 or more, or `"unlimited"` (a negative number also means unlimited). Without this field the effect keeps one stack |
+| `max_stacks` | the maximum number of stacks at once: a whole number, 1 or more, or `"unlimited"` (a negative number also means unlimited). Without this field the effect keeps one stack (this matters for effects from other mods) |
 | `single_stack` | `true`: one stack only, every source refreshes it |
 | `avoidable` | `true`: the avoidance attributes, Warding and Immunity can block the effect |
 | `duration_scaling` | `true`: the duration attributes, Vulnerability, Potency, Dissipation and Cleansing change how long it lasts |

@@ -3,7 +3,7 @@
   "id": "${id}",
   "version": "${version}",
   "name": "${name}",
-  "description": "Every source of a mob effect gets its own stack: two cave spiders poison you twice. Also adds effects and attributes that change how often effects land and how long they last, and the Cleansing armour enchantment.",
+  "description": "Every source of a mob effect gets its own stack: two cave spiders poison you twice. Also adds effects and attributes that change how likely effects are to apply and how long they last, and the Cleansing armour enchantment.",
   "authors": [
     "UtherHel"
   ],

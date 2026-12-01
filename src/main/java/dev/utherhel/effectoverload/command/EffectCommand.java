@@ -131,7 +131,11 @@ public final class EffectCommand {
         }
         if (affected == 0) throw GIVE_FAILED.create();
 
-        int secs = duration == infiniteTicks() ? -1 : duration / 20;
+        // vanilla's /effect reads the number of an instant effect as ticks and its message shows no duration: the
+        // instant keys leave it out too, the infinite keys say "infinite" instead of a number of seconds
+        boolean instant = effect.isInstantenous();
+        boolean infinite = !instant && seconds == -1;
+        int secs = duration / 20;
         Component name = effect.getDisplayName();
         int n = added;
         if (n == 0) { // every stack refreshed an existing one: a single-stack effect or max_stacks reached
@@ -146,11 +150,19 @@ public final class EffectCommand {
             }
         } else if (targets.size() == 1) {
             Component who = targets.iterator().next().getDisplayName();
-            success(source, () -> Compat.textWithFallback("commands.effect_overload.effect.give.single",
+            if (instant) success(source, () -> Compat.textWithFallback("commands.effect_overload.effect.give.single.instant",
+                "Applied %2$s to %3$s (new stacks: %1$s)", n, name, who));
+            else if (infinite) success(source, () -> Compat.textWithFallback("commands.effect_overload.effect.give.single.infinite",
+                "Applied %2$s to %3$s for an infinite duration (new stacks: %1$s)", n, name, who));
+            else success(source, () -> Compat.textWithFallback("commands.effect_overload.effect.give.single",
                 "Applied %2$s to %3$s for %4$s seconds (new stacks: %1$s)", n, name, who, secs));
         } else {
             int count = targets.size();
-            success(source, () -> Compat.textWithFallback("commands.effect_overload.effect.give.multiple",
+            if (instant) success(source, () -> Compat.textWithFallback("commands.effect_overload.effect.give.multiple.instant",
+                "Applied %2$s to %3$s targets (new stacks: %1$s)", n, name, count));
+            else if (infinite) success(source, () -> Compat.textWithFallback("commands.effect_overload.effect.give.multiple.infinite",
+                "Applied %2$s to %3$s targets for an infinite duration (new stacks: %1$s)", n, name, count));
+            else success(source, () -> Compat.textWithFallback("commands.effect_overload.effect.give.multiple",
                 "Applied %2$s to %3$s targets for %4$s seconds (new stacks: %1$s)", n, name, count, secs));
         }
         return affected;
