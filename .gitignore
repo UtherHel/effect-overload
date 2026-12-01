@@ -103,3 +103,6 @@ __pycache__/
 /versions/*/.gradle/
 /versions/*/run/
 /.kotlin/
+
+# docs/clips/: local recording clips, not published
+/docs/clips/
