@@ -1,5 +1,6 @@
 package dev.utherhel.effectoverload.stack;
 
+import java.nio.charset.StandardCharsets;
 import java.util.AbstractCollection;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -66,8 +67,9 @@ public final class EffectStacks {
         this.mirror = mirror;
     }
 
+    /** A snapshot of every stack, in order; it does not change when stacks are added or removed later. */
     public List<EffectStack> all() {
-        return Collections.unmodifiableList(stacks);
+        return Collections.unmodifiableList(new ArrayList<>(stacks));
     }
 
     /** Every stack's effect instance (the live objects). */
@@ -176,19 +178,65 @@ public final class EffectStacks {
     /**
      * Reads the stacks after vanilla filled the mirror from its own effect list. A world saved without Effect Overload
      * ({@code saved} null) keeps its effects: each becomes an ambient stack.
+     *
+     * <p>With saved stacks the vanilla list is still checked: an effect there that no stack matches (same effect, level
+     * and duration) was added or changed outside the mod ({@code /data merge entity}, NBT editors) and becomes the
+     * ambient stack of its effect (replacing the saved one). Duplicate stacks (the same id, or the same effect and
+     * source) keep only the stronger one; a stack whose id another effect's stack already has gets a new one.
+     *
+     * @return the stacks dropped as duplicates whose own id is not kept: their attribute modifiers are still on the
+     *     entity and should be removed by the caller (inside {@link StackContext#run})
      */
     @SuppressWarnings("unchecked")
-    public void load(@Nullable List<CompoundTag> saved) {
+    public List<EffectStack> load(@Nullable List<CompoundTag> saved) {
         List<MobEffectInstance> vanilla = new ArrayList<>((Collection<MobEffectInstance>) mirror.values());
         stacks.clear();
+        List<EffectStack> dropped = new ArrayList<>();
         if (saved != null) {
             for (CompoundTag t : saved) {
                 EffectStack d = EffectStack.load(t);
-                if (d != null) stacks.add(d);
+                if (d != null) keep(d, dropped);
             }
-        } else {
-            for (MobEffectInstance i : vanilla) stacks.add(new EffectStack(UUID.randomUUID(), null, i));
+        }
+        for (MobEffectInstance i : vanilla) {
+            if (matched(i)) continue;
+            MobEffect effect = Compat.effect(i);
+            EffectStack ambient = find(effect, null);
+            if (ambient != null) ambient.replace(i);
+            else stacks.add(new EffectStack(EffectStack.fallbackId(effect, null), null, i));
         }
         changed();
+        return dropped;
+    }
+
+    /** Adds a loaded stack unless a stronger duplicate is already there. */
+    private void keep(EffectStack d, List<EffectStack> dropped) {
+        for (int n = 0; n < stacks.size(); n++) {
+            EffectStack o = stacks.get(n);
+            if (o.effect() != d.effect() || !(o.id().equals(d.id()) || Objects.equals(o.source(), d.source()))) continue;
+            boolean stronger = EffectStack.compareStrength(d.instance(), o.instance()) > 0;
+            EffectStack loser = stronger ? o : d;
+            if (stronger) stacks.set(n, d);
+            if (!loser.id().equals((stronger ? d : o).id())) dropped.add(loser); // a shared id shares its modifiers
+            return;
+        }
+        if (byId(d.id()) != null) {
+            d = new EffectStack(UUID.nameUUIDFromBytes(("effect_overload:stack|" + d.id() + "|" + Compat.key(d.effect()))
+                .getBytes(StandardCharsets.UTF_8)), d.source(), d.instance());
+        }
+        stacks.add(d);
+    }
+
+    /** Whether a stack holds what vanilla read: the strongest stack it saved for that effect. */
+    private boolean matched(MobEffectInstance vanilla) {
+        MobEffect effect = Compat.effect(vanilla);
+        for (EffectStack d : stacks) {
+            MobEffectInstance i = d.instance();
+            if (d.effect() != effect || i.getAmplifier() != vanilla.getAmplifier()) continue;
+            if (Compat.infinite(i) ? Compat.infinite(vanilla) : !Compat.infinite(vanilla) && i.getDuration() == vanilla.getDuration()) {
+                return true;
+            }
+        }
+        return false;
     }
 }

@@ -1,6 +1,7 @@
 package dev.utherhel.effectoverload.stack;
 
 import dev.utherhel.effectoverload.Compat;
+import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.effect.MobEffect;
@@ -54,12 +55,34 @@ public final class EffectStack {
 
     /** Higher amplifier first, then the longer (infinite longest) duration. */
     public static int compareStrength(MobEffectInstance a, MobEffectInstance b) {
-        int c = Integer.compare(a.getAmplifier(), b.getAmplifier());
+        int c = Integer.compare(level(a), level(b));
         if (c != 0) return c;
         if (Compat.infinite(a) || Compat.infinite(b)) {
             return Boolean.compare(Compat.infinite(a), Compat.infinite(b));
         }
         return Integer.compare(a.getDuration(), b.getDuration());
+    }
+
+    /**
+     * The amplifier as the order of strength. Up to 1.20.4 it is saved as a signed byte, so level 200 reads back as -56:
+     * compared unsigned, the order of the stacks does not change across a save and a load. From 1.20.5 the codec keeps
+     * 0..255 as they are.
+     */
+    private static int level(MobEffectInstance i) {
+        //? if <1.20.5 {
+        return i.getAmplifier() & 0xFF;
+        //?} else {
+        /*return i.getAmplifier();
+        *///?}
+    }
+
+    /**
+     * The id of a stack saved without one (imported or hand-written NBT): derived from the effect and the source, so
+     * every load gives the same id and the attribute modifiers derived from it are found again.
+     */
+    public static UUID fallbackId(MobEffect effect, @Nullable UUID source) {
+        return UUID.nameUUIDFromBytes(("effect_overload:stack|" + Compat.key(effect) + "|" + source)
+            .getBytes(StandardCharsets.UTF_8));
     }
 
     /** The instance's own NBT plus the stack ids. */
@@ -75,6 +98,7 @@ public final class EffectStack {
         MobEffectInstance instance = Compat.load(tag);
         if (instance == null) return null; // the mod that added the effect is gone
         UUID id = Compat.uuid(tag, "effect_overload:id");
-        return new EffectStack(id == null ? UUID.randomUUID() : id, Compat.uuid(tag, "effect_overload:source"), instance);
+        UUID source = Compat.uuid(tag, "effect_overload:source");
+        return new EffectStack(id == null ? fallbackId(Compat.effect(instance), source) : id, source, instance);
     }
 }
