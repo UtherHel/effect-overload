@@ -24,6 +24,13 @@ val compatibleVersions: List<String> = sc.properties.rawOrNull("mod", "mc_releas
 dependencies {
 }
 
+// NeoFormRuntime asks for log4j "2.11.+": a dynamic version that an offline build cannot resolve, so pin it
+configurations.configureEach {
+    resolutionStrategy.eachDependency {
+        if (requested.group == "org.apache.logging.log4j" && requested.version == "2.11.+") useVersion("2.11.2")
+    }
+}
+
 neoForge {
     version = sc.properties["deps.neo_loader"]
 
