@@ -106,15 +106,6 @@ public final class EffectCommand {
         *///?}
     }
 
-    /** The mod's own messages, with the English text as the fallback (1.19.4+) for a client without the mod's lang. */
-    private static Component message(String key, String english, Object... args) {
-        //? if >=1.19.4 {
-        return Component.translatableWithFallback(key, english, args);
-        //?} else {
-        /*return Compat.text(key, args);
-        *///?}
-    }
-
     private static int give(CommandContext<CommandSourceStack> c, int seconds, int amplifier, boolean visible, int stacks)
             throws CommandSyntaxException {
         CommandSourceStack source = c.getSource();
@@ -145,11 +136,11 @@ public final class EffectCommand {
         int n = added;
         if (targets.size() == 1) {
             Component who = targets.iterator().next().getDisplayName();
-            success(source, () -> message("commands.effect_overload.effect.give.single",
+            success(source, () -> Compat.textWithFallback("commands.effect_overload.effect.give.single",
                 "Applied %s stacks of %s to %s for %s seconds", n, name, who, secs));
         } else {
             int count = targets.size();
-            success(source, () -> message("commands.effect_overload.effect.give.multiple",
+            success(source, () -> Compat.textWithFallback("commands.effect_overload.effect.give.multiple",
                 "Applied %s stacks of %s to %s targets for %s seconds", n, name, count, secs));
         }
         return affected;

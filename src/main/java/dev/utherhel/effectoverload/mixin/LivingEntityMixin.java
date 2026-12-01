@@ -431,7 +431,7 @@ public abstract class LivingEntityMixin implements StackHolder {
 
     @Inject(method = "readAdditionalSaveData", at = @At("TAIL"))
     private void effectoverload$load(ValueInput in, CallbackInfo ci) {
-        effectoverload$stacks().load(in.read(EffectStacks.TAG, CompoundTag.CODEC.listOf()).orElse(null));
+        effectoverload$dropModifiers(effectoverload$stacks().load(in.read(EffectStacks.TAG, CompoundTag.CODEC.listOf()).orElse(null)));
         effectsDirty = true;
     }
     *///?} else {
@@ -443,10 +443,28 @@ public abstract class LivingEntityMixin implements StackHolder {
 
     @Inject(method = "readAdditionalSaveData", at = @At("TAIL"))
     private void effectoverload$load(CompoundTag tag, CallbackInfo ci) {
-        effectoverload$stacks().load(Compat.list(tag, EffectStacks.TAG));
+        effectoverload$dropModifiers(effectoverload$stacks().load(Compat.list(tag, EffectStacks.TAG)));
         effectsDirty = true;
     }
     //?}
+
+    /**
+     * The duplicate stacks {@link EffectStacks#load} dropped: their attribute modifiers (saved with the entity's
+     * attributes, read before the effects) go, each under its own stack's ids. Only the modifiers: the stack never
+     * became active in this session, so no removal callback or event runs for it.
+     */
+    @Unique
+    private void effectoverload$dropModifiers(List<EffectStack> dropped) {
+        LivingEntity self = effectoverload$self();
+        for (EffectStack d : dropped) {
+            MobEffectInstance i = d.instance();
+            //? if >=1.20.2 {
+            /*StackContext.run(d, () -> Compat.effect(i).removeAttributeModifiers(self.getAttributes()));
+            *///?} else {
+            StackContext.run(d, () -> Compat.effect(i).removeAttributeModifiers(self, self.getAttributes(), i.getAmplifier()));
+            //?}
+        }
+    }
 
     /* ---------------------------------------------------------------- client side */
 

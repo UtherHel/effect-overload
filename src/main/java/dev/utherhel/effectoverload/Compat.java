@@ -332,6 +332,19 @@ public final class Compat {
         *///?}
     }
 
+    /** {@link #text}, with {@code fallback} shown (1.19.4+) by a client that does not know the key. */
+    //? if >=1.16 {
+    public static MutableComponent textWithFallback(String key, String fallback, Object... args) {
+    //?} else {
+    /*public static Component textWithFallback(String key, String fallback, Object... args) {
+    *///?}
+        //? if >=1.19.4 {
+        return Component.translatableWithFallback(key, fallback, args);
+        //?} else {
+        /*return text(key, args);
+        *///?}
+    }
+
     //? if >=1.16 {
     public static MutableComponent literal(String text) {
     //?} else {
