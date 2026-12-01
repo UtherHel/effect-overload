@@ -19,5 +19,7 @@
 
   "effect_overload.stacks": "x%s",
   "commands.effect_overload.effect.give.single": "Эффект «%2$s» наложен на %3$s, стаков: %1$s, длительность: %4$s с",
-  "commands.effect_overload.effect.give.multiple": "Эффект «%2$s» наложен на несколько целей (%3$s), стаков: %1$s, длительность: %4$s с"
+  "commands.effect_overload.effect.give.multiple": "Эффект «%2$s» наложен на несколько целей (%3$s), стаков: %1$s, длительность: %4$s с",
+  "commands.effect_overload.effect.give.refreshed.single": "Эффект «%s» на %s обновлён, новых стаков нет (эффект не складывается или достигнут max_stacks)",
+  "commands.effect_overload.effect.give.refreshed.multiple": "Эффект «%s» обновлён у нескольких целей (%s), новых стаков нет (эффект не складывается или достигнут max_stacks)"
 }

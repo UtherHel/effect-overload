@@ -134,7 +134,17 @@ public final class EffectCommand {
         int secs = duration == infiniteTicks() ? -1 : duration / 20;
         Component name = effect.getDisplayName();
         int n = added;
-        if (targets.size() == 1) {
+        if (n == 0) { // every stack refreshed an existing one: a single-stack effect or max_stacks reached
+            if (targets.size() == 1) {
+                Component who = targets.iterator().next().getDisplayName();
+                success(source, () -> Compat.textWithFallback("commands.effect_overload.effect.give.refreshed.single",
+                    "Refreshed %s on %s: no new stacks (single-stack effect or max_stacks reached)", name, who));
+            } else {
+                int count = targets.size();
+                success(source, () -> Compat.textWithFallback("commands.effect_overload.effect.give.refreshed.multiple",
+                    "Refreshed %s on %s targets: no new stacks (single-stack effect or max_stacks reached)", name, count));
+            }
+        } else if (targets.size() == 1) {
             Component who = targets.iterator().next().getDisplayName();
             success(source, () -> Compat.textWithFallback("commands.effect_overload.effect.give.single",
                 "Applied %s stacks of %s to %s for %s seconds", n, name, who, secs));

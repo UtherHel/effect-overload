@@ -184,8 +184,9 @@ public final class EffectStacks {
      * ambient stack of its effect (replacing the saved one). Duplicate stacks (the same id, or the same effect and
      * source) keep only the stronger one; a stack whose id another effect's stack already has gets a new one.
      *
-     * @return the stacks dropped as duplicates whose own id is not kept: their attribute modifiers are still on the
-     *     entity and should be removed by the caller (inside {@link StackContext#run})
+     * @return the stacks with a source dropped as duplicates whose own id is not kept: their attribute modifiers are
+     *     still on the entity and should be removed by the caller (inside {@link StackContext#run}); a dropped ambient
+     *     stack is not returned, all ambient stacks use vanilla's modifier ids
      */
     @SuppressWarnings("unchecked")
     public List<EffectStack> load(@Nullable List<CompoundTag> saved) {
@@ -217,7 +218,9 @@ public final class EffectStacks {
             boolean stronger = EffectStack.compareStrength(d.instance(), o.instance()) > 0;
             EffectStack loser = stronger ? o : d;
             if (stronger) stacks.set(n, d);
-            if (!loser.id().equals((stronger ? d : o).id())) dropped.add(loser); // a shared id shares its modifiers
+            // a shared id shares its modifiers; ambient stacks (no source) all use vanilla's modifier ids, so dropping the
+            // losing one would take the kept stack's modifiers off too
+            if (loser.source() != null && !loser.id().equals((stronger ? d : o).id())) dropped.add(loser);
             return;
         }
         if (byId(d.id()) != null) {
