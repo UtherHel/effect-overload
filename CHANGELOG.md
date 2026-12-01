@@ -11,3 +11,4 @@ First release (formerly Effects Overhaul).
 - `/effect give ... <stacks>` gives several stacks at once; the HUD and the inventory show a stack count.
 - Worlds stay safe without the mod: the strongest stack of each effect is also saved the vanilla way.
 - Minecraft 1.14.3 - 26.3: Fabric 1.14.3 - 26.3, Forge 1.17.1 - 26.3, NeoForge 1.20.4 - 26.3. Required on both the server and the client.
+- The jars declare what they need: the minimum Java, and the minimum Fabric Loader, Forge or NeoForge.

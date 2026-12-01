@@ -81,12 +81,19 @@ tasks {
             register("name", "mod.name")
             register("version", "mod.version")
             register("minecraft", "mod.mc_compat")
+            // neoforge.mods.toml's lower bound for NeoForge itself: the build compiled against, or deps.neo_loader_min
+            // for a jar that also runs on an older line (the 1.20.6 jar on 20.5)
+            put("loader", sc.properties.getOrNull("deps.neo_loader_min") ?: sc.properties["deps.neo_loader"])
         }
+        inputs.property("loader", props.getValue("loader"))
 
         filesMatching("META-INF/neoforge.mods.toml") { expand(props) }
         // NeoForge before 20.5 still reads META-INF/mods.toml
         if (sc.current.parsed < "1.20.5") filesMatching("META-INF/neoforge.mods.toml") { name = "mods.toml" }
 
+        // The level follows the bytecode level (JAVA_17 / 21 / 25). Unlike Forge, which needs a lower level than its
+        // bytecode (build.forgegradle.gradle.kts), the Mixin of every NeoForge build here knows the level of its Java:
+        // the self-test runs load this config on each variant (docs/VERSIONS.md)
         val mixinJava = "JAVA_${requiredJava.majorVersion}"
         filesMatching("*.mixins.json") { expand("java" to mixinJava) }
 
@@ -125,10 +132,9 @@ publishMods {
     val releaseToken: String? = env.fetchOrNull("GITHUB_TOKEN")
     val publishRelease: Boolean = sc.properties.getAs("publish.github")
 
+    // Only publish.dry_run decides; a live run with a missing token fails in checkPublishTokens (stonecutter.gradle.kts)
+    // instead of silently turning every platform into a dry run
     dryRun = sc.properties.getAs<Boolean>("publish.dry_run")
-        || (publishMr && modrinthToken == null)
-        || (publishCf && curseforgeToken == null)
-        || (publishRelease && releaseToken == null)
     type = ReleaseType.of(sc.properties["publish.status"])
     file = tasks.jar.flatMap { it.archiveFile }
     additionalFiles.from(tasks.named<Jar>("sourcesJar").flatMap { it.archiveFile })
@@ -155,6 +161,9 @@ publishMods {
         parent(rootProject.tasks.named("publishGithub"))
     }
 }
+
+// Logs the publishing mode and stops a live run with a missing token before anything is uploaded
+tasks.withType<me.modmuss50.mpp.PublishModTask>().configureEach { dependsOn(rootProject.tasks.named("checkPublishTokens")) }
 
 // Every error of a version in one compile (javac otherwise stops at 100, or before attribution after a missing import)
 tasks.withType<JavaCompile>().configureEach {

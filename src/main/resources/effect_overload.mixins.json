@@ -1,6 +1,7 @@
 {
   "required": true,
   "package": "dev.utherhel.effectoverload.mixin",
+  "plugin": "dev.utherhel.effectoverload.mixin.EffectOverloadMixinPlugin",
   "compatibilityLevel": "${java}",
   "minVersion": "0.8",
   "mixins": [],

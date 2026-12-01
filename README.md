@@ -41,8 +41,20 @@ Each effect has a data-pack file, `data/<namespace>/effect_overload/effect/<effe
 | `single_stack` | `true`: one stack, every source refreshes it |
 | `avoidable` | the avoidance attributes can stop it |
 | `duration_scaling` | the duration attributes change how long it lasts |
+| `bypass_hurt_cooldown` | `true`: extra stacks of a damaging effect (Poison, Wither) hurt despite the short pause after each hit; without the field the general setting decides |
+| `strength` | the mod's own five effects only: a strength multiplier, how much one level of the effect changes its attribute |
+| `replace` | `true`: start again from the mod's own file and drop what lower data packs set |
 
-Effects of other mods stay vanilla until a data pack gives them a file. General settings are in `config/effect_overload.json` on the server.
+Effects of other mods stay vanilla until a data pack gives them a file.
+
+General settings are in `config/effect_overload.json` on the server (written with the defaults on first start):
+
+| Field | What it does |
+| --- | --- |
+| `stacks_bypass_hurt_cooldown` | `true` (default): extra stacks of damaging effects hurt despite the pause after each hit, for effects whose file does not set `bypass_hurt_cooldown` |
+| `cleansing_per_level` | up to Minecraft 1.20.6: how much each level of Cleansing on each armour piece changes the duration of harmful effects (from 1.21 Cleansing is a data-pack enchantment) |
+
+Changes to the data files and to this config apply after `/reload`, to new and refreshed stacks.
 
 On Fabric before 1.17 Minecraft does not tell who applied an effect, so there effects stack only through `/effect give` and other mods.
 

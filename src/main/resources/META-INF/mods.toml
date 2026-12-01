@@ -18,3 +18,10 @@ mandatory = true
 versionRange = "${minecraft}"
 ordering = "NONE"
 side = "BOTH"
+
+[[dependencies.${id}]]
+modId = "forge"
+mandatory = true
+versionRange = "[${loader},)"
+ordering = "NONE"
+side = "BOTH"
