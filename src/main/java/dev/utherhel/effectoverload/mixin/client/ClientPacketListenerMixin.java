@@ -46,7 +46,8 @@ public abstract class ClientPacketListenerMixin {
         ci.cancel();
         FriendlyByteBuf data = packet.getData();
         try {
-            ClientStacks.handle(StackPackets.Message.read(data));
+            StackPackets.Message message = StackPackets.Message.tryRead(data);
+            if (message != null) ClientStacks.handle(message);
         } finally {
             data.release();
         }

@@ -1,6 +1,5 @@
 package dev.utherhel.effectoverload.mixin;
 
-import dev.utherhel.effectoverload.stack.StackHolder;
 import dev.utherhel.effectoverload.network.StackPackets;
 import net.minecraft.network.Connection;
 import net.minecraft.server.level.ServerPlayer;
@@ -38,8 +37,7 @@ public abstract class PlayerListMixin {
     }
 
     private static void effectoverload$sync(ServerPlayer player) {
-        if (player != null && player.connection != null) {
-            player.connection.send(StackPackets.all(player, StackHolder.of(player).effectoverload$stacks().all()));
-        }
+        // even with no stacks: the first stack message tells the client that the server has the mod
+        if (player != null) StackPackets.sendAll(player, player, true);
     }
 }

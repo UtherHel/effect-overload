@@ -240,10 +240,10 @@ public final class Compat {
         //?}
     }
 
-    /** To every player tracking {@code entity}, and to the entity itself if it is a player. */
+    /** To every player tracking {@code entity}, and to the entity itself if it is a player; nothing for a null packet. */
     @SuppressWarnings("unchecked")
-    public static void broadcast(Entity entity, Packet<?> packet) {
-        if (!(level(entity) instanceof ServerLevel)) return;
+    public static void broadcast(Entity entity, @Nullable Packet<?> packet) {
+        if (packet == null || !(level(entity) instanceof ServerLevel)) return;
         ServerLevel level = (ServerLevel) level(entity);
         //? if >=1.21.9 {
         /*level.getChunkSource().sendToTrackingPlayersAndSelf(entity, (Packet<? super ClientGamePacketListener>) packet);

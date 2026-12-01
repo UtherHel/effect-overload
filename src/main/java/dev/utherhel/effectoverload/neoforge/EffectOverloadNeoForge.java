@@ -68,6 +68,11 @@ public final class EffectOverloadNeoForge {
         public void onExpired(LivingEntity entity, MobEffectInstance instance) {
             NeoForge.EVENT_BUS.post(new MobEffectEvent.Expired(entity, instance));
         }
+
+        @Override
+        public boolean canReceiveStacks(net.minecraft.server.level.ServerPlayer player) {
+            return NeoForgeNetwork.canSend(player);
+        }
     }
 }
 *///?}

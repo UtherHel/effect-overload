@@ -14,8 +14,11 @@ public final class EffectOverloadFabricClient implements ClientModInitializer {
         *///?} else if >=1.20.2 {
         /*net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(
             dev.utherhel.effectoverload.network.StackPackets.CHANNEL,
-            (client, handler, buf, sender) -> dev.utherhel.effectoverload.client.ClientStacks.handle(
-                dev.utherhel.effectoverload.network.StackPackets.Message.read(buf)));
+            (client, handler, buf, sender) -> {
+                dev.utherhel.effectoverload.network.StackPackets.Message message =
+                    dev.utherhel.effectoverload.network.StackPackets.Message.tryRead(buf);
+                if (message != null) dev.utherhel.effectoverload.client.ClientStacks.handle(message);
+            });
         *///?}
     }
 }
