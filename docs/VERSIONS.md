@@ -26,6 +26,10 @@ to the title screen (mixin audit), `mp` = server + client over the network with 
 
 Latest run (all 74 variants build):
 
+**Before a release:** these results come from earlier commits, and no single run covered all 94 variants of the
+current tree. Run the whole matrix once on the release commit: `test` on every variant (`python dev/mt.py all --build`)
+and `python dev/cross.py test` for 1.14.3 / NeoForge 1.20.5, and record the result here.
+
 | Stage | Variants | Result |
 |---|---|---|
 | `test` | all 74 | PASS (34-35 checks each) |

@@ -18,6 +18,6 @@
   "enchantment.effect_overload.cleansing.desc": "Вредные эффекты проходят быстрее.",
 
   "effect_overload.stacks": "x%s",
-  "commands.effect_overload.effect.give.single": "%s стаков эффекта «%s» наложено на %s на %s с",
-  "commands.effect_overload.effect.give.multiple": "%s стаков эффекта «%s» наложено на %s целей на %s с"
+  "commands.effect_overload.effect.give.single": "Эффект «%2$s» наложен на %3$s, стаков: %1$s, длительность: %4$s с",
+  "commands.effect_overload.effect.give.multiple": "Эффект «%2$s» наложен на несколько целей (%3$s), стаков: %1$s, длительность: %4$s с"
 }

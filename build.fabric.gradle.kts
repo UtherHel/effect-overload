@@ -20,6 +20,16 @@ val requiredJava: JavaVersion = when {
     else -> JavaVersion.VERSION_1_8
 }
 
+// The oldest Fabric Loader whose bundled Mixin knows the mixin config's compatibilityLevel (JAVA_<requiredJava>):
+// 0.12.0 ships Fabric Mixin 0.10.2 (up to JAVA_18), 0.15.10 Fabric Mixin 0.13.3 (JAVA_21), 0.17.0 Fabric Mixin 0.16.3
+// (JAVA_25). The Minecraft version itself still asks for its own loader; this only keeps an older one from failing on
+// the mixin config.
+val minFabricLoader: String = when {
+    requiredJava >= JavaVersion.VERSION_25 -> "0.17.0"
+    requiredJava >= JavaVersion.VERSION_21 -> "0.15.10"
+    else -> "0.12.0"
+}
+
 // This can be used for publishing on Modrinth and Curseforge
 val compatibleVersions: List<String> = sc.properties.rawOrNull("mod", "mc_releases")
     ?.asList().orEmpty().map { it.toString() }
@@ -85,6 +95,8 @@ java {
 
 tasks {
     withType<ProcessResources>().configureEach {
+        // The level follows the bytecode level: unlike Forge (build.forgegradle.gradle.kts), Fabric Loader brings its
+        // own Mixin, and fabric.mod.json asks for a loader whose Mixin knows the level (minFabricLoader)
         val mixinJava = "JAVA_${requiredJava.majorVersion}"
         filesMatching("*.mixins.json") { expand("java" to mixinJava) }
     }
@@ -101,7 +113,11 @@ tasks {
             register("name", "mod.name")
             register("version", "mod.version")
             register("minecraft", "mod.mc_compat")
+            put("fabricloader", minFabricLoader)
+            put("java", requiredJava.majorVersion)
         }
+        inputs.property("fabricloader", minFabricLoader)
+        inputs.property("javaMajor", requiredJava.majorVersion)
 
         filesMatching("fabric.mod.json") { expand(props) }
 
@@ -134,10 +150,9 @@ publishMods {
     val releaseToken: String? = env.fetchOrNull("GITHUB_TOKEN")
     val publishRelease: Boolean = sc.properties.getAs("publish.github")
 
+    // Only publish.dry_run decides; a live run with a missing token fails in checkPublishTokens (stonecutter.gradle.kts)
+    // instead of silently turning every platform into a dry run
     dryRun = sc.properties.getAs<Boolean>("publish.dry_run")
-        || (publishMr && modrinthToken == null)
-        || (publishCf && curseforgeToken == null)
-        || (publishRelease && releaseToken == null)
     type = ReleaseType.of(sc.properties["publish.status"])
     file = loomx.modJar.flatMap { it.archiveFile }
     additionalFiles.from(loomx.modSourcesJar.flatMap { it.archiveFile })
@@ -166,6 +181,9 @@ publishMods {
         parent(rootProject.tasks.named("publishGithub"))
     }
 }
+
+// Logs the publishing mode and stops a live run with a missing token before anything is uploaded
+tasks.withType<me.modmuss50.mpp.PublishModTask>().configureEach { dependsOn(rootProject.tasks.named("checkPublishTokens")) }
 
 // Every error of a version in one compile (javac otherwise stops at 100, or before attribution after a missing import)
 tasks.withType<JavaCompile>().configureEach {
