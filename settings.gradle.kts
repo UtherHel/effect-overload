@@ -35,9 +35,9 @@ dependencyResolutionManagement {
 
 stonecutter {
     create(rootProject) {
-        // Forge up to 1.20.1 builds with ModDevGradle's legacyforge (build.forge.gradle.kts), Forge 1.20.2+ with
+        // Forge 1.20 / 1.20.1 build with ModDevGradle's legacyforge (build.forge.gradle.kts), Forge 1.20.2+ with
         // ForgeGradle 7 (build.forgegradle.gradle.kts): legacyforge does not support the newer Forge
-        val mdgForge = setOf("1.17.1", "1.18", "1.18.1", "1.18.2", "1.19", "1.19.1", "1.19.2", "1.19.3", "1.19.4", "1.20", "1.20.1")
+        val mdgForge = setOf("1.20", "1.20.1")
         fun match(project: String, vararg loaders: String, version: String = project) {
             for (loader in loaders) {
                 val script = if (loader == "forge" && version !in mdgForge) "forgegradle" else loader
@@ -46,6 +46,7 @@ stonecutter {
         }
 
         // See https://stonecutter.kikugie.dev/wiki/v2/guides/tools/minecraft-changes
+        // Minecraft 1.20+ only: the variants for 1.14.3 - 1.19.4 were dropped in 1.0.0 (their code: tag legacy-pre-1.20)
         match("26.3", "fabric", "neoforge", "forge")
         match("26.2", "fabric", "neoforge", "forge")
         match("26.1.2", "fabric", "neoforge", "forge")
@@ -70,26 +71,6 @@ stonecutter {
         match("1.20.2", "fabric", "forge")
         match("1.20.1", "fabric", "forge")
         match("1.20", "fabric", "forge")
-        match("1.19.4", "fabric", "forge")
-        match("1.19.3", "fabric", "forge")
-        match("1.19.2", "fabric", "forge")
-        match("1.19.1", "fabric", "forge")
-        match("1.19", "fabric", "forge")
-        match("1.18.2", "fabric", "forge")
-        match("1.18.1", "fabric", "forge")
-        match("1.18", "fabric", "forge")
-        match("1.17.1", "fabric", "forge")
-        match("1.17", "fabric")
-        match("1.16.5", "fabric")
-        match("1.16.4", "fabric")
-        match("1.16.3", "fabric")
-        match("1.16.2", "fabric")
-        match("1.16.1", "fabric")
-        match("1.16", "fabric")
-        match("1.15.2", "fabric")
-        match("1.15.1", "fabric")
-        match("1.15", "fabric")
-        match("1.14.4", "fabric")
     }
 }
 
