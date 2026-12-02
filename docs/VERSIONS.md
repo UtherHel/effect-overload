@@ -42,7 +42,27 @@ Before 1.0.0 (historical, tag `legacy-pre-1.20`; `--release` 8 / 16 there):
 `python dev/mt.py <stage> <targets>`: `test` = dedicated server with every server scene, `client` = headless client
 to the title screen (mixin audit), `mp` = server + client over the network with the client scenes.
 
-### Release run 2026-12-02, commit `27e6dcd` (the 65-variant matrix of 1.0.0)
+### Release run 2026-12-02, commit `be83676` (stack_same_source)
+
+All 65 jars rebuilt by `dev/fastbuild.py all` on that commit and checked to be newer than it before and after the dry
+publish (local logs `ss-*.log`, summary `ss-status.txt`). The `test` stage now has the `same_source` and
+`same_source_global` scenes of `stack_same_source`: 65 checks, 64 on 1.20 - 1.20.1, which have no
+`absorption/absorption_cap` (no max absorption attribute before 1.20.2).
+
+| Stage | Variants | Result |
+|---|---|---|
+| jar check (before and after the dry publish) | all 65 | PASS |
+| `publishMods`, dry run | all 65 | 65/65 OK |
+| `test` | all 65 (Fabric 24, Forge 22, NeoForge 19) | 65/65 PASS (65 checks on 1.20.2+, 64 on 1.20 - 1.20.1) |
+| `client` (title screen, mixin audit) | Fabric 1.20.6, 1.21.11; Forge 1.20.1; NeoForge 1.20.4, 26.3 | 5/5 PASS (4 checks each) |
+| `mp --case both` (server + client) | Fabric 1.20.4; Forge 26.3; NeoForge 1.20.6, 1.21.1 | 4/4 PASS (17 checks each) |
+| `dev/cross.py test` | NeoForge 1.20.5 (the 1.20.6 jar on 20.5.21-beta) | PASS (65 checks) |
+| `dev/cross.py mp` | NeoForge 1.20.5 (the 1.20.6 jar on 20.5.21-beta) | PASS (17 checks) |
+
+Forge 1.21.9 and Forge 1.21 again did not exit the JVM after `stop` (`pool-N-thread-1`, not the mod's, see below);
+`known_exit_hangs` matched it and both runs passed.
+
+### Release run 2026-12-02, commit `27e6dcd` (the 65-variant matrix of 1.0.0, before `stack_same_source`)
 
 All 65 jars rebuilt by `dev/fastbuild.py all` on that commit (local logs `v2-*.log`, summary `v2-status.txt`). The next
 commit `2700036` changed only the README, the changelogs and the CurseForge description, none of which go into the jars.
@@ -51,10 +71,10 @@ commit `2700036` changed only the README, the changelogs and the CurseForge desc
 |---|---|---|
 | jar check (before and after the dry publish) | all 65 | PASS |
 | `publishMods`, dry run | all 65 | 65/65 OK |
-| `test` | all 65 (Fabric 24, Forge 22, NeoForge 19) | 65/65 PASS (43 checks on 1.20.2+, 42 on 1.20 - 1.20.1) |
+| `test` | all 65 (Fabric 24, Forge 22, NeoForge 19) | 65/65 PASS (43 checks then on 1.20.2+, 42 on 1.20 - 1.20.1) |
 | `client` (title screen, mixin audit) | Fabric 1.20.6, 1.21.11; Forge 1.20.1; NeoForge 1.20.4, 26.3 | 5/5 PASS (4 checks each) |
 | `mp --case both` (server + client) | Fabric 1.20.4; Forge 26.3; NeoForge 1.20.6, 1.21.1 | 4/4 PASS (17 checks each) |
-| `dev/cross.py test` | NeoForge 1.20.5 (the 1.20.6 jar on 20.5.21-beta) | PASS (43 checks) |
+| `dev/cross.py test` | NeoForge 1.20.5 (the 1.20.6 jar on 20.5.21-beta) | PASS (43 checks then) |
 | `dev/cross.py mp` | NeoForge 1.20.5 (the 1.20.6 jar; the 20.5.21-beta client was downloaded) | PASS (17 checks) |
 
 Forge 1.21.9 (59.0.5, a bare server too) and once Forge 1.21 (51.0.33) did not exit the JVM after `stop`: an idle
