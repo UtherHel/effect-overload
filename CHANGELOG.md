@@ -5,7 +5,8 @@
 First release. Install it on the server and on every client. On Fabric you also need Fabric API.
 
 ### Added
-- Every source of an effect gets its own stack: two cave spiders poison you twice, Strength from two allies adds up, and each stack runs out on its own timer. When the same source applies an effect again, it refreshes its own stack, as in vanilla
+- Every source of an effect gets its own stack: two cave spiders poison you twice, Strength from two allies adds up, and each stack runs out on its own timer. When the same source applies an effect again, it refreshes its own stack, as in vanilla (unless `stack_same_source` is on)
+- Setting `stack_same_source`: every hit from the same mob or player adds a stack (off by default)
 - Limits per effect: most vanilla effects stack up to 8 times; Poison has no limit; Night Vision, Invisibility and similar effects keep one stack
 - Extra stacks of Poison and Wither deal their damage too, even if you were hit a moment ago
 - The stack count next to the effect in the HUD and the inventory: `Poison x3`

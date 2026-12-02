@@ -3,7 +3,7 @@
 <p><strong>Two spiders, two poisons.</strong> Each source of an effect gets its own stack, and every stack runs out on its own timer.</p>
 <p><img src="https://raw.githubusercontent.com/UtherHel/effect-overload/main/docs/desc/title-features.webp" alt="Features" width="1536" height="88"></p>
 <ul>
-<li><strong>One stack per source.</strong> The source is whoever applied the effect: a cave spider, a witch's potion, a friend's arrow. The same source refreshes its own stack, as in vanilla. A different source adds a new stack. Effects without a source, such as a potion you drink or a beacon, share one stack.</li>
+<li><strong>One stack per source.</strong> The source is whoever applied the effect: a cave spider, a witch's potion, a friend's arrow. The same source refreshes its own stack, as in vanilla. A different source adds a new stack. You can also make every hit from the same source add a stack (see Settings). Effects without a source, such as a potion you drink or a beacon, share one stack.</li>
 <li><strong>Limits per effect.</strong> Most vanilla effects stack up to 8 times, and Poison has no limit. Effects where a second stack would change nothing, such as Night Vision, Invisibility and Fire Resistance, keep one stack. At the limit, a new source refreshes the stack that ends first.</li>
 <li><strong>Damage stacks too.</strong> Extra stacks of Poison and Wither deal damage even during the hurt cooldown: the half second after a hit, when vanilla ignores new damage. You can turn this off in the settings.</li>
 <li><strong>Stack count on screen.</strong> The HUD and the inventory show it next to the effect: <code>Poison x3</code>.</li>
@@ -90,6 +90,11 @@
 <td><code>true</code>: one stack only; every source refreshes it</td>
 </tr>
 <tr>
+<td><code>stack_same_source</code></td>
+<td>the general setting</td>
+<td><code>true</code>: each hit from the same mob or player (a melee hit, an arrow, a thrown potion) adds a new stack. Other applications from it, such as an aura, refresh its latest stack. One lingering cloud keeps one stack</td>
+</tr>
+<tr>
 <td><code>avoidable</code></td>
 <td><code>false</code></td>
 <td><code>true</code>: the avoidance attributes, Warding and Immunity can block the effect</td>
@@ -120,6 +125,7 @@
 <p><strong>General settings</strong> are in <code>config/effect_overload.json</code>: in the server folder, or in the game folder in single player. The mod creates the file with the defaults on first start:</p>
 <pre>{
     "stacks_bypass_hurt_cooldown": true,
+    "stack_same_source": false,
     "cleansing_per_level": -0.03125
 }
 </pre>
@@ -136,6 +142,11 @@
 <td><code>stacks_bypass_hurt_cooldown</code></td>
 <td><code>true</code></td>
 <td>the value of <code>bypass_hurt_cooldown</code> for effects whose effect settings file does not set it</td>
+</tr>
+<tr>
+<td><code>stack_same_source</code></td>
+<td><code>false</code></td>
+<td>the value of <code>stack_same_source</code> for effects whose effect settings file does not set it</td>
 </tr>
 <tr>
 <td><code>cleansing_per_level</code></td>
