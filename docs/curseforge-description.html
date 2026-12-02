@@ -92,7 +92,7 @@
 <tr>
 <td><code>stack_same_source</code></td>
 <td>the general setting</td>
-<td><code>true</code>: each hit from the same mob or player (a melee hit, an arrow, a thrown potion) adds a new stack. Other applications from it, such as an aura, refresh its latest stack. One lingering cloud keeps one stack</td>
+<td><code>true</code>: each hit from the same mob or player (a melee hit, an arrow, a splash potion) adds a new stack. Other applications from it, such as an aura, refresh its latest stack. Each lingering cloud keeps its own stack</td>
 </tr>
 <tr>
 <td><code>avoidable</code></td>
@@ -146,7 +146,7 @@
 <tr>
 <td><code>stack_same_source</code></td>
 <td><code>false</code></td>
-<td>the value of <code>stack_same_source</code> for effects whose effect settings file does not set it</td>
+<td>the value of <code>stack_same_source</code> for effects whose effect settings file does not set it. Poison has no limit, so with this on its stacks add up fast: you may want to give it a <code>max_stacks</code></td>
 </tr>
 <tr>
 <td><code>cleansing_per_level</code></td>
