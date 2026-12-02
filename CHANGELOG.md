@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.0 (2026-12-01; Fabric, Forge, NeoForge; 1.20 - 26.3)
+## 1.0.0 (2026-12-01; Fabric, Forge, NeoForge)
 
 First release. Install it on the server and on every client. On Fabric you also need Fabric API.
 
@@ -16,4 +16,3 @@ First release. Install it on the server and on every client. On Fabric you also 
 - Attributes for avoiding effects and for effect duration, for gear, mobs and other mods
 - Stack limits and the other rules of each effect can be changed with a data pack; `/reload` applies the changes. The [README](https://github.com/UtherHel/effect-overload#readme) explains how
 - If you remove the mod, the world keeps the strongest stack of each effect
-- Minecraft versions: Fabric 1.20 - 26.3; Forge 1.20 - 1.20.4, 1.20.6 - 1.21.1 and 1.21.3 - 26.3; NeoForge 1.20.4 - 26.3
