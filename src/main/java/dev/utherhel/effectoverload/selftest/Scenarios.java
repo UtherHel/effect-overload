@@ -526,7 +526,7 @@ final class Scenarios {
         // for Slowness. Pigs att1 / att2 are the attackers (NoAI): their hits are real damage, each on a tick of its own.
         if (s.scene("same_source")) {
             s.run(srv -> {
-                reset(srv, "pig", "amb", "cld", "prj", "off", "att1", "att2");
+                reset(srv, "pig", "amb", "cld", "prj", "off", "cmd", "att1", "att2");
                 sameSourceIds.clear();
                 hurtFailures = 0;
             })
@@ -672,6 +672,20 @@ final class Scenarios {
                     if (offCount != 1) return hitInfo("two hits from att1 with Speed: " + offCount + " stacks, expected 1");
                     String c = count(pig(srv, "off"), MobEffects.MOVEMENT_SPEED, 1);
                     return c == null ? null : c + " after two clouds of att1 (one stack per owner)";
+                })
+                // a stack under an explicit key (the API, /effect give ... <stacks>) has no owner: att1 applying the
+                // effect again without a hit starts a stack of its own instead of refreshing it
+                .run(srv -> EffectOverloadApi.addStack(pig(srv, "cmd"), healthBoost(600), UUID.randomUUID(), pig(srv, "att1")))
+                .waitTicks(2)
+                .run(srv -> TestCompat.addEffect(pig(srv, "cmd"), healthBoost(1200), pig(srv, "att1")))
+                .check("command_owner_null", srv -> {
+                    List<EffectStack> list = stacksOf(pig(srv, "cmd")).of(healthBoost());
+                    if (list.size() != 2) return list.size() + " stacks after addStack and a re-application by att1, expected 2: " + describe(list);
+                    EffectStack api = list.get(0), own = list.get(1);
+                    if (api.owner() != null) return "the addStack stack is owned by " + api.owner() + ", expected none: " + describe(list);
+                    if (api.instance().getDuration() > 600) return "att1's re-application refreshed the addStack stack: " + describe(list);
+                    return own.instance().getDuration() > 1000 ? ownedBy(list.subList(1, 2), pig(srv, "att1"))
+                        : "att1's own stack did not get 1200 ticks: " + describe(list);
                 });
         }
 
