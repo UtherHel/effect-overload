@@ -13,9 +13,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 *///?}
 
 /**
- * Remembers who hurt the entity in this tick, for {@code stack_same_source} ({@link HitTracker}). Only damage that was
- * dealt counts: {@code hurt} (up to 1.21.1; the client's returns false) or {@code hurtServer} (from 1.21.2) returning
- * true. Players and mobs that override them call these through {@code super}.
+ * Who is hurting / hurt the entity in this tick, for {@code stack_same_source} ({@link HitTracker}), around
+ * {@code hurt} (up to 1.21.1; the client's returns false) or {@code hurtServer} (from 1.21.2): from the start of the
+ * call to its end the attacker is hurting the entity (effects the loaders' damage events or other mods apply inside it),
+ * and after the call returned true the damage was dealt (effects vanilla applies after it: a cave spider, an arrow).
+ * Players and mobs that override them call these through {@code super}.
  */
 @Mixin(LivingEntity.class)
 public abstract class LivingEntityHurtMixin implements HitTracker.Holder {
@@ -28,12 +30,24 @@ public abstract class LivingEntityHurtMixin implements HitTracker.Holder {
     }
 
     //? if >=1.21.2 {
+    /*@Inject(method = "hurtServer", at = @At("HEAD"))
+    private void effectoverload$enterHurt(ServerLevel level, DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
+    *///?} else {
+    @Inject(method = "hurt", at = @At("HEAD"))
+    private void effectoverload$enterHurt(DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
+    //?}
+        HitTracker.enterHurt((LivingEntity) (Object) this, source.getEntity());
+    }
+
+    //? if >=1.21.2 {
     /*@Inject(method = "hurtServer", at = @At("RETURN"))
     private void effectoverload$hurt(ServerLevel level, DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
     *///?} else {
     @Inject(method = "hurt", at = @At("RETURN"))
     private void effectoverload$hurt(DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
     //?}
-        if (cir.getReturnValueZ()) HitTracker.recordHurt((LivingEntity) (Object) this, source.getEntity());
+        LivingEntity self = (LivingEntity) (Object) this;
+        HitTracker.exitHurt(self, source.getEntity());
+        if (cir.getReturnValueZ()) HitTracker.recordHurt(self, source.getEntity());
     }
 }

@@ -27,6 +27,8 @@ import org.jetbrains.annotations.Nullable;
  * aura.
  */
 public final class EffectStack {
+    /** The NBT key of {@link #owner()}; the server keeps it to itself (the stack packets leave it out). */
+    public static final String OWNER_TAG = "effect_overload:owner";
     private final UUID id;
     @Nullable private final UUID source;
     @Nullable private final UUID owner;
@@ -48,7 +50,7 @@ public final class EffectStack {
         return source;
     }
 
-    /** Who applied the stack (the entity behind its source), or null; see the class notes. */
+    /** Who applied the stack (the entity behind its source), or null; see the class notes. Always null on the client. */
     @Nullable
     public UUID owner() {
         return owner;
@@ -108,7 +110,7 @@ public final class EffectStack {
         CompoundTag tag = Compat.save(instance);
         Compat.putUuid(tag, "effect_overload:id", id);
         if (source != null) Compat.putUuid(tag, "effect_overload:source", source);
-        if (owner != null) Compat.putUuid(tag, "effect_overload:owner", owner);
+        if (owner != null) Compat.putUuid(tag, OWNER_TAG, owner);
         return tag;
     }
 
@@ -118,7 +120,7 @@ public final class EffectStack {
         if (instance == null) return null; // the mod that added the effect is gone
         UUID id = Compat.uuid(tag, "effect_overload:id");
         UUID source = Compat.uuid(tag, "effect_overload:source");
-        UUID owner = Compat.uuid(tag, "effect_overload:owner");
+        UUID owner = Compat.uuid(tag, OWNER_TAG);
         return new EffectStack(id == null ? fallbackId(Compat.effect(instance), source) : id, source, owner, instance);
     }
 }

@@ -151,16 +151,17 @@ public abstract class LivingEntityMixin implements StackHolder {
             return;
         }
         UUID key = StackRules.key(effectoverload$self(), Compat.effect(instance), source);
-        cir.setReturnValue(effectoverload$apply(instance, key, key == null ? null : StackRules.owner(source).getUUID(), source, false));
+        cir.setReturnValue(effectoverload$apply(instance, key, StackRules.stackOwner(source, key), source, false));
     }
 
     //? if >=1.17 {
+    // stack_same_source is not applied here, not even on the server: the key is always the owner's (StackRules.ownerKey)
     @Inject(method = "forceAddEffect", at = @At("HEAD"), cancellable = true)
     private void effectoverload$forceAddEffect(MobEffectInstance instance, @Nullable Entity source, CallbackInfo ci) {
         ci.cancel();
         if (!canBeAffected(instance)) return;
         UUID key = StackRules.ownerKey(effectoverload$self(), Compat.effect(instance), source);
-        effectoverload$apply(instance, key, key == null ? null : StackRules.owner(source).getUUID(), source, true);
+        effectoverload$apply(instance, key, StackRules.stackOwner(source, key), source, true);
     }
     //?} else if >=1.16 {
     /*// client-only in 1.16 (the effect packets): absent from the dedicated server

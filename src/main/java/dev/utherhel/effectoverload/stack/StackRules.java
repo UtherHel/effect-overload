@@ -30,11 +30,14 @@ public final class StackRules {
      * {@link #ownerKey} unless {@code stack_same_source} is on for the effect. With it on (server side only):
      *
      * <ul>
-     *   <li>an area effect cloud keys its own stack (its UUID): each cloud refreshes the stack it gave;</li>
-     *   <li>a hit ({@link HitTracker#isHit}: the source's owner hurt {@code target} in this tick, or one of its
-     *   projectiles is hitting now) gets a new random key, so a new stack;</li>
+     *   <li>an area effect cloud keys its own stack (its UUID): each cloud refreshes the stack it gave, and that stack has
+     *   no owner ({@link #stackOwner}), so nothing else its thrower does refreshes it;</li>
+     *   <li>a hit gets a new random key, so a new stack: the source's owner hurt {@code target} in this tick, is hurting
+     *   it right now, or one of its projectiles is hitting now; once per (owner, effect) and tick
+     *   ({@link HitTracker#claimHit}), a second application of the effect with the same hit refreshes like the next case;</li>
      *   <li>anything else (auras, armour sets, spells) gets the key of the latest stack of the effect with the same owner
-     *   ({@link EffectStacks#latestBy}), which it refreshes, or a new random key when there is none.</li>
+     *   ({@link EffectStacks#latestBy}), which it refreshes, or the owner's UUID when there is none (the key the mode off
+     *   gives: repeated applications without a hit keep refreshing that one stack).</li>
      * </ul>
      */
     @Nullable
@@ -45,19 +48,32 @@ public final class StackRules {
         Entity owner = owner(source);
         if (Compat.clientSide(target) || !settings.stackSameSource(effect)) return owner.getUUID();
         if (source instanceof AreaEffectCloud) return source.getUUID();
-        if (HitTracker.isHit(target, source)) return UUID.randomUUID();
+        if (HitTracker.claimHit(target, source, effect)) return UUID.randomUUID();
         EffectStack latest = StackHolder.of(target).effectoverload$stacks().latestBy(effect, owner.getUUID());
-        return latest != null && latest.source() != null ? latest.source() : UUID.randomUUID();
+        return latest != null && latest.source() != null ? latest.source() : owner.getUUID();
     }
 
     /**
-     * The key without {@code stack_same_source} (also used by {@code forceAddEffect}): the UUID of whoever is behind the
-     * source (the owner of a projectile or an area effect cloud, see {@link #owner}), or null for the ambient stack (no
-     * source, or a single-stack effect).
+     * The key without {@code stack_same_source}: the UUID of whoever is behind the source (the owner of a projectile or
+     * an area effect cloud, see {@link #owner}), or null for the ambient stack (no source, or a single-stack effect).
+     * {@code forceAddEffect} always uses it, on the server too: the mode is not applied there, the key is always the
+     * owner's.
      */
     @Nullable
     public static UUID ownerKey(LivingEntity target, MobEffect effect, @Nullable Entity source) {
         if (source == null || EffectOverloadSettings.of(target).singleStack(effect)) return null;
+        return owner(source).getUUID();
+    }
+
+    /**
+     * The {@link EffectStack#owner() owner} a new stack under {@code key} from {@code source} gets: null for the ambient
+     * stack and for the stack an area effect cloud keys by its own UUID ({@code stack_same_source}: only that cloud
+     * refreshes it, not an aura or a hit of its thrower), else the UUID of the entity behind the source ({@link #owner}).
+     */
+    @Nullable
+    public static UUID stackOwner(@Nullable Entity source, @Nullable UUID key) {
+        if (source == null || key == null) return null;
+        if (source instanceof AreaEffectCloud && key.equals(source.getUUID())) return null;
         return owner(source).getUUID();
     }
 

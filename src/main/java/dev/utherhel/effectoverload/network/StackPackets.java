@@ -127,12 +127,15 @@ public final class StackPackets {
         }
     }
 
-    // The stack's NBT as written into a message, or null (with a warning) if it is too large for one
+    // The stack's NBT as written into a message, or null (with a warning) if it is too large for one. The owner stays on
+    // the server (only stack_same_source reads it): the client loads the stack without one.
     @Nullable
     private static byte[] encode(LivingEntity entity, EffectStack stack) {
         try {
             FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
-            buf.writeNbt(stack.save());
+            CompoundTag tag = stack.save();
+            tag.remove(EffectStack.OWNER_TAG);
+            buf.writeNbt(tag);
             if (buf.readableBytes() > MAX_BYTES - HEADER_BYTES) {
                 warn("A stack of {} on entity {} is not sent to the players: its data ({} bytes) is too large for one "
                     + "packet. The effect still works on the server, but clients do not show this stack.",
