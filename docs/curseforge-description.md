@@ -68,7 +68,7 @@ Refreshing a stack you already have is never avoided, so a beacon's effect does 
 | `duration_scaling` | `false` | `true`: the duration attributes, Vulnerability, Potency, Dissipation and Cleansing change how long the effect lasts |
 | `bypass_hurt_cooldown` | the general setting | for damaging effects such as Poison and Wither: `true` lets extra stacks deal damage during the hurt cooldown |
 | `strength` | the mod's value | only for the mod's five effects: the change per level. The mod's values: Warding and Immunity `0.25` (+25% chance), Vulnerability and Potency `0.5` (1.5 times longer), Dissipation `-0.5` (half as long). For Vulnerability, Potency and Dissipation, it must be greater than -1 |
-| `replace` | `false` | `true`: drop what earlier data packs (earlier in `/datapack list`) set for this effect and start from the mod's own file |
+| `replace` | `false` | `true`: drop what data packs listed before this one in `/datapack list` set for this effect and start from the mod's own file |
 
 A data pack changes only the fields it lists. The rest come from the mod's file or from data packs loaded before it. An effect from another mod has no effect settings file until a data pack adds one, so it keeps one stack, as in vanilla.
 
@@ -86,7 +86,7 @@ A data pack changes only the fields it lists. The rest come from the mod's file 
 | `stacks_bypass_hurt_cooldown` | `true` | the value of `bypass_hurt_cooldown` for effects whose effect settings file does not set it |
 | `cleansing_per_level` | `-0.03125` | Minecraft 1.20.6 and older: how much one level of Cleansing on one armor piece changes the duration of harmful effects, from -1 to 1 (`-0.03125` is 3.125% shorter). From 1.21, Cleansing is a data pack enchantment: edit `data/effect_overload/enchantment/cleansing.json` instead |
 
-Run `/reload` to apply changes to the effect settings files and the general settings. Changes apply to stacks added or refreshed after that. If a field has the wrong type or value, the server log shows a warning and the mod ignores only that field. If the mod can't read `config/effect_overload.json` at all, it uses the defaults.
+Run `/reload` to apply changes to the effect settings files and the general settings. Changes apply to stacks added or refreshed after that. The hurt cooldown settings apply at once. If a field has the wrong type or value, the server log shows a warning and the mod ignores only that field. If the mod can't read `config/effect_overload.json` at all, it uses the defaults.
 
 ![Support](https://raw.githubusercontent.com/UtherHel/effect-overload/main/docs/desc/title-support.webp)
 
