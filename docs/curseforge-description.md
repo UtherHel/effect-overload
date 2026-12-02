@@ -4,11 +4,6 @@
 
 **Two spiders, two poisons.** Each source of an effect gets its own stack. Two cave spiders poison you twice, Strength from two allies adds up, and every stack runs out on its own timer.
 
-Minecraft versions:
-- Fabric: 1.20 - 26.3
-- Forge: 1.20 - 1.20.4, 1.20.6 - 1.21.1 and 1.21.3 - 26.3
-- NeoForge: 1.20.4 - 26.3
-
 Install it on the server and on every client. Every player needs the mod: on Forge, NeoForge and Fabric 1.21+ players without it can't join. On Fabric you also need Fabric API. In single player, just install it.
 
 ![Features](https://raw.githubusercontent.com/UtherHel/effect-overload/main/docs/desc/title-features.webp)
