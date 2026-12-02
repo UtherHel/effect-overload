@@ -1,11 +1,25 @@
 package dev.utherhel.effectoverload.selftest;
 
 import dev.utherhel.effectoverload.Compat;
+import dev.utherhel.effectoverload.EffectOverload;
 import dev.utherhel.effectoverload.EffectOverloadApi;
 import dev.utherhel.effectoverload.attribute.EffectOverloadAttributes;
 import dev.utherhel.effectoverload.config.EffectOverloadSettings;
 import dev.utherhel.effectoverload.stack.EffectStack;
+import dev.utherhel.effectoverload.stack.EffectStacks;
+import dev.utherhel.effectoverload.stack.HitTracker;
+import dev.utherhel.effectoverload.stack.StackHolder;
 import dev.utherhel.effectoverload.effect.EffectOverloadEffects;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
@@ -18,6 +32,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
@@ -30,6 +45,15 @@ import net.minecraft.world.item.Items;
 final class Scenarios {
     private static CompoundTag saved;
     private static float hurtOne, hurtThree;
+    // same_source, same_source_global
+    private static CompoundTag sameSourceSaved;
+    private static final List<UUID> sameSourceIds = new ArrayList<>();
+    private static UUID latestId;
+    private static Entity cloud1, cloud2;
+    private static int hurtFailures, cloudCount, offCount;
+    private static boolean lastHitSeen, boltsSeen;
+    private static byte[] configBackup;
+    private static boolean configChanged;
 
     private Scenarios() {
     }
@@ -84,6 +108,91 @@ final class Scenarios {
 
     private static MobEffectInstance speed(int ticks) {
         return new MobEffectInstance(MobEffects.MOVEMENT_SPEED, ticks, 0);
+    }
+
+    /* ---------------------------------------------------------------- stack_same_source */
+
+    private static MobEffect healthBoost() {
+        return byId("health_boost");
+    }
+
+    /** Health Boost I: stack_same_source true in the test pack (dev/modtest.toml), max_stacks 8 from the mod's own file. */
+    private static MobEffectInstance healthBoost(int ticks) {
+        return stack("health_boost", ticks, 0);
+    }
+
+    private static EffectStacks stacksOf(LivingEntity e) {
+        return StackHolder.of(e).effectoverload$stacks();
+    }
+
+    /**
+     * A hit from {@code attacker} through real melee damage (the hurt cooldown cleared first, the health topped up after)
+     * and then its effect, in the same tick. A hit that does not hurt only counts against the checks (their messages say
+     * so): a step that throws would skip the rest of its scene, the config restore of same_source_global included.
+     */
+    private static void hitAndApply(LivingEntity target, LivingEntity attacker, MobEffectInstance instance) {
+        if (!TestCompat.hurtBy(target, attacker, 0.5F)) hurtFailures++;
+        lastHitSeen = HitTracker.isHit(target, attacker);
+        target.setHealth(target.getMaxHealth());
+        TestCompat.addEffect(target, instance, attacker);
+    }
+
+    private static String hitInfo(String fail) {
+        return fail == null ? null : fail + " (hits that did not hurt: " + hurtFailures + ", HitTracker.isHit after the last hit: "
+            + lastHitSeen + ")";
+    }
+
+    private static String describe(List<EffectStack> list) {
+        StringBuilder b = new StringBuilder("[");
+        for (EffectStack d : list) {
+            if (b.length() > 1) b.append(", ");
+            b.append(d.instance().getDuration()).append(" ticks, owner ").append(d.owner());
+        }
+        return b.append(']').toString();
+    }
+
+    /** null when every stack in {@code list} is owned by {@code owner}. */
+    private static String ownedBy(List<EffectStack> list, Entity owner) {
+        for (EffectStack d : list) {
+            if (!owner.getUUID().equals(d.owner())) return "a stack owned by " + d.owner() + ", expected " + owner.getUUID() + ": " + describe(list);
+        }
+        return null;
+    }
+
+    private static Path configFile() {
+        return EffectOverload.platform().configDir().resolve(EffectOverloadSettings.CONFIG_FILE);
+    }
+
+    /** Turns stack_same_source on in the general config, keeping the rest of the test config; restoreConfig puts the file back. */
+    private static void enableSameSourceInConfig() {
+        Path file = configFile();
+        try {
+            byte[] old = Files.exists(file) ? Files.readAllBytes(file) : null;
+            JsonObject o = old == null ? new JsonObject()
+                : JsonParser.parseString(new String(old, StandardCharsets.UTF_8)).getAsJsonObject();
+            o.addProperty("stack_same_source", true);
+            if (!configChanged) {
+                configBackup = old;
+                configChanged = true;
+            }
+            Files.write(file, (o + "\n").getBytes(StandardCharsets.UTF_8));
+        } catch (IOException e) {
+            throw new IllegalStateException("could not write " + file, e);
+        }
+    }
+
+    /** Puts back the config file enableSameSourceInConfig changed (also run by the reload scene, in case a scene failed). */
+    private static void restoreConfig() {
+        if (!configChanged) return;
+        Path file = configFile();
+        try {
+            if (configBackup == null) Files.deleteIfExists(file);
+            else Files.write(file, configBackup);
+        } catch (IOException e) {
+            throw new IllegalStateException("could not restore " + file, e);
+        }
+        configChanged = false;
+        configBackup = null;
     }
 
     static void server(Script<MinecraftServer> s) {
@@ -413,8 +522,200 @@ final class Scenarios {
                 });
         }
 
+        // stack_same_source: off in the general config (the default); the test pack turns it on for Health Boost and off
+        // for Slowness. Pigs att1 / att2 are the attackers (NoAI): their hits are real damage, each on a tick of its own.
+        if (s.scene("same_source")) {
+            s.run(srv -> {
+                reset(srv, "pig", "amb", "cld", "prj", "off", "att1", "att2");
+                sameSourceIds.clear();
+                hurtFailures = 0;
+            })
+                .waitTicks(2)
+                .check("default_off", srv -> {
+                    EffectOverloadSettings st = EffectOverloadSettings.of(srv);
+                    if (st.stackSameSource) return "stack_same_source is on in the general config, the default is false";
+                    if (st.stackSameSource(TestCompat.effect(MobEffects.MOVEMENT_SPEED))) return "speed stacks by hits, its file has no stack_same_source";
+                    if (!st.stackSameSource(healthBoost())) return "health_boost.json of the test pack (stack_same_source true) is not applied";
+                    return st.stackSameSource(TestCompat.effect(MobEffects.NIGHT_VISION)) ? "night vision (single stack) stacks by hits" : null;
+                });
+            for (int i = 0; i < 3; i++) {
+                s.waitTicks(2).run(srv -> hitAndApply(pig(srv, "pig"), pig(srv, "att1"), healthBoost(600)));
+            }
+            s.check("hit_adds", srv -> {
+                List<EffectStack> list = stacksOf(pig(srv, "pig")).of(healthBoost());
+                Set<UUID> ids = new HashSet<>();
+                for (EffectStack d : list) ids.add(d.id());
+                if (list.size() != 3 || ids.size() != 3) return hitInfo(list.size() + " stacks (" + ids.size() + " ids) after 3 hits from att1, expected 3: " + describe(list));
+                sameSourceIds.addAll(ids);
+                return hitInfo(ownedBy(list, pig(srv, "att1")));
+            })
+                .check("own_modifiers", srv -> {
+                    LivingEntity p = pig(srv, "pig");
+                    int n = EffectOverloadApi.count(p, healthBoost());
+                    if (n != 3) return n + " Health Boost stacks, expected 3";
+                    return Probe.near("max health with 3 stacks of Health Boost I", p.getMaxHealth(),
+                        p.getAttribute(Attributes.MAX_HEALTH).getBaseValue() + 4.0 * n, 1.0E-4);
+                })
+                .waitTicks(2)
+                .run(srv -> {
+                    LivingEntity p = pig(srv, "pig");
+                    EffectStack last = stacksOf(p).latestBy(healthBoost(), pig(srv, "att1").getUUID());
+                    latestId = last == null ? null : last.id();
+                    TestCompat.addEffect(p, healthBoost(1200), pig(srv, "att1")); // no damage on this tick
+                })
+                .check("no_hit_refreshes_latest", srv -> {
+                    LivingEntity p = pig(srv, "pig");
+                    List<EffectStack> list = stacksOf(p).of(healthBoost());
+                    if (list.size() != 3) return list.size() + " stacks after a re-application without a hit, expected 3: " + describe(list);
+                    EffectStack last = stacksOf(p).latestBy(healthBoost(), pig(srv, "att1").getUUID());
+                    if (latestId == null || last == null || !latestId.equals(last.id())) {
+                        return "att1's latest stack was " + latestId + ", now " + (last == null ? null : last.id());
+                    }
+                    for (EffectStack d : list) {
+                        int t = d.instance().getDuration();
+                        if (d.id().equals(latestId) ? t <= 1000 : t > 600) return "not only the latest stack got 1200 ticks: " + describe(list);
+                    }
+                    return null;
+                })
+                .waitTicks(2)
+                .run(srv -> hitAndApply(pig(srv, "pig"), pig(srv, "att2"), healthBoost(600)))
+                .check("other_owner", srv -> {
+                    LivingEntity p = pig(srv, "pig");
+                    String c = count(p, "health_boost", 4);
+                    if (c != null) return hitInfo(c);
+                    EffectStack d = stacksOf(p).latestBy(healthBoost(), pig(srv, "att2").getUUID());
+                    return d != null && pig(srv, "att2").getUUID().equals(d.owner()) && !sameSourceIds.contains(d.id()) ? null
+                        : hitInfo("no new stack owned by att2: " + describe(stacksOf(p).of(healthBoost())));
+                });
+            for (int i = 0; i < 10; i++) {
+                s.waitTicks(2).run(srv -> hitAndApply(pig(srv, "pig"), pig(srv, "att1"), healthBoost(300)));
+            }
+            s.check("capped", srv -> hitInfo(count(pig(srv, "pig"), "health_boost", 8))) // max_stacks 8 of the mod's file survives the pack's
+                .run(srv -> sameSourceSaved = TestCompat.save(pig(srv, "pig")))
+                .check("save_load", srv -> {
+                    int vanilla = TestCompat.vanillaEffects(sameSourceSaved);
+                    if (vanilla != 1) return "ActiveEffects has " + vanilla + " entries, expected the strongest Health Boost";
+                    LivingEntity copy = TestCompat.pig(srv);
+                    TestCompat.load(copy, sameSourceSaved);
+                    List<EffectStack> before = stacksOf(pig(srv, "pig")).of(healthBoost());
+                    List<EffectStack> after = stacksOf(copy).of(healthBoost());
+                    if (before.size() != after.size()) return after.size() + " stacks after a load, " + before.size() + " before";
+                    for (EffectStack d : before) {
+                        EffectStack e = stacksOf(copy).byId(d.id());
+                        if (e == null) return "stack " + d.id() + " is gone after a load";
+                        if (d.owner() == null ? e.owner() != null : !d.owner().equals(e.owner())) {
+                            return "stack " + d.id() + " was owned by " + d.owner() + ", after a load by " + e.owner();
+                        }
+                    }
+                    return null;
+                })
+                // no source: the one ambient stack, next to att1's own
+                .run(srv -> hitAndApply(pig(srv, "amb"), pig(srv, "att1"), healthBoost(600)))
+                .waitTicks(2)
+                .run(srv -> {
+                    LivingEntity p = pig(srv, "amb");
+                    p.addEffect(healthBoost(400));
+                    p.addEffect(healthBoost(400));
+                })
+                .check("ambient_one", srv -> {
+                    List<EffectStack> list = stacksOf(pig(srv, "amb")).of(healthBoost());
+                    int ambient = 0;
+                    for (EffectStack d : list) {
+                        if (d.source() == null) ambient++;
+                    }
+                    return list.size() == 2 && ambient == 1 ? null
+                        : hitInfo(list.size() + " stacks, " + ambient + " ambient, expected att1's and one ambient stack: " + describe(list));
+                })
+                // area effect clouds: a stack per cloud, whatever its owner did on that tick
+                .run(srv -> {
+                    cloud1 = TestCompat.cloud(pig(srv, "att1"));
+                    cloud2 = TestCompat.cloud(pig(srv, "att1"));
+                    TestCompat.addEffect(pig(srv, "cld"), healthBoost(600), cloud1);
+                })
+                .waitTicks(2)
+                .run(srv -> {
+                    TestCompat.addEffect(pig(srv, "cld"), healthBoost(700), cloud1);
+                    cloudCount = EffectOverloadApi.count(pig(srv, "cld"), healthBoost());
+                    TestCompat.addEffect(pig(srv, "cld"), healthBoost(600), cloud2);
+                })
+                .check("cloud_own", srv -> {
+                    List<EffectStack> list = stacksOf(pig(srv, "cld")).of(healthBoost());
+                    if (cloudCount != 1) return "cloud1 applied twice: " + cloudCount + " stacks, expected 1";
+                    if (list.size() != 2) return "cloud2 of the same owner: " + list.size() + " stacks, expected 2: " + describe(list);
+                    return ownedBy(list, pig(srv, "att1"));
+                })
+                // a projectile's hit (Projectile.onHit, no damage) starts a stack of its own like a melee hit
+                .run(srv -> boltsSeen = TestCompat.projectileHit(pig(srv, "prj"), pig(srv, "att1"), healthBoost(600)))
+                .waitTicks(2)
+                .run(srv -> boltsSeen &= TestCompat.projectileHit(pig(srv, "prj"), pig(srv, "att1"), healthBoost(600)))
+                .waitTicks(2)
+                .run(srv -> TestCompat.addEffect(pig(srv, "prj"), healthBoost(900), pig(srv, "att1"))) // no hit: a refresh
+                .check("projectile_hit", srv -> {
+                    List<EffectStack> list = stacksOf(pig(srv, "prj")).of(healthBoost());
+                    if (list.size() != 2) {
+                        return list.size() + " stacks after two snowball hits from att1 and a re-application, expected 2: " + describe(list)
+                            + " (HitTracker.isHit inside onHit: " + boltsSeen + ")";
+                    }
+                    return ownedBy(list, pig(srv, "att1"));
+                })
+                // the mode off (Speed has no stack_same_source): one stack per owner, hits or clouds
+                .run(srv -> hitAndApply(pig(srv, "off"), pig(srv, "att1"), speed(600)))
+                .waitTicks(2)
+                .run(srv -> {
+                    LivingEntity p = pig(srv, "off");
+                    hitAndApply(p, pig(srv, "att1"), speed(700));
+                    offCount = EffectOverloadApi.count(p, TestCompat.effect(MobEffects.MOVEMENT_SPEED));
+                    TestCompat.addEffect(p, speed(800), TestCompat.cloud(pig(srv, "att1")));
+                    TestCompat.addEffect(p, speed(900), TestCompat.cloud(pig(srv, "att1")));
+                })
+                .check("off_regression", srv -> {
+                    if (offCount != 1) return hitInfo("two hits from att1 with Speed: " + offCount + " stacks, expected 1");
+                    String c = count(pig(srv, "off"), MobEffects.MOVEMENT_SPEED, 1);
+                    return c == null ? null : c + " after two clouds of att1 (one stack per owner)";
+                });
+        }
+
+        // the general stack_same_source on (config/effect_overload.json + /reload), then the test config back
+        if (s.scene("same_source_global")) {
+            s.run(srv -> {
+                reset(srv, "pig", "att1");
+                hurtFailures = 0;
+                enableSameSourceInConfig();
+                Probe.cmd(srv, "reload");
+            })
+                .eventually("global_on", 200, srv -> {
+                    EffectOverloadSettings st = EffectOverloadSettings.of(srv);
+                    return st.stackSameSource && st.stackSameSource(TestCompat.effect(MobEffects.MOVEMENT_SPEED)) ? null
+                        : "after /reload stack_same_source is " + st.stackSameSource + ", for speed "
+                        + st.stackSameSource(TestCompat.effect(MobEffects.MOVEMENT_SPEED)) + ", expected true";
+                })
+                .waitTicks(2)
+                .run(srv -> hitAndApply(pig(srv, "pig"), pig(srv, "att1"), speed(600)))
+                .waitTicks(2)
+                .run(srv -> hitAndApply(pig(srv, "pig"), pig(srv, "att1"), speed(600)))
+                .check("global_hits_add", srv -> hitInfo(count(pig(srv, "pig"), MobEffects.MOVEMENT_SPEED, 2)))
+                .waitTicks(2)
+                .run(srv -> hitAndApply(pig(srv, "pig"), pig(srv, "att1"), stack("slowness", 600, 0)))
+                .waitTicks(2)
+                .run(srv -> hitAndApply(pig(srv, "pig"), pig(srv, "att1"), stack("slowness", 600, 0)))
+                .check("slowness_off", srv -> {
+                    if (EffectOverloadSettings.of(srv).stackSameSource(byId("slowness"))) return "slowness.json of the test pack (false) does not override the general true";
+                    return hitInfo(count(pig(srv, "pig"), "slowness", 1));
+                })
+                .run(srv -> {
+                    restoreConfig();
+                    Probe.cmd(srv, "reload");
+                })
+                .eventually("global_restored", 200, srv -> {
+                    EffectOverloadSettings st = EffectOverloadSettings.of(srv);
+                    return !st.stackSameSource && !st.stackSameSource(TestCompat.effect(MobEffects.MOVEMENT_SPEED)) ? null
+                        : "the test config is back, but stack_same_source is still " + st.stackSameSource;
+                });
+        }
+
         if (s.scene("reload")) {
             s.run(srv -> {
+                restoreConfig(); // same_source_global failed half way: the test config back first
                 writeRegenerationCap(3);
                 Probe.cmd(srv, "reload");
             })

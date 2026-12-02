@@ -11,6 +11,8 @@ import net.minecraft.SharedConstants;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.AreaEffectCloud;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -182,6 +184,37 @@ final class TestCompat {
         *///?} else {
         return EntityType.PIG.create(overworld(server));
         //?}
+    }
+
+    /** A hit of {@code amount} from {@code attacker} as real melee damage, the hurt cooldown cleared first; true if it hurt. */
+    static boolean hurtBy(LivingEntity target, LivingEntity attacker, float amount) {
+        Compat.setInvulnerableTime(target, 0);
+        DamageSource source = target.damageSources().mobAttack(attacker);
+        //? if >=1.21.2 {
+        /*return target.hurtServer((ServerLevel) Compat.level(target), source, amount);
+        *///?} else {
+        return target.hurt(source, amount);
+        //?}
+    }
+
+    /**
+     * An area effect cloud of {@code owner} where it stands, not added to the world (it only has to be the source of an
+     * addEffect). The constructor (Level, x, y, z) and setOwner(LivingEntity) are the same from 1.20 to 26.3.
+     */
+    static Entity cloud(LivingEntity owner) {
+        AreaEffectCloud cloud = new AreaEffectCloud(Compat.level(owner), owner.getX(), owner.getY(), owner.getZ());
+        cloud.setOwner(owner);
+        return cloud;
+    }
+
+    /**
+     * {@code instance} applied to {@code target} from inside Projectile.onHit of a snowball shot by {@code owner} (see
+     * {@link TestBolt}); returns HitTracker.isHit as seen while the effect was applied.
+     */
+    static boolean projectileHit(LivingEntity target, LivingEntity owner, MobEffectInstance instance) {
+        TestBolt bolt = new TestBolt(Compat.level(owner), owner, instance);
+        bolt.strike(target);
+        return bolt.hitSeen;
     }
 
     static CompoundTag save(LivingEntity e) {
