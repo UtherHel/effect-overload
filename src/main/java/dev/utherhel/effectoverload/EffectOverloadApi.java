@@ -2,6 +2,7 @@ package dev.utherhel.effectoverload;
 
 import dev.utherhel.effectoverload.stack.EffectStack;
 import dev.utherhel.effectoverload.stack.StackHolder;
+import dev.utherhel.effectoverload.stack.StackRules;
 import dev.utherhel.effectoverload.config.EffectOverloadSettings;
 import java.util.List;
 import java.util.Objects;
@@ -16,6 +17,10 @@ import org.jetbrains.annotations.Nullable;
  * For other mods and scripts. Plain vanilla calls already work with stacks: {@code addEffect(instance, source)} adds or
  * refreshes the source's stack, {@code getActiveEffects()} lists every stack, {@code getEffect} returns the strongest,
  * {@code removeEffect} removes every stack of the effect.
+ *
+ * <p>There is one stack per (effect, key) ({@link EffectStack#source()} is the key, null for the ambient stack); each
+ * stack also records its {@link EffectStack#owner() owner}, who applied it. The {@code stack_same_source} setting only
+ * changes the keys that {@code addEffect} picks; the explicit keys of {@link #addStack} are used as they are.
  */
 public final class EffectOverloadApi {
     private EffectOverloadApi() {
@@ -47,8 +52,9 @@ public final class EffectOverloadApi {
      * ({@code effect_overload} avoidance attributes), the duration attributes scale it, and once the effect has
      * {@code max_stacks} stacks a new key refreshes the stack that ends first instead of adding one. Server side only.
      *
-     * @param key the stack key, or null for the ambient stack
-     * @param sourceEntity the entity passed to the effect callbacks and loader events (not the key), may be null
+     * @param key the stack key, or null for the ambient stack; {@code stack_same_source} does not change it
+     * @param sourceEntity the entity passed to the effect callbacks and loader events (not the key), may be null; the
+     *     entity behind it ({@link StackRules#owner}) becomes the new stack's {@link EffectStack#owner() owner}
      * @return true if a stack was added or refreshed; false on the client, when the entity cannot be affected, when the
      *     stack was avoided or scaled away, or when an existing stack did not change
      */
@@ -58,6 +64,7 @@ public final class EffectOverloadApi {
         Objects.requireNonNull(instance, "instance");
         if (Compat.clientSide(entity) || !entity.canBeAffected(instance)) return false;
         UUID k = key == null || EffectOverloadSettings.of(entity).singleStack(Compat.effect(instance)) ? null : key;
-        return StackHolder.of(entity).effectoverload$apply(instance, k, sourceEntity, false);
+        UUID owner = k == null || sourceEntity == null ? null : StackRules.owner(sourceEntity).getUUID();
+        return StackHolder.of(entity).effectoverload$apply(instance, k, owner, sourceEntity, false);
     }
 }

@@ -12,18 +12,27 @@ import org.jetbrains.annotations.Nullable;
  * One stack of an effect on one entity: a real vanilla {@link MobEffectInstance} (so its ticking, hidden weaker effects,
  * factor data and, on Forge, curative items behave exactly as in vanilla) plus who applied it.
  *
- * <p>{@code source} is the UUID of the entity that applied the stack, or {@code null} for the "ambient" stack: potions you
- * drink, beacons, blocks, commands from the console, every effect that has no source. There is at most one stack per
- * (effect, source), so a source re-applying its effect refreshes its stack like vanilla does.
+ * <p>{@code source} is the stack's key: an opaque UUID, or {@code null} for the "ambient" stack (potions you drink,
+ * beacons, blocks, commands from the console, every effect that has no source). There is at most one stack per
+ * (effect, key), so an application under a key a stack already has refreshes that stack like vanilla does. Normally the
+ * key is the UUID of whoever is behind the source ({@link StackRules#owner}); {@code stack_same_source} gives every hit
+ * a new random key and an area effect cloud its own UUID; {@link dev.utherhel.effectoverload.EffectOverloadApi#addStack}
+ * and {@code /effect give ... <stacks>} use the keys they are given (the mode does not change those).
+ *
+ * <p>{@code owner} is who applied the stack: the UUID of the entity behind the source (a projectile's or a cloud's
+ * owner, see {@link StackRules#owner}), the command's or the API caller's entity, or {@code null} (the ambient stack,
+ * no such entity, or a stack saved before the field existed). It is not part of the key.
  */
 public final class EffectStack {
     private final UUID id;
     @Nullable private final UUID source;
+    @Nullable private final UUID owner;
     private MobEffectInstance instance;
 
-    public EffectStack(UUID id, @Nullable UUID source, MobEffectInstance instance) {
+    public EffectStack(UUID id, @Nullable UUID source, @Nullable UUID owner, MobEffectInstance instance) {
         this.id = id;
         this.source = source;
+        this.owner = owner;
         this.instance = instance;
     }
 
@@ -34,6 +43,12 @@ public final class EffectStack {
     @Nullable
     public UUID source() {
         return source;
+    }
+
+    /** Who applied the stack (the entity behind its source), or null; see the class notes. */
+    @Nullable
+    public UUID owner() {
+        return owner;
     }
 
     /** The ambient stack keeps vanilla's attribute modifier ids, so a single stack is exactly vanilla. */
@@ -90,6 +105,7 @@ public final class EffectStack {
         CompoundTag tag = Compat.save(instance);
         Compat.putUuid(tag, "effect_overload:id", id);
         if (source != null) Compat.putUuid(tag, "effect_overload:source", source);
+        if (owner != null) Compat.putUuid(tag, "effect_overload:owner", owner);
         return tag;
     }
 
@@ -99,6 +115,7 @@ public final class EffectStack {
         if (instance == null) return null; // the mod that added the effect is gone
         UUID id = Compat.uuid(tag, "effect_overload:id");
         UUID source = Compat.uuid(tag, "effect_overload:source");
-        return new EffectStack(id == null ? fallbackId(Compat.effect(instance), source) : id, source, instance);
+        UUID owner = Compat.uuid(tag, "effect_overload:owner");
+        return new EffectStack(id == null ? fallbackId(Compat.effect(instance), source) : id, source, owner, instance);
     }
 }

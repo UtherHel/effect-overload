@@ -1,5 +1,6 @@
 package dev.utherhel.effectoverload.stack;
 
+import dev.utherhel.effectoverload.Compat;
 import dev.utherhel.effectoverload.config.EffectOverloadSettings;
 import java.util.UUID;
 import net.minecraft.world.effect.MobEffect;
@@ -24,12 +25,38 @@ public final class StackRules {
     }
 
     /**
-     * The stack key for {@code effect} applied to {@code target} by {@code source}: the UUID of whoever is behind the
-     * source (the owner of a projectile or an area effect cloud, see {@link #owner}), or null for the ambient stack (no
-     * source, or a single-stack effect: set so in its data file, or without a file at all).
+     * The stack key for {@code effect} applied to {@code target} by {@code source} through {@code addEffect}: null for
+     * the ambient stack (no source, or a single-stack effect: set so in its data file, or without a file at all), else
+     * {@link #ownerKey} unless {@code stack_same_source} is on for the effect. With it on (server side only):
+     *
+     * <ul>
+     *   <li>an area effect cloud keys its own stack (its UUID): each cloud refreshes the stack it gave;</li>
+     *   <li>a hit ({@link HitTracker#isHit}: the source's owner hurt {@code target} in this tick, or one of its
+     *   projectiles is hitting now) gets a new random key, so a new stack;</li>
+     *   <li>anything else (auras, armour sets, spells) gets the key of the latest stack of the effect with the same owner
+     *   ({@link EffectStacks#latestBy}), which it refreshes, or a new random key when there is none.</li>
+     * </ul>
      */
     @Nullable
     public static UUID key(LivingEntity target, MobEffect effect, @Nullable Entity source) {
+        if (source == null) return null;
+        EffectOverloadSettings settings = EffectOverloadSettings.of(target);
+        if (settings.singleStack(effect)) return null;
+        Entity owner = owner(source);
+        if (Compat.clientSide(target) || !settings.stackSameSource(effect)) return owner.getUUID();
+        if (source instanceof AreaEffectCloud) return source.getUUID();
+        if (HitTracker.isHit(target, source)) return UUID.randomUUID();
+        EffectStack latest = StackHolder.of(target).effectoverload$stacks().latestBy(effect, owner.getUUID());
+        return latest != null && latest.source() != null ? latest.source() : UUID.randomUUID();
+    }
+
+    /**
+     * The key without {@code stack_same_source} (also used by {@code forceAddEffect}): the UUID of whoever is behind the
+     * source (the owner of a projectile or an area effect cloud, see {@link #owner}), or null for the ambient stack (no
+     * source, or a single-stack effect).
+     */
+    @Nullable
+    public static UUID ownerKey(LivingEntity target, MobEffect effect, @Nullable Entity source) {
         if (source == null || EffectOverloadSettings.of(target).singleStack(effect)) return null;
         return owner(source).getUUID();
     }
