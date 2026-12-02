@@ -19,9 +19,12 @@ import org.jetbrains.annotations.Nullable;
  * a new random key and an area effect cloud its own UUID; {@link dev.utherhel.effectoverload.EffectOverloadApi#addStack}
  * and {@code /effect give ... <stacks>} use the keys they are given (the mode does not change those).
  *
- * <p>{@code owner} is who applied the stack: the UUID of the entity behind the source (a projectile's or a cloud's
- * owner, see {@link StackRules#owner}), the command's or the API caller's entity, or {@code null} (the ambient stack,
- * no such entity, or a stack saved before the field existed). It is not part of the key.
+ * <p>{@code owner} is who applied the stack through {@code addEffect}: the UUID of the entity behind the source (a
+ * projectile's or a cloud's owner, see {@link StackRules#owner}), or {@code null}: the ambient stack, a stack added
+ * under an explicit key ({@link dev.utherhel.effectoverload.EffectOverloadApi#addStack}, {@code /effect give ...
+ * <stacks>}), or a stack saved before the field existed. It is not part of the key; {@code stack_same_source} refreshes
+ * only stacks with an owner ({@link EffectStacks#latestBy}), so an ownerless stack is never refreshed by a hit or an
+ * aura.
  */
 public final class EffectStack {
     private final UUID id;
