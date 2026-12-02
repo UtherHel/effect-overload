@@ -17,7 +17,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * {@code hurt} (up to 1.21.1; the client's returns false) or {@code hurtServer} (from 1.21.2): from the start of the
  * call to its end the attacker is hurting the entity (effects the loaders' damage events or other mods apply inside it),
  * and after the call returned true the damage was dealt (effects vanilla applies after it: a cave spider, an arrow).
- * Players and mobs that override them call these through {@code super}.
+ * The window "inside hurt" is LivingEntity.hurt / hurtServer and Player.hurt / hurtServer ({@code PlayerHurtMixin}: on
+ * Forge a player's LivingAttackEvent fires there before super.hurt); mobs that override them call these through
+ * {@code super}. Known limit: when another mod cancels the call with an injection after this HEAD, the attacker keeps
+ * counting as hitting the entity until the end of the tick.
  */
 @Mixin(LivingEntity.class)
 public abstract class LivingEntityHurtMixin implements HitTracker.Holder {
@@ -36,7 +39,7 @@ public abstract class LivingEntityHurtMixin implements HitTracker.Holder {
     @Inject(method = "hurt", at = @At("HEAD"))
     private void effectoverload$enterHurt(DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
     //?}
-        HitTracker.enterHurt((LivingEntity) (Object) this, source.getEntity());
+        HitTracker.enterHurt((LivingEntity) (Object) this, source);
     }
 
     //? if >=1.21.2 {
@@ -47,7 +50,7 @@ public abstract class LivingEntityHurtMixin implements HitTracker.Holder {
     private void effectoverload$hurt(DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
     //?}
         LivingEntity self = (LivingEntity) (Object) this;
-        HitTracker.exitHurt(self, source.getEntity());
-        if (cir.getReturnValueZ()) HitTracker.recordHurt(self, source.getEntity());
+        HitTracker.exitHurt(self, source);
+        if (cir.getReturnValueZ()) HitTracker.recordHurt(self, source.getEntity()); // idempotent: Player.hurt records too
     }
 }

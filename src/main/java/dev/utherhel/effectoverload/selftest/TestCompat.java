@@ -232,6 +232,13 @@ final class TestCompat {
         new TestSplash(owner, instance, target).strike(target);
     }
 
+    /** {@link #splash}, the potion also applying {@code onHitEntity} to {@code target} from inside its onHit. */
+    static void splash(LivingEntity target, LivingEntity owner, MobEffectInstance instance, MobEffectInstance onHitEntity) {
+        TestSplash potion = new TestSplash(owner, instance, target);
+        potion.alsoOnHitEntity = onHitEntity;
+        potion.strike(target);
+    }
+
     static CompoundTag save(LivingEntity e) {
         //? if >=1.21.6 {
         /*TagValueOutput out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, e.level().registryAccess());

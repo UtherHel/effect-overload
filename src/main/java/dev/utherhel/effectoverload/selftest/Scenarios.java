@@ -527,8 +527,8 @@ final class Scenarios {
         // Pig spl stands 12 blocks off the others: a splash potion splashes every living entity within 4 blocks.
         if (s.scene("same_source")) {
             s.run(srv -> {
-                reset(srv, "pig", "amb", "cld", "prj", "off", "cmd", "spl", "cd", "one", "ins", "att1", "att2");
-                Probe.cmd(srv, "tp @e[tag=mt_spl] 12 " + TestCompat.GROUND + " 4");
+                reset(srv, "pig", "amb", "cld", "prj", "off", "cmd", "spl", "spd", "cd", "one", "ins", "att1", "att2");
+                Probe.cmd(srv, "tp @e[tag=mt_spl] 12 " + TestCompat.GROUND + " 4", "tp @e[tag=mt_spd] -12 " + TestCompat.GROUND + " 4");
                 sameSourceIds.clear();
                 hurtFailures = 0;
             })
@@ -707,6 +707,17 @@ final class Scenarios {
                     if (owned != null) return owned;
                     return list.get(0).instance().getDuration() <= 600 && list.get(1).instance().getDuration() > 1000 ? null
                         : "the re-application did not refresh the latest splash stack only: " + describe(list);
+                })
+                // one splash potion applying the effect inside its Projectile.onHit (onHitEntity) and then splashing it,
+                // inside its own onHit / hitTargetOrDeflectSelf: one hit, one new stack that the splash refreshes
+                .run(srv -> TestCompat.splash(pig(srv, "spd"), pig(srv, "att1"), healthBoost(600), healthBoost(900)))
+                .check("projectile_one_hit", srv -> {
+                    List<EffectStack> list = stacksOf(pig(srv, "spd")).of(healthBoost());
+                    if (list.size() != 1) {
+                        return list.size() + " stacks after one splash potion of att1 with Health Boost in onHitEntity and in its splash, expected 1: "
+                            + describe(list);
+                    }
+                    return ownedBy(list, pig(srv, "att1"));
                 })
                 // a blow that does not hurt (the hurt cooldown is still running) is no hit: att1's application right
                 // after it refreshes att1's stack

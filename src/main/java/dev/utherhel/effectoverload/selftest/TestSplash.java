@@ -27,13 +27,18 @@ import net.minecraft.world.item.alchemy.PotionUtils;
  * way a thrown one does (keep other entities away). The class is ThrownPotion up to 1.21.4 and ThrownSplashPotion from
  * 1.21.5 (projectile.throwableitemprojectile from 1.21.11); the item stack goes through the constructor from 1.21.2
  * and the effect into PotionUtils up to 1.20.4, the potion_contents component from 1.20.5 (checked with javap).
- * strike calls hitTargetOrDeflectSelf from 1.20.5, as a flying projectile does, and onHit before.
+ * strike calls hitTargetOrDeflectSelf from 1.20.5, as a flying projectile does, and onHit before. With
+ * {@link #alsoOnHitEntity} set it also applies that effect to the target from inside Projectile.onHit (onHitEntity),
+ * before the splash: one hit applying an effect twice.
  */
 //? if >=1.21.5 {
 /*final class TestSplash extends ThrownSplashPotion {
 *///?} else {
 final class TestSplash extends ThrownPotion {
 //?}
+    /** Applied to the entity hit from onHitEntity, with the owner as the source; null: nothing. */
+    MobEffectInstance alsoOnHitEntity;
+
     TestSplash(LivingEntity owner, MobEffectInstance effect, Entity at) {
         //? if >=1.21.2 {
         /*super(owner.level(), owner, item(effect));
@@ -52,6 +57,14 @@ final class TestSplash extends ThrownPotion {
         PotionUtils.setCustomEffects(stack, Collections.singletonList(effect));
         //?}
         return stack;
+    }
+
+    @Override
+    protected void onHitEntity(EntityHitResult hit) {
+        super.onHitEntity(hit);
+        if (alsoOnHitEntity != null && hit.getEntity() instanceof LivingEntity) {
+            TestCompat.addEffect((LivingEntity) hit.getEntity(), alsoOnHitEntity, getOwner());
+        }
     }
 
     void strike(Entity target) {

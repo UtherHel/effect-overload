@@ -12,6 +12,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -27,8 +28,10 @@ import org.jetbrains.annotations.Nullable;
  * <ul>
  *   <li>the owner hurt the entity ({@link #recordHurt}, after {@code hurt} / {@code hurtServer} returned true): a cave
  *   spider's bite, a wither skeleton's blow, a tipped arrow, a wither skull;</li>
- *   <li>the owner is hurting the entity right now ({@link #enterHurt} / {@link #exitHurt} around {@code hurt} /
- *   {@code hurtServer}): effects applied from inside the damage call, by the loaders' damage events (Forge
+ *   <li>the owner is hurting the entity right now ({@link #enterHurt} / {@link #exitHurt} around {@code Player.hurt} /
+ *   {@code Player.hurtServer} and {@code LivingEntity.hurt} / {@code LivingEntity.hurtServer}; a player's Forge
+ *   {@code LivingAttackEvent} fires in {@code Player.hurt} before its super call): effects applied from inside the
+ *   damage call, by the loaders' damage events (Forge
  *   {@code LivingAttackEvent} / {@code LivingHurtEvent} / {@code LivingDamageEvent}, NeoForge
  *   {@code LivingIncomingDamageEvent} / {@code LivingDamageEvent}, Fabric {@code ServerLivingEntityEvents}) or by other
  *   mods' mixins, whether the damage is dealt in the end or not;</li>
@@ -37,7 +40,8 @@ import org.jetbrains.annotations.Nullable;
  *   potion's own {@code onHit}): splash potions, which hurt nothing.</li>
  * </ul>
  *
- * A hit counts once per (owner, effect) and target in a tick ({@link #claimHit}): the first application of an effect
+ * A hit counts once per (owner, effect) and target in a tick ({@link #claimHit}): one projectile hit is one entry, also
+ * when its onHit runs inside hitTargetOrDeflectSelf or a splash potion's own onHit. The first application of an effect
  * with the hit starts a new stack, a second one of the same effect in that tick (an aura on the tick of the blow, the
  * same effect twice in one arrow or splash potion) refreshes the owner's latest stack instead. A projectile's hit keeps
  * its own claims, so two projectiles of one owner hitting in the same tick are two hits.
@@ -45,6 +49,8 @@ import org.jetbrains.annotations.Nullable;
  * <p>The tick is the server's tick counter (it also runs while {@code /tick freeze} stops the game time). A damage call
  * or a projectile hit that never reaches its end (an exception, or another mod cancelling {@code hurt} after its
  * start) leaves its entry behind: it only counts in the tick it started in, and the end of an enclosing call removes it.
+ * Known limit: when another mod cancels {@code hurt} / {@code hurtServer} with an injection after our HEAD, the
+ * attacker keeps counting as hitting the entity until the end of that tick.
  */
 public final class HitTracker {
     /** The projectile hits under way on this thread, innermost first. */
@@ -85,6 +91,8 @@ public final class HitTracker {
         final Projectile projectile;
         final UUID owner;
         final int tick;
+        /** How many nested starts of the same hit share this entry (onHit inside hitTargetOrDeflectSelf). */
+        int depth;
         /** The effects that started a new stack on each target during this hit (a splash potion hits several). */
         final Map<LivingEntity, Set<MobEffect>> claimed = new IdentityHashMap<>(2);
 
@@ -97,11 +105,14 @@ public final class HitTracker {
 
     private static final class Hurting {
         final LivingEntity target;
+        /** The damage source of the call, by identity: Player.hurt and the LivingEntity.hurt it calls share it. */
+        final DamageSource source;
         final UUID owner;
         final int tick;
 
-        Hurting(LivingEntity target, UUID owner, int tick) {
+        Hurting(LivingEntity target, DamageSource source, UUID owner, int tick) {
             this.target = target;
+            this.source = source;
             this.owner = owner;
             this.tick = tick;
         }
@@ -119,44 +130,62 @@ public final class HitTracker {
     }
 
     /**
-     * {@code attacker} (the damage source's entity; null: none, nothing to mark) starts hurting {@code target}: called
-     * at the start of {@code hurt} / {@code hurtServer}, pair with {@link #exitHurt}.
+     * The entity of {@code source} (none: nothing to mark) starts hurting {@code target}: called at the start of
+     * {@code hurt} / {@code hurtServer} of Player and LivingEntity, pair with {@link #exitHurt}. Player.hurt calling
+     * LivingEntity.hurt makes two entries; each end removes its own.
      */
-    public static void enterHurt(LivingEntity target, @Nullable Entity attacker) {
+    public static void enterHurt(LivingEntity target, DamageSource source) {
+        Entity attacker = source.getEntity();
         if (attacker == null) return;
         int now = tick(target);
         if (now < 0) return;
         ArrayDeque<Hurting> calls = HURTING.get();
         dropStale(calls, h -> h.tick != now);
-        calls.push(new Hurting(target, StackRules.owner(attacker).getUUID(), now));
+        calls.push(new Hurting(target, source, StackRules.owner(attacker).getUUID(), now));
     }
 
     /**
-     * The damage call {@link #enterHurt} started is over: its entry goes, with any entry above it that a call nested in
-     * it left behind. Nothing happens when there is no entry for it (no attacker, or the start was skipped).
+     * The damage call {@link #enterHurt} started is over: its entry (the innermost one with this target and this very
+     * damage source) goes, with any entry above it that a call nested in it left behind. Nothing happens when there is
+     * no entry for it (no attacker, or the start was skipped).
      */
-    public static void exitHurt(LivingEntity target, @Nullable Entity attacker) {
-        if (attacker == null || tick(target) < 0) return;
-        UUID owner = StackRules.owner(attacker).getUUID();
-        popThrough(HURTING.get(), h -> h.target == target && h.owner.equals(owner));
+    public static void exitHurt(LivingEntity target, DamageSource source) {
+        if (source.getEntity() == null || tick(target) < 0) return;
+        popThrough(HURTING.get(), h -> h.target == target && h.source == source);
     }
 
-    /** A projectile starts hitting something; pair with {@link #exitHit}. */
+    /**
+     * A projectile starts hitting something; pair with {@link #exitHit}. A start nested in the same projectile's hit
+     * (onHit inside hitTargetOrDeflectSelf, Projectile.onHit inside a splash potion's onHit) joins that hit's entry.
+     */
     public static void enterHit(Projectile projectile) {
         int now = tick(projectile);
         if (now < 0) return;
         ArrayDeque<ProjectileHit> hits = HITS.get();
         dropStale(hits, h -> h.tick != now);
+        ProjectileHit top = hits.peekFirst();
+        if (top != null && top.projectile == projectile) {
+            top.depth++;
+            return;
+        }
         hits.push(new ProjectileHit(projectile, StackRules.owner(projectile).getUUID(), now));
     }
 
     /**
-     * The hit {@link #enterHit} started for {@code projectile} is over: its entry goes, with any entry above it that a
-     * hit nested in it left behind (an exception). Nothing happens when the projectile has no entry.
+     * The hit {@link #enterHit} started for {@code projectile} is over: the entries above its own that a hit nested in
+     * it left behind (an exception) go, and its own entry goes at the end of its outermost start. Nothing happens when
+     * the projectile has no entry.
      */
     public static void exitHit(Projectile projectile) {
         if (tick(projectile) < 0) return;
-        popThrough(HITS.get(), h -> h.projectile == projectile);
+        ArrayDeque<ProjectileHit> hits = HITS.get();
+        for (ProjectileHit h : hits) {
+            if (h.projectile != projectile) continue;
+            while (hits.peekFirst() != h) hits.pop();
+            if (h.depth > 0) h.depth--;
+            else hits.pop();
+            return;
+        }
     }
 
     /**
