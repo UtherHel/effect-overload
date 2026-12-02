@@ -150,26 +150,30 @@ public abstract class LivingEntityMixin implements StackHolder {
             cir.setReturnValue(false);
             return;
         }
-        cir.setReturnValue(effectoverload$apply(instance, StackRules.key(effectoverload$self(), Compat.effect(instance), source), source, false));
+        UUID key = StackRules.key(effectoverload$self(), Compat.effect(instance), source);
+        cir.setReturnValue(effectoverload$apply(instance, key, key == null ? null : StackRules.owner(source).getUUID(), source, false));
     }
 
     //? if >=1.17 {
     @Inject(method = "forceAddEffect", at = @At("HEAD"), cancellable = true)
     private void effectoverload$forceAddEffect(MobEffectInstance instance, @Nullable Entity source, CallbackInfo ci) {
         ci.cancel();
-        if (canBeAffected(instance)) effectoverload$apply(instance, StackRules.key(effectoverload$self(), Compat.effect(instance), source), source, true);
+        if (!canBeAffected(instance)) return;
+        UUID key = StackRules.ownerKey(effectoverload$self(), Compat.effect(instance), source);
+        effectoverload$apply(instance, key, key == null ? null : StackRules.owner(source).getUUID(), source, true);
     }
     //?} else if >=1.16 {
     /*// client-only in 1.16 (the effect packets): absent from the dedicated server
     @Inject(method = "forceAddEffect", at = @At("HEAD"), cancellable = true, require = 0)
     private void effectoverload$forceAddEffect(MobEffectInstance instance, CallbackInfo ci) {
         ci.cancel();
-        if (canBeAffected(instance)) effectoverload$apply(instance, null, null, true);
+        if (canBeAffected(instance)) effectoverload$apply(instance, null, null, null, true);
     }
     *///?}
 
     @Override
-    public boolean effectoverload$apply(MobEffectInstance instance, @Nullable UUID key, @Nullable Entity source, boolean force) {
+    public boolean effectoverload$apply(MobEffectInstance instance, @Nullable UUID key, @Nullable UUID owner, @Nullable Entity source,
+                                        boolean force) {
         LivingEntity self = effectoverload$self();
         EffectStacks stacks = effectoverload$stacks();
         MobEffect effect = Compat.effect(instance);
@@ -185,7 +189,7 @@ public abstract class LivingEntityMixin implements StackHolder {
         // vanilla's forceAddEffect (the client's effect packets) posts no Added event on Forge / NeoForge either
         if (!force && effectoverload$server()) EffectOverload.platform().onAdded(self, stack == null ? null : stack.instance(), instance, source);
         if (stack == null) {
-            EffectStack added = new EffectStack(UUID.randomUUID(), key, instance);
+            EffectStack added = new EffectStack(UUID.randomUUID(), key, owner, instance);
             stacks.add(added);
             MobEffectInstance i = instance;
             StackContext.run(added, () -> effectoverload$onAdded(i, source));

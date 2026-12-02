@@ -22,6 +22,10 @@ import org.jetbrains.annotations.Nullable;
  * kept as a mirror holding the strongest stack of each effect, so vanilla and other mods that read that map (or call
  * {@code getEffect}, {@code hasEffect}, {@code getActiveEffectsMap}) see sensible values, and vanilla's own save code
  * writes the strongest stacks as plain {@code ActiveEffects} (a world stays readable without the mod).
+ *
+ * <p>One stack per (effect, key): the key is {@link EffectStack#source()}, null for the ambient stack. Which key an
+ * application gets is decided by {@link StackRules#key} (and {@code stack_same_source}) or given explicitly by the API
+ * and the command; {@link EffectStack#owner()} is only who applied a stack.
  */
 public final class EffectStacks {
     public static final String TAG = "effect_overload:stacks";
@@ -100,6 +104,19 @@ public final class EffectStacks {
     @Nullable
     public EffectStack find(MobEffect effect, @Nullable UUID source) {
         for (EffectStack d : stacks) if (d.effect() == effect && Objects.equals(d.source(), source)) return d;
+        return null;
+    }
+
+    /**
+     * The stack of {@code effect} that {@code owner} applied last (the latest in the order the stacks were added), or
+     * null: the stack a {@code stack_same_source} application without a hit refreshes.
+     */
+    @Nullable
+    public EffectStack latestBy(MobEffect effect, UUID owner) {
+        for (int n = stacks.size() - 1; n >= 0; n--) {
+            EffectStack d = stacks.get(n);
+            if (d.effect() == effect && owner.equals(d.owner())) return d;
+        }
         return null;
     }
 
@@ -204,7 +221,7 @@ public final class EffectStacks {
             MobEffect effect = Compat.effect(i);
             EffectStack ambient = find(effect, null);
             if (ambient != null) ambient.replace(i);
-            else stacks.add(new EffectStack(EffectStack.fallbackId(effect, null), null, i));
+            else stacks.add(new EffectStack(EffectStack.fallbackId(effect, null), null, null, i));
         }
         changed();
         return dropped;
@@ -225,7 +242,7 @@ public final class EffectStacks {
         }
         if (byId(d.id()) != null) {
             d = new EffectStack(UUID.nameUUIDFromBytes(("effect_overload:stack|" + d.id() + "|" + Compat.key(d.effect()))
-                .getBytes(StandardCharsets.UTF_8)), d.source(), d.instance());
+                .getBytes(StandardCharsets.UTF_8)), d.source(), d.owner(), d.instance());
         }
         stacks.add(d);
     }

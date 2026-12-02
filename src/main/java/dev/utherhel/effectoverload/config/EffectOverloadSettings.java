@@ -41,15 +41,15 @@ import org.jetbrains.annotations.Nullable;
  *
  * <ul>
  *   <li>{@code config/effect_overload.json}: the general parameters ({@code stacks_bypass_hurt_cooldown},
- *   {@code cleansing_per_level}), written with the defaults when missing.</li>
+ *   {@code stack_same_source}, {@code cleansing_per_level}), written with the defaults when missing.</li>
  *   <li>one data file per effect: {@code data/<effect namespace>/effect_overload/effect/<effect path>.json}
  *   ({@code data/minecraft/effect_overload/effect/poison.json} for Poison) with {@code max_stacks} (a whole number of at
  *   least 1, or {@code "unlimited"}; a negative number also means unlimited),
- *   {@code single_stack}, {@code avoidable}, {@code duration_scaling}, {@code bypass_hurt_cooldown} and, for the mod's
- *   own effects, {@code strength}. The mod ships one for every vanilla effect and for its own; data packs override them.
- *   An effect without a file behaves as in vanilla (one stack, no avoidance, no duration change, the hurt cooldown
- *   applies), and so does every field a file leaves out, except {@code bypass_hurt_cooldown}, which then follows the
- *   general parameter.</li>
+ *   {@code single_stack}, {@code avoidable}, {@code duration_scaling}, {@code bypass_hurt_cooldown},
+ *   {@code stack_same_source} and, for the mod's own effects, {@code strength}. The mod ships one for every vanilla
+ *   effect and for its own; data packs override them. An effect without a file behaves as in vanilla (one stack, no
+ *   avoidance, no duration change, the hurt cooldown applies), and so does every field a file leaves out, except
+ *   {@code bypass_hurt_cooldown} and {@code stack_same_source}, which then follow the general parameters.</li>
  * </ul>
  *
  * Every copy of an effect's file counts: the mod's own first, read from the mod jar (its copy among the server's
@@ -69,7 +69,8 @@ public final class EffectOverloadSettings {
     private static final double DEFAULT_CLEANSING = -0.5D / 16.0D;
     /** {@code cleansing_per_level} beyond this (per level per piece; a full set of IV is 16 levels) makes no sense. */
     private static final double MAX_CLEANSING = 1.0D;
-    private static final String CONFIG_DEFAULTS = "stacks_bypass_hurt_cooldown true, cleansing_per_level " + DEFAULT_CLEANSING;
+    private static final String CONFIG_DEFAULTS = "stacks_bypass_hurt_cooldown true, stack_same_source false, cleansing_per_level "
+        + DEFAULT_CLEANSING;
 
     private static volatile EffectOverloadSettings current = new EffectOverloadSettings();
     private static volatile WeakReference<Object> loadedFrom = new WeakReference<>(null);
@@ -80,6 +81,12 @@ public final class EffectOverloadSettings {
 
     /** Whether the extra stacks of a damaging effect (Poison, Wither, ...) hurt despite the 10-tick hurt cooldown. */
     public final boolean stacksBypassHurtCooldown;
+    /**
+     * Whether every hit from one source adds a stack of its own ({@code stack_same_source}): the same source applying
+     * the effect without a hit (auras, armour sets, an elder guardian, spells) refreshes its latest stack instead. Off:
+     * one stack per source, every application refreshes it.
+     */
+    public final boolean stackSameSource;
     /** Cleansing, up to 1.20.6 (a code enchantment there): the harmful duration change per level per armour piece. */
     public final double cleansingPerLevel;
     /** Effect id -> its file. */
@@ -95,6 +102,7 @@ public final class EffectOverloadSettings {
         @Nullable Boolean avoidable;
         @Nullable Boolean durationScaling;
         @Nullable Boolean bypassHurtCooldown;
+        @Nullable Boolean stackSameSource;
         @Nullable Double strength;
 
         EffectRules copy() {
@@ -104,6 +112,7 @@ public final class EffectOverloadSettings {
             r.avoidable = avoidable;
             r.durationScaling = durationScaling;
             r.bypassHurtCooldown = bypassHurtCooldown;
+            r.stackSameSource = stackSameSource;
             r.strength = strength;
             return r;
         }
@@ -119,6 +128,7 @@ public final class EffectOverloadSettings {
             if ((b = bool(o, "avoidable", file)) != null) avoidable = b;
             if ((b = bool(o, "duration_scaling", file)) != null) durationScaling = b;
             if ((b = bool(o, "bypass_hurt_cooldown", file)) != null) bypassHurtCooldown = b;
+            if ((b = bool(o, "stack_same_source", file)) != null) stackSameSource = b;
             if (o.has("strength")) {
                 Double s = number(o.get("strength"));
                 if (s == null || !Double.isFinite(s)) {
@@ -158,11 +168,13 @@ public final class EffectOverloadSettings {
     }
 
     private EffectOverloadSettings() {
-        this(true, DEFAULT_CLEANSING, Collections.<String, EffectRules>emptyMap());
+        this(true, false, DEFAULT_CLEANSING, Collections.<String, EffectRules>emptyMap());
     }
 
-    private EffectOverloadSettings(boolean stacksBypassHurtCooldown, double cleansingPerLevel, Map<String, EffectRules> effects) {
+    private EffectOverloadSettings(boolean stacksBypassHurtCooldown, boolean stackSameSource, double cleansingPerLevel,
+                                   Map<String, EffectRules> effects) {
         this.stacksBypassHurtCooldown = stacksBypassHurtCooldown;
+        this.stackSameSource = stackSameSource;
         this.cleansingPerLevel = cleansingPerLevel;
         this.effects = effects;
     }
@@ -259,6 +271,16 @@ public final class EffectOverloadSettings {
         return r.bypassHurtCooldown != null ? r.bypassHurtCooldown : stacksBypassHurtCooldown;
     }
 
+    /**
+     * Whether a hit from a source adds a new stack of {@code effect} ({@code stack_same_source}). Off without a file and
+     * for single-stack effects; a file without the field follows the general parameter.
+     */
+    public boolean stackSameSource(MobEffect effect) {
+        EffectRules r = rules(effect);
+        if (r == null || singleStack(effect)) return false;
+        return r.stackSameSource != null ? r.stackSameSource : stackSameSource;
+    }
+
     /** The per-level change of one of the mod's effects, {@code fallback} unless its file sets {@code strength}. */
     public double effectStrength(String effectId, double fallback) {
         EffectRules r = effects.get(effectId);
@@ -272,6 +294,7 @@ public final class EffectOverloadSettings {
         skippedFiles = 0;
         ignoredFields = 0;
         boolean bypass = true;
+        boolean sameSource = false;
         double cleansing = DEFAULT_CLEANSING;
         boolean existed = Files.isRegularFile(config);
         try {
@@ -281,13 +304,15 @@ public final class EffectOverloadSettings {
                 if (!root.isJsonObject()) {
                     skippedFiles++;
                     LogText.warnOnce("Config file {} is not a JSON object: write it as {\"stacks_bypass_hurt_cooldown\": true, "
-                        + "\"cleansing_per_level\": {}}. The general settings use their defaults ({}). Fix the file and run "
-                        + "/reload.", config, DEFAULT_CLEANSING, CONFIG_DEFAULTS);
-                    return loadEffects(resources, true, DEFAULT_CLEANSING);
+                        + "\"stack_same_source\": false, \"cleansing_per_level\": {}}. The general settings use their defaults "
+                        + "({}). Fix the file and run /reload.", config, DEFAULT_CLEANSING, CONFIG_DEFAULTS);
+                    return loadEffects(resources, true, false, DEFAULT_CLEANSING);
                 }
                 JsonObject o = root.getAsJsonObject();
                 Boolean b = bool(o, "stacks_bypass_hurt_cooldown", null);
                 if (b != null) bypass = b;
+                b = bool(o, "stack_same_source", null);
+                if (b != null) sameSource = b;
                 if (o.has("cleansing_per_level")) {
                     Double c = number(o.get("cleansing_per_level"));
                     if (c == null || !Double.isFinite(c) || Math.abs(c) > MAX_CLEANSING) {
@@ -301,11 +326,13 @@ public final class EffectOverloadSettings {
                 Files.createDirectories(config.getParent());
                 JsonObject o = new JsonObject();
                 o.addProperty("stacks_bypass_hurt_cooldown", bypass);
+                o.addProperty("stack_same_source", sameSource);
                 o.addProperty("cleansing_per_level", cleansing);
                 Files.write(config, (GSON.toJson(o) + "\n").getBytes(StandardCharsets.UTF_8));
             }
         } catch (IOException | RuntimeException e) {
             bypass = true;
+            sameSource = false;
             cleansing = DEFAULT_CLEANSING;
             if (!existed) {
                 LogText.warnOnce("Config file {} is missing and could not be created: {}. The general settings use their "
@@ -318,11 +345,15 @@ public final class EffectOverloadSettings {
             }
             if (!(e instanceof JsonParseException)) LogText.debug("the problem with " + config, e);
         }
-        return loadEffects(resources, bypass, cleansing);
+        return loadEffects(resources, bypass, sameSource, cleansing);
     }
 
-    /** The effect files, then the summary line; {@code bypass} and {@code cleansing} come from the config file. */
-    private static EffectOverloadSettings loadEffects(ResourceManager resources, boolean bypass, double cleansing) {
+    /**
+     * The effect files, then the summary line; {@code bypass}, {@code sameSource} and {@code cleansing} come from the
+     * config file.
+     */
+    private static EffectOverloadSettings loadEffects(ResourceManager resources, boolean bypass, boolean sameSource,
+                                                      double cleansing) {
         Set<String> multiplicative = multiplicativeEffects();
         Map<String, EffectRules> effects = new HashMap<>();
         for (ResourceLocation id : Compat.EFFECTS.keySet()) {
@@ -358,7 +389,7 @@ public final class EffectOverloadSettings {
         EffectOverload.LOGGER.info("Effect Overload settings loaded: {} of {} effects configured{}{}", effects.size(), total,
             effects.size() < total ? ", the others behave as in vanilla" : "",
             problems.isEmpty() ? "" : "; " + String.join(", ", problems) + " - see the warnings above");
-        return new EffectOverloadSettings(bypass, cleansing, effects);
+        return new EffectOverloadSettings(bypass, sameSource, cleansing, effects);
     }
 
     /** {@code from} with {@code o} applied, into a copy: a file that fails half way changes nothing. */
@@ -490,7 +521,8 @@ public final class EffectOverloadSettings {
         if (file == null) {
             LogText.warnOnce("Config file config/{}: \"{}\" is {}, but it {}. The field is skipped and its default ({}) is "
                 + "used. Fix the file and run /reload.", CONFIG_FILE, field, shownValue, problem,
-                "cleansing_per_level".equals(field) ? String.valueOf(DEFAULT_CLEANSING) : "true");
+                "cleansing_per_level".equals(field) ? String.valueOf(DEFAULT_CLEANSING)
+                    : "stack_same_source".equals(field) ? "false" : "true");
         } else if ("replace".equals(field)) {
             LogText.warnOnce("Effect settings file {}: \"replace\" is {}, but it {}. The field is skipped: the file is applied "
                 + "on top of the copies before it, as without \"replace\". Fix the file and run /reload.", shown(file), shownValue,

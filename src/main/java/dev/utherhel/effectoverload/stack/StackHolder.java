@@ -13,9 +13,11 @@ public interface StackHolder {
 
     /**
      * Adds a stack keyed by {@code source} (null = the ambient stack): a new stack, or a vanilla-style refresh of the stack
-     * this source already has. When the effect already has {@code max_stacks} stacks, a new key refreshes the stack that
-     * ends first instead (that stack keeps its own key).
+     * that already has this key (one stack per (effect, key)). When the effect already has {@code max_stacks} stacks, a
+     * new key refreshes the stack that ends first instead (that stack keeps its own key and owner). The key is used as it
+     * is: {@code stack_same_source} is applied by the caller ({@link StackRules#key}).
      *
+     * @param owner who applies the stack ({@link EffectStack#owner()}), kept by a new stack only, may be null
      * @param sourceEntity the entity passed to the effect callbacks and loader events, may be null
      * @param force {@code false} for {@code addEffect}: on the server the avoidance roll (new stacks only) and the
      *     duration attributes apply, and an existing stack is only refreshed if vanilla's {@code update} accepts the new
@@ -23,7 +25,8 @@ public interface StackHolder {
      *     is replaced as it is
      * @return whether a stack was added or changed
      */
-    boolean effectoverload$apply(MobEffectInstance instance, @Nullable UUID source, @Nullable Entity sourceEntity, boolean force);
+    boolean effectoverload$apply(MobEffectInstance instance, @Nullable UUID source, @Nullable UUID owner, @Nullable Entity sourceEntity,
+                                 boolean force);
 
     /** Removes the stacks matching {@code filter} with the remove callbacks (Forge: each may be vetoed by an event). */
     boolean effectoverload$removeIf(Predicate<MobEffectInstance> filter);
