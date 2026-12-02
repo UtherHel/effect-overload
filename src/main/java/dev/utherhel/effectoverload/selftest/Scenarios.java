@@ -51,7 +51,7 @@ final class Scenarios {
     private static UUID latestId;
     private static Entity cloud1, cloud2;
     private static int hurtFailures, cloudCount, offCount;
-    private static boolean lastHitSeen, boltsSeen;
+    private static boolean lastHitSeen, boltsSeen, cooldownHurt;
     private static byte[] configBackup;
     private static boolean configChanged;
 
@@ -524,9 +524,11 @@ final class Scenarios {
 
         // stack_same_source: off in the general config (the default); the test pack turns it on for Health Boost and off
         // for Slowness. Pigs att1 / att2 are the attackers (NoAI): their hits are real damage, each on a tick of its own.
+        // Pig spl stands 12 blocks off the others: a splash potion splashes every living entity within 4 blocks.
         if (s.scene("same_source")) {
             s.run(srv -> {
-                reset(srv, "pig", "amb", "cld", "prj", "off", "cmd", "att1", "att2");
+                reset(srv, "pig", "amb", "cld", "prj", "off", "cmd", "spl", "cd", "one", "ins", "att1", "att2");
+                Probe.cmd(srv, "tp @e[tag=mt_spl] 12 " + TestCompat.GROUND + " 4");
                 sameSourceIds.clear();
                 hurtFailures = 0;
             })
@@ -642,7 +644,10 @@ final class Scenarios {
                     List<EffectStack> list = stacksOf(pig(srv, "cld")).of(healthBoost());
                     if (cloudCount != 1) return "cloud1 applied twice: " + cloudCount + " stacks, expected 1";
                     if (list.size() != 2) return "cloud2 of the same owner: " + list.size() + " stacks, expected 2: " + describe(list);
-                    return ownedBy(list, pig(srv, "att1"));
+                    for (EffectStack d : list) {
+                        if (d.owner() != null) return "a cloud's own stack is owned by " + d.owner() + ", expected none: " + describe(list);
+                    }
+                    return null;
                 })
                 // a projectile's hit (Projectile.onHit, no damage) starts a stack of its own like a melee hit
                 .run(srv -> boltsSeen = TestCompat.projectileHit(pig(srv, "prj"), pig(srv, "att1"), healthBoost(600)))
@@ -669,6 +674,7 @@ final class Scenarios {
                     TestCompat.addEffect(p, speed(900), TestCompat.cloud(pig(srv, "att1")));
                 })
                 .check("off_regression", srv -> {
+                    if (hurtFailures > 0) return hitInfo("hits of att1 / att2 that should have hurt did not, the hit checks above are void");
                     if (offCount != 1) return hitInfo("two hits from att1 with Speed: " + offCount + " stacks, expected 1");
                     String c = count(pig(srv, "off"), MobEffects.MOVEMENT_SPEED, 1);
                     return c == null ? null : c + " after two clouds of att1 (one stack per owner)";
@@ -686,6 +692,76 @@ final class Scenarios {
                     if (api.instance().getDuration() > 600) return "att1's re-application refreshed the addStack stack: " + describe(list);
                     return own.instance().getDuration() > 1000 ? ownedBy(list.subList(1, 2), pig(srv, "att1"))
                         : "att1's own stack did not get 1200 ticks: " + describe(list);
+                })
+                // real splash potions of att1 (ProjectileMixin on hitTargetOrDeflectSelf from 1.20.5, ThrownPotionMixin
+                // before): a stack per potion; att1's re-application without a hit refreshes the latest one
+                .run(srv -> TestCompat.splash(pig(srv, "spl"), pig(srv, "att1"), healthBoost(600)))
+                .waitTicks(2)
+                .run(srv -> TestCompat.splash(pig(srv, "spl"), pig(srv, "att1"), healthBoost(600)))
+                .waitTicks(2)
+                .run(srv -> TestCompat.addEffect(pig(srv, "spl"), healthBoost(1200), pig(srv, "att1"))) // no hit: a refresh
+                .check("splash_potion", srv -> {
+                    List<EffectStack> list = stacksOf(pig(srv, "spl")).of(healthBoost());
+                    if (list.size() != 2) return list.size() + " stacks after two splash potions of att1 and a re-application, expected 2: " + describe(list);
+                    String owned = ownedBy(list, pig(srv, "att1"));
+                    if (owned != null) return owned;
+                    return list.get(0).instance().getDuration() <= 600 && list.get(1).instance().getDuration() > 1000 ? null
+                        : "the re-application did not refresh the latest splash stack only: " + describe(list);
+                })
+                // a blow that does not hurt (the hurt cooldown is still running) is no hit: att1's application right
+                // after it refreshes att1's stack
+                .run(srv -> hitAndApply(pig(srv, "cd"), pig(srv, "att1"), healthBoost(600)))
+                .waitTicks(2)
+                .run(srv -> {
+                    LivingEntity p = pig(srv, "cd");
+                    EffectStack last = stacksOf(p).latestBy(healthBoost(), pig(srv, "att1").getUUID());
+                    latestId = last == null ? null : last.id();
+                    cooldownHurt = TestCompat.hurtKeepingCooldown(p, pig(srv, "att1"), 0.5F);
+                    TestCompat.addEffect(p, healthBoost(1200), pig(srv, "att1")); // after hurt has returned false
+                })
+                .check("hurt_cooldown_no_hit", srv -> {
+                    if (cooldownHurt) return "att1's second blow hurt through the hurt cooldown: no test of a blow that does not hurt";
+                    List<EffectStack> list = stacksOf(pig(srv, "cd")).of(healthBoost());
+                    if (list.size() != 1) return hitInfo(list.size() + " stacks after a hit and a blow that did not hurt, expected 1: " + describe(list));
+                    if (!list.get(0).id().equals(latestId)) return "att1's stack " + latestId + " was replaced by " + list.get(0).id();
+                    return list.get(0).instance().getDuration() > 1000 ? null : "the stack was not refreshed: " + describe(list);
+                })
+                // one hit, the same effect twice in its tick (an aura on the tick of a blow): one new stack, which the
+                // second application refreshes
+                .run(srv -> hitAndApply(pig(srv, "one"), pig(srv, "att1"), healthBoost(600)))
+                .waitTicks(2)
+                .run(srv -> {
+                    LivingEntity p = pig(srv, "one");
+                    hitAndApply(p, pig(srv, "att1"), healthBoost(900));
+                    TestCompat.addEffect(p, healthBoost(1000), pig(srv, "att1"));
+                })
+                .check("one_per_tick", srv -> {
+                    List<EffectStack> list = stacksOf(pig(srv, "one")).of(healthBoost());
+                    if (list.size() != 2) return hitInfo(list.size() + " stacks after two hits of att1, the second with Health Boost twice, expected 2: " + describe(list));
+                    return list.get(0).instance().getDuration() <= 600 && list.get(1).instance().getDuration() > 950 ? null
+                        : "the second application in the hit's tick did not refresh the hit's new stack: " + describe(list);
+                })
+                // an effect applied inside hurt (where the loaders' damage events run, InsideHurt) comes with a hit; nothing
+                // is applied after the blow
+                .run(srv -> TestCompat.addEffect(pig(srv, "ins"), healthBoost(600), pig(srv, "att1"))) // no hit: att1's stack
+                .waitTicks(2)
+                .run(srv -> {
+                    LivingEntity p = pig(srv, "ins");
+                    InsideHurt.arm(p, pig(srv, "att1"), healthBoost(900));
+                    if (!TestCompat.hurtBy(p, pig(srv, "att1"), 0.5F)) hurtFailures++;
+                    p.setHealth(p.getMaxHealth());
+                })
+                .check("inside_hurt", srv -> {
+                    if (!InsideHurt.ran) return hitInfo("the effect was not applied inside hurt (SelfTestHurtMixin did not run)");
+                    List<EffectStack> list = stacksOf(pig(srv, "ins")).of(healthBoost());
+                    if (list.size() != 2) {
+                        return hitInfo(list.size() + " stacks after att1's application and its effect from inside hurt, expected 2: "
+                            + describe(list) + " (HitTracker.isHit inside hurt: " + InsideHurt.hitSeen + ")");
+                    }
+                    String owned = ownedBy(list, pig(srv, "att1"));
+                    if (owned != null) return owned;
+                    return list.get(0).instance().getDuration() <= 600 && list.get(1).instance().getDuration() > 800 ? null
+                        : "the effect from inside hurt refreshed att1's stack instead of starting one: " + describe(list);
                 });
         }
 
@@ -709,11 +785,23 @@ final class Scenarios {
                 .run(srv -> hitAndApply(pig(srv, "pig"), pig(srv, "att1"), speed(600)))
                 .check("global_hits_add", srv -> hitInfo(count(pig(srv, "pig"), MobEffects.MOVEMENT_SPEED, 2)))
                 .waitTicks(2)
+                .run(srv -> TestCompat.addEffect(pig(srv, "pig"), speed(1200), pig(srv, "att1"))) // no hit: a refresh
+                .check("global_no_hit_refreshes", srv -> {
+                    LivingEntity p = pig(srv, "pig");
+                    MobEffect speed = TestCompat.effect(MobEffects.MOVEMENT_SPEED);
+                    String c = count(p, MobEffects.MOVEMENT_SPEED, 2);
+                    if (c != null) return hitInfo(c + " after att1's Speed without a hit");
+                    EffectStack last = stacksOf(p).latestBy(speed, pig(srv, "att1").getUUID());
+                    return last != null && last.instance().getDuration() > 1000 ? null
+                        : "att1's latest Speed stack did not get 1200 ticks: " + describe(stacksOf(p).of(speed));
+                })
+                .waitTicks(2)
                 .run(srv -> hitAndApply(pig(srv, "pig"), pig(srv, "att1"), stack("slowness", 600, 0)))
                 .waitTicks(2)
                 .run(srv -> hitAndApply(pig(srv, "pig"), pig(srv, "att1"), stack("slowness", 600, 0)))
                 .check("slowness_off", srv -> {
                     if (EffectOverloadSettings.of(srv).stackSameSource(byId("slowness"))) return "slowness.json of the test pack (false) does not override the general true";
+                    if (hurtFailures > 0) return hitInfo("hits of att1 that should have hurt did not, the hit checks of the scene are void");
                     return hitInfo(count(pig(srv, "pig"), "slowness", 1));
                 })
                 .run(srv -> {

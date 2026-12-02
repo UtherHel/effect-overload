@@ -74,7 +74,9 @@ final class TestCompat {
         //? if >=1.17 {
         return e.addEffect(instance, source);
         //?} else {
-        /*return EffectOverloadApi.addStack(e, instance, source.getUUID(), source);
+        /*// the scenes same_source / same_source_global do not work with this branch: addStack keys the stack itself and
+        // gives it no owner, so stack_same_source (hits, latestBy) never applies
+        return EffectOverloadApi.addStack(e, instance, source.getUUID(), source);
         *///?}
     }
 
@@ -189,6 +191,11 @@ final class TestCompat {
     /** A hit of {@code amount} from {@code attacker} as real melee damage, the hurt cooldown cleared first; true if it hurt. */
     static boolean hurtBy(LivingEntity target, LivingEntity attacker, float amount) {
         Compat.setInvulnerableTime(target, 0);
+        return hurtKeepingCooldown(target, attacker, amount);
+    }
+
+    /** {@link #hurtBy} without clearing the hurt cooldown first: right after a hit it hurts nothing and returns false. */
+    static boolean hurtKeepingCooldown(LivingEntity target, LivingEntity attacker, float amount) {
         DamageSource source = target.damageSources().mobAttack(attacker);
         //? if >=1.21.2 {
         /*return target.hurtServer((ServerLevel) Compat.level(target), source, amount);
@@ -215,6 +222,14 @@ final class TestCompat {
         TestBolt bolt = new TestBolt(Compat.level(owner), owner, instance);
         bolt.strike(target);
         return bolt.hitSeen;
+    }
+
+    /**
+     * A real splash potion of {@code owner} carrying {@code instance}, hitting {@code target} (see {@link TestSplash}):
+     * every living entity within 4 blocks of the target is splashed.
+     */
+    static void splash(LivingEntity target, LivingEntity owner, MobEffectInstance instance) {
+        new TestSplash(owner, instance, target).strike(target);
     }
 
     static CompoundTag save(LivingEntity e) {
