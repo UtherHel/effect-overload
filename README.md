@@ -68,7 +68,7 @@ Refreshing a stack you already have is never avoided, so a beacon's effect does 
 | --- | --- | --- |
 | `max_stacks` | 1 | how many stacks the effect can have at once: a whole number from 1 up, or `"unlimited"` |
 | `single_stack` | `false` | `true`: one stack only; every source refreshes it |
-| `stack_same_source` | the general setting | `true`: each hit from the same mob or player (a melee hit, an arrow, a thrown potion) adds a new stack. Other applications from it, such as an aura, refresh its latest stack. One lingering cloud keeps one stack |
+| `stack_same_source` | the general setting | `true`: each hit from the same mob or player (a melee hit, an arrow, a splash potion) adds a new stack. Other applications from it, such as an aura, refresh its latest stack. Each lingering cloud keeps its own stack |
 | `avoidable` | `false` | `true`: the avoidance attributes, Warding and Immunity can block the effect |
 | `duration_scaling` | `false` | `true`: the duration attributes, Vulnerability, Potency, Dissipation and Cleansing change how long the effect lasts |
 | `bypass_hurt_cooldown` | the general setting | for damaging effects such as Poison and Wither: `true` lets extra stacks deal damage during the hurt cooldown |
@@ -90,7 +90,7 @@ A data pack changes only the fields it lists. The rest come from the mod's file 
 | Field | Default | What it does |
 | --- | --- | --- |
 | `stacks_bypass_hurt_cooldown` | `true` | the value of `bypass_hurt_cooldown` for effects whose effect settings file does not set it |
-| `stack_same_source` | `false` | the value of `stack_same_source` for effects whose effect settings file does not set it |
+| `stack_same_source` | `false` | the value of `stack_same_source` for effects whose effect settings file does not set it. Poison has no limit, so with this on its stacks add up fast: you may want to give it a `max_stacks` |
 | `cleansing_per_level` | `-0.03125` | Minecraft 1.20.6 and older: how much one level of Cleansing on one armor piece changes the duration of harmful effects, from -1 to 1 (`-0.03125` is 3.125% shorter). From 1.21, Cleansing is a data pack enchantment: edit `data/effect_overload/enchantment/cleansing.json` instead |
 
 Run `/reload` to apply changes to the effect settings files and the general settings. Changes apply to stacks added or refreshed after that. The hurt cooldown settings apply at once. If a field has the wrong type or value, the server log shows a warning and the mod ignores only that field. If the mod can't read `config/effect_overload.json` at all, it uses the defaults.
